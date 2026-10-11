@@ -32,29 +32,38 @@ export class SessionManager {
       const params = new URLSearchParams(window.location.search);
       const requested = String(params.get("patientCode") || params.get("p") || "").trim().toUpperCase();
       if (requested && /^[A-Z0-9_-]{4,64}$/.test(requested)) {
-        localStorage.setItem("psychgame_patient_code_v1", requested);
+        this.playerCodeStorageKey = "psychgame_patient_code_v1";
         return requested;
       }
-      const stored = String(localStorage.getItem("psychgame_patient_code_v1") || "").trim().toUpperCase();
-      if (stored && /^[A-Z0-9_-]{4,64}$/.test(stored)) return stored;
+      const storedPatientCode = String(localStorage.getItem("psychgame_patient_code_v1") || "").trim().toUpperCase();
+      if (storedPatientCode && /^[A-Z0-9_-]{4,64}$/.test(storedPatientCode)) {
+        this.playerCodeStorageKey = "psychgame_patient_code_v1";
+        return storedPatientCode;
+      }
     } catch (_) {}
     return this.generatePlayerCode();
   }
 
   generatePlayerCode() {
     const key = "psychgame_player_code_v1";
+    this.playerCodeStorageKey = key;
     try {
-      const existing = localStorage.getItem(key);
-      if (existing) return existing;
-      const code = `PLAYER-${Math.floor(10000 + Math.random() * 90000)}`;
-      localStorage.setItem(key, code);
-      return code;
-    } catch (_) {
-      return `PLAYER-${Math.floor(10000 + Math.random() * 90000)}`;
-    }
+      const existing = String(localStorage.getItem(key) || "").trim().toUpperCase();
+      if (existing && /^[A-Z0-9_-]{4,64}$/.test(existing)) return existing;
+    } catch (_) {}
+    // Keep a new identifier in memory only until the player explicitly opts in.
+    return `PLAYER-${Math.floor(10000 + Math.random() * 90000)}`;
   }
 
-  setConsent(value = true) { this.playerConsent = Boolean(value) && PsychGameConfig.dataCollectionEnabled; this.tracker.setEnabled(this.playerConsent); if (this.playerConsent) this.saveSession(); }
+  setConsent(value = true) {
+    this.playerConsent = Boolean(value) && PsychGameConfig.dataCollectionEnabled;
+    this.tracker.setEnabled(this.playerConsent);
+    if (!this.playerConsent) return;
+    try {
+      localStorage.setItem(this.playerCodeStorageKey || "psychgame_player_code_v1", this.playerCode);
+    } catch (_) {}
+    this.saveSession();
+  }
   hasConsent() { return this.playerConsent; }
   getConsentPromise() { return Promise.resolve(this.playerConsent); }
   getPlayerCode() { return this.playerCode; }
