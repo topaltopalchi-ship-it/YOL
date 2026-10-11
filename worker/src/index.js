@@ -273,7 +273,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    const pathname = url.pathname.replace(/\\/+$/, "") || "/";
+    const pathname = url.pathname.replace(/\/+$/, "") || "/";
 
     if (request.method === "OPTIONS") {
       return new Response(null, {status: 204, headers: corsHeaders(env)});
