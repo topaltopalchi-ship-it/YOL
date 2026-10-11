@@ -8,7 +8,7 @@ import { PsychGameConfig } from "../config/PsychGameConfig.js";
 export class SessionManager {
   constructor() {
     this.tracker = new BehaviorTracker();
-    this.tracker.setEnabled(PsychGameConfig.dataCollectionEnabled);
+    this.tracker.setEnabled(false);
     this.analyzer = new BehaviorAnalyzer();
     this.playerCode = this.resolvePlayerCode();
     this.sessionStart = new Date().toISOString();
