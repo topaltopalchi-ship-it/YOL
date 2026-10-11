@@ -22,6 +22,8 @@ The source contains touch joystick, touch-look, and interaction controls. Automa
 
 ## Changes in this audit branch
 - Initialize behavioral tracking as disabled until explicit consent is granted.
+- Add a browser regression assertion that tracking stays disabled before consent and after consent is declined.
+- Correct a literal escaped newline in the consent initialization comment/assignment so `playerConsent = false` is an actual constructor statement.
 - Add `Cache-Control: no-store` and `X-Content-Type-Options: nosniff` to Worker JSON responses.
 - Run browser engines in parallel matrix jobs to avoid the previous serial 10-minute timeout.
 - Preserve the production clinician authentication check rather than weakening it.
