@@ -6,8 +6,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Keep independent branches/PRs from cancelling one another. New commits to the
+# same ref may supersede its older run, but a PR run must not cancel main's run.
 concurrency:
-  group: browser-smoke
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
