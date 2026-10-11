@@ -16,7 +16,7 @@ test("clinician page restores a valid session token on reload", async ({ page })
     sessionStorage.setItem(key, token);
   }, { key: TOKEN_KEY, token: "test-admin-token" });
 
-  await page.goto("/clinician.html", { waitUntil: "networkidle" });
+  await page.goto("clinician.html", { waitUntil: "networkidle" });
 
   await expect(page.locator("#authStatus")).toHaveText("دسترسی تأیید شد.");
   await expect(page.locator("#authCard")).toBeHidden();
@@ -33,7 +33,7 @@ test("clinician login rejects an invalid token and does not retain it", async ({
     });
   });
 
-  await page.goto("/clinician.html", { waitUntil: "networkidle" });
+  await page.goto("clinician.html", { waitUntil: "networkidle" });
   await page.locator("#adminToken").fill("invalid-test-token");
   await page.locator("#login").click();
 
