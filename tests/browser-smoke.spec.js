@@ -6,9 +6,13 @@ test("explicit consent gate is shown before telemetry starts", async ({ page }) 
   await expect(page.locator("#pg-consent-accept")).toBeVisible();
   await expect(page.locator("#pg-consent-decline")).toBeVisible();
   const before = await page.evaluate(() => window.psychGame?.getPlayerCode?.());
+  const trackingEnabledBeforeConsent = await page.evaluate(() => window.psychGame?.getTracker?.().isEnabled?.());
   expect(before).toBeTruthy();
+  expect(trackingEnabledBeforeConsent).toBe(false);
   await page.locator("#pg-consent-decline").click();
   await expect(page.locator("#pg-consent")).toHaveCount(0);
+  const trackingEnabledAfterDecline = await page.evaluate(() => window.psychGame?.getTracker?.().isEnabled?.());
+  expect(trackingEnabledAfterDecline).toBe(false);
 });
 
 test("desktop browser smoke test", async ({ page }) => {
