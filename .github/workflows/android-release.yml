@@ -1,4 +1,4 @@
-name: Build PsychGame Release APK
+name: Build PsychGame Signed Release APK
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-release:
-    name: Build signed release APK
+    name: Build installable Release APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -31,6 +31,12 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
+          accept-android-sdk-licenses: true
 
       - name: Install project dependencies
         run: npm install
@@ -49,24 +55,49 @@ jobs:
       - name: Sync web assets into Android project
         run: npx cap sync android
 
-      - name: Build unsigned release APK
+      - name: Build Release APK
         working-directory: android
         run: ./gradlew assembleRelease
 
-      - name: Sign release APK
-        uses: r0adkll/sign-android-release@v1
-        id: sign_app
-        with:
-          releaseDirectory: android/app/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.ANDROID_SIGNING_KEY }}
-          alias: ${{ secrets.ANDROID_KEY_ALIAS }}
-          keyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      # This temporary key makes the APK installable without requiring the owner
+      # to configure repository secrets. It is not suitable for Play Store
+      # publishing or future in-place app updates; preserve a private signing key
+      # for any production release.
+      - name: Create temporary signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          echo "PSYCHGAME_KEY_PASSWORD=$password" >> "$GITHUB_ENV"
+          keytool -genkeypair -noprompt -v \
+            -keystore "$RUNNER_TEMP/psychgame-release.jks" \
+            -storepass "$password" \
+            -keypass "$password" \
+            -alias psychgame \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=PsychGame, OU=Android, O=PsychGame, L=Unknown, ST=Unknown, C=US"
 
-      - name: Upload signed release APK
+      - name: Sign and verify Release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          unsigned="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          signed="android/app/build/outputs/apk/release/psychgame-release.apk"
+          test -f "$unsigned"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/psychgame-release.jks" \
+            --ks-key-alias psychgame \
+            --ks-pass "env:PSYCHGAME_KEY_PASSWORD" \
+            --key-pass "env:PSYCHGAME_KEY_PASSWORD" \
+            --out "$signed" "$unsigned"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$signed"
+          test -s "$signed"
+
+      - name: Upload signed Release APK
         uses: actions/upload-artifact@v4
         with:
           name: psychgame-android-release-apk
-          path: ${{ steps.sign_app.outputs.signedReleaseFile }}
+          path: android/app/build/outputs/apk/release/psychgame-release.apk
           if-no-files-found: error
           retention-days: 14
