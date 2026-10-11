@@ -12,6 +12,10 @@ jobs:
   browser-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,10 +29,11 @@ jobs:
         run: npm install
 
       - name: Run API smoke test
+        if: matrix.browser == 'chromium'
         run: npm run test:api
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Build game
         run: npm run build
@@ -36,14 +41,14 @@ jobs:
       - name: Start preview server
         run: npm run preview -- --host 127.0.0.1 > /tmp/psychgame-preview.log 2>&1 &
 
-      - name: Run cross-browser smoke tests
-        run: xvfb-run -a timeout 10m npx playwright test --project=chromium --project=firefox --project=webkit
+      - name: Run browser smoke tests
+        run: xvfb-run -a npx playwright test --project=${{ matrix.browser }}
 
       - name: Upload Playwright diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: psychgame-playwright-report
+          name: psychgame-playwright-report-${{ matrix.browser }}
           path: |
             playwright-report/
             test-results/
@@ -52,7 +57,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: psychgame-preview-log
+          name: psychgame-preview-log-${{ matrix.browser }}
           path: /tmp/psychgame-preview.log
 
   clinician-auth:
