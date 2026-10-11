@@ -13,6 +13,8 @@ test("explicit consent gate is shown before telemetry starts", async ({ page }) 
   await expect(page.locator("#pg-consent")).toHaveCount(0);
   const trackingEnabledAfterDecline = await page.evaluate(() => window.psychGame?.getTracker?.().isEnabled?.());
   expect(trackingEnabledAfterDecline).toBe(false);
+  const savedSessionAfterDecline = await page.evaluate((playerCode) => localStorage.getItem(`psychgame_${playerCode}`), before);
+  expect(savedSessionAfterDecline).toBeNull();
 });
 
 test("desktop browser smoke test", async ({ page }) => {
