@@ -15,7 +15,7 @@ function corsHeaders(env) {
 function json(env, status, body) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: {"Content-Type": "application/json; charset=utf-8", ...corsHeaders(env)}
+    headers: {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...corsHeaders(env)}
   });
 }
 
