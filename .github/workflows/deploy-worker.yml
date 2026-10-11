@@ -50,8 +50,8 @@ jobs:
           ADMIN_TOKEN: ${{ secrets.PSYCHGAME_ADMIN_TOKEN }}
         run: |
           set -euo pipefail
-          status="$(curl -sS -o /tmp/patients.json -w "%{http_code}" \\
-            -H "Authorization: Bearer $ADMIN_TOKEN" \\
+          status="$(curl -sS -o /tmp/patients.json -w "%{http_code}" \
+            -H "Authorization: Bearer $ADMIN_TOKEN" \
             "https://psychgame-api.topaltopalchi.workers.dev/api/patients?search=%20")"
           if [ "$status" != "200" ]; then
             echo "::error::Admin API verification failed with HTTP $status"

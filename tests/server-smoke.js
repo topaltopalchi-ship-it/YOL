@@ -88,6 +88,9 @@ try {
 
   const healthCors = health.headers.get("access-control-allow-origin");
   assert.equal(healthCors, "http://test.local");
+  assert.equal(health.headers.get("cache-control"), "no-store");
+  assert.equal(health.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(health.headers.get("vary"), "Origin");
 
   const unauthorized = await request("/api/sessions");
   assert.equal(unauthorized.status, 401);

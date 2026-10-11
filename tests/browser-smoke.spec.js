@@ -1,21 +1,46 @@
 import { test, expect } from "@playwright/test";
 
+async function startGame(page, consent = "accept") {
+  await page.locator("#pg-entry-start").click();
+  await expect(page.locator("#pg-entry")).toHaveCount(0, { timeout: 3000 });
+  if (consent === "accept") await page.locator("#pg-consent-accept").click();
+  else if (consent === "decline") await page.locator("#pg-consent-decline").click();
+}
+
 test("explicit consent gate is shown before telemetry starts", async ({ page }) => {
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.locator("#pg-entry-start").click();
+  await expect(page.locator("#pg-entry")).toHaveCount(0, { timeout: 3000 });
   await expect(page.locator("#pg-consent")).toBeVisible();
   await expect(page.locator("#pg-consent-accept")).toBeVisible();
   await expect(page.locator("#pg-consent-decline")).toBeVisible();
   const before = await page.evaluate(() => window.psychGame?.getPlayerCode?.());
+  const trackingEnabledBeforeConsent = await page.evaluate(() => window.psychGame?.getTracker?.().isEnabled?.());
+  const identifiersBeforeConsent = await page.evaluate(() => ({
+    player: localStorage.getItem("psychgame_player_code_v1"),
+    patient: localStorage.getItem("psychgame_patient_code_v1")
+  }));
   expect(before).toBeTruthy();
+  expect(trackingEnabledBeforeConsent).toBe(false);
+  expect(identifiersBeforeConsent).toEqual({ player: null, patient: null });
   await page.locator("#pg-consent-decline").click();
   await expect(page.locator("#pg-consent")).toHaveCount(0);
+  const trackingEnabledAfterDecline = await page.evaluate(() => window.psychGame?.getTracker?.().isEnabled?.());
+  expect(trackingEnabledAfterDecline).toBe(false);
+  const savedSessionAfterDecline = await page.evaluate((playerCode) => localStorage.getItem(`psychgame_${playerCode}`), before);
+  const identifiersAfterDecline = await page.evaluate(() => ({
+    player: localStorage.getItem("psychgame_player_code_v1"),
+    patient: localStorage.getItem("psychgame_patient_code_v1")
+  }));
+  expect(savedSessionAfterDecline).toBeNull();
+  expect(identifiersAfterDecline).toEqual({ player: null, patient: null });
 });
 
 test("desktop browser smoke test", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await startGame(page, "accept");
   await expect(page.locator("canvas")).toBeVisible();
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
   expect(errors).toEqual([]);
@@ -31,8 +56,8 @@ test("mobile touch UI smoke test", async ({ browser }) => {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await startGame(page, "accept");
   await expect(page.locator("canvas")).toBeVisible();
   await expect(page.locator("#pg-joystick")).toBeVisible();
   await expect(page.locator("#pg-touch-look")).toBeVisible();
@@ -95,8 +120,8 @@ async function completeRooms04To08(page) {
 test("Room 01 gameplay completes and transitions to Room 02", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await startGame(page, "accept");
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
 
   await completeRoom01(page);
@@ -112,8 +137,8 @@ test("Room 02 gameplay completes and transitions to Room 03", async ({ page }) =
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("crash", () => crashes.push("PAGE_CRASH"));
 
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await startGame(page, "accept");
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
 
   await completeRoom01(page);
@@ -137,8 +162,8 @@ test("Rooms 03 through 08 complete and Room 08 ends the game", async ({ page }) 
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("crash", () => crashes.push("PAGE_CRASH"));
 
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await startGame(page, "accept");
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
 
   await completeRoom01(page);
@@ -174,8 +199,8 @@ test("Rooms 03 through 08 complete and Room 08 ends the game", async ({ page }) 
 });
 
 test("Session upload queues failed payloads and flushes them after recovery", async ({ page }) => {
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await startGame(page, "accept");
 
   const result = await page.evaluate(async () => {
     const createSessionUploader = window.psychGame?.createSessionUploader;
@@ -229,8 +254,8 @@ test("Session upload queues failed payloads and flushes them after recovery", as
 });
 
 test("Session upload queue preserves completed sessions and deduplicates progress", async ({ page }) => {
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await startGame(page, "accept");
 
   const result = await page.evaluate(async () => {
     const createSessionUploader = window.psychGame?.createSessionUploader;
@@ -282,8 +307,8 @@ test("Session upload queue preserves completed sessions and deduplicates progres
 });
 
 test("Session upload queue retains only failed payloads during partial flush", async ({ page }) => {
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await startGame(page, "accept");
 
   const result = await page.evaluate(async () => {
     const createSessionUploader = window.psychGame?.createSessionUploader;
@@ -332,8 +357,8 @@ test("Session upload queue retains only failed payloads during partial flush", a
 });
 
 test("Concurrent session uploads are serialized without duplicate queue entries", async ({ page }) => {
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await startGame(page, "accept");
 
   const result = await page.evaluate(async () => {
     const createSessionUploader = window.psychGame?.createSessionUploader;
@@ -384,8 +409,8 @@ test("Concurrent session uploads are serialized without duplicate queue entries"
 });
 
 test("Session uploader tolerates corrupted local upload queue storage", async ({ page }) => {
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await startGame(page, "accept");
 
   const result = await page.evaluate(async () => {
     const createSessionUploader = window.psychGame?.createSessionUploader;
@@ -425,8 +450,8 @@ test("Session uploader tolerates corrupted local upload queue storage", async ({
 });
 
 test("Session uploader reports when local queue storage is unavailable", async ({ page }) => {
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await startGame(page, "accept");
 
   const result = await page.evaluate(async () => {
     const createSessionUploader = window.psychGame?.createSessionUploader;
