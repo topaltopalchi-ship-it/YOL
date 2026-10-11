@@ -273,16 +273,17 @@ export default {
     }
 
     const url = new URL(request.url);
+    const pathname = url.pathname.replace(/\\/+$/, "") || "/";
 
     if (request.method === "OPTIONS") {
       return new Response(null, {status: 204, headers: corsHeaders(env)});
     }
 
-    if (url.pathname === "/api/health" && request.method === "GET") {
+    if (pathname === "/api/health" && request.method === "GET") {
       return json(env, 200, {ok: true});
     }
 
-    if (url.pathname === "/api/sessions" && request.method === "POST") {
+    if (pathname === "/api/sessions" && request.method === "POST") {
       try {
         await ensureSchema(env);
         return await handlePost(request, env);
@@ -292,7 +293,7 @@ export default {
       }
     }
 
-    if (url.pathname === "/api/patients" && request.method === "POST") {
+    if (pathname === "/api/patients" && request.method === "POST") {
       try {
         await ensureSchema(env);
         return await handlePatientPost(request, env);
@@ -302,7 +303,7 @@ export default {
       }
     }
 
-    if (url.pathname === "/api/patients" && request.method === "GET") {
+    if (pathname === "/api/patients" && request.method === "GET") {
       if (!authorized(request, env.ADMIN_TOKEN)) return json(env, 401, {error: "Unauthorized"});
       try {
         await ensureSchema(env);
@@ -313,7 +314,7 @@ export default {
       }
     }
 
-    if (url.pathname === "/api/sessions" && request.method === "GET") {
+    if (pathname === "/api/sessions" && request.method === "GET") {
       if (!authorized(request, env.ADMIN_TOKEN)) return json(env, 401, {error: "Unauthorized"});
       try {
         await ensureSchema(env);
@@ -324,11 +325,11 @@ export default {
       }
     }
 
-    if (url.pathname.startsWith("/api/sessions/") && request.method === "GET") {
+    if (pathname.startsWith("/api/sessions/") && request.method === "GET") {
       if (!authorized(request, env.ADMIN_TOKEN)) return json(env, 401, {error: "Unauthorized"});
       try {
         await ensureSchema(env);
-        return await handleGet(decodeURIComponent(url.pathname.slice("/api/sessions/".length)), env);
+        return await handleGet(decodeURIComponent(pathname.slice("/api/sessions/".length)), env);
       } catch (error) {
         console.error(error);
         return json(env, 500, {error: "Storage failure"});
