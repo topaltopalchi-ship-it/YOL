@@ -64,7 +64,7 @@ function encodeTokenForHeader(value) {
 const authHeaders=()=>token?{Authorization:"Bearer "+encodeTokenForHeader(token)}:{};
 async function api(path,opts={}){const r=await fetch(API+path,{...opts,headers:{"Content-Type":"application/json",...authHeaders(),...(opts.headers||{})}});let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.error||("HTTP "+r.status));return data}
 function showAuth(ok,msg){$("authStatus").textContent=msg;$("authStatus").className="status"+(ok?"":" error");$("authCard").style.display=ok?"none":"block";$("app").style.display=ok?"block":"none"}
-async function login(){token=$("adminToken").value.trim();if(!token)return;try{await api("/api/patients?search=%20");sessionStorage.setItem(tokenKey,token);showAuth(true,"دسترسی تأیید شد.");await searchPatients();}catch(e){token="";sessionStorage.removeItem(tokenKey);showAuth(false,"دسترسی رد شد: "+e.message)}}
+async function login(){const enteredToken=$("adminToken").value.trim();token=enteredToken||token;if(!token){showAuth(false,"لطفاً رمز دسترسی متخصص را وارد کنید.");return;}const button=$("login");button.disabled=true;button.textContent="در حال بررسی…";try{await api("/api/patients?search=%20");sessionStorage.setItem(tokenKey,token);showAuth(true,"دسترسی تأیید شد.");await searchPatients();}catch(e){token="";sessionStorage.removeItem(tokenKey);showAuth(false,"دسترسی رد شد: "+e.message);}finally{button.disabled=false;button.textContent="ورود به پنل";}}
 async function searchPatients(){
  const q=encodeURIComponent($("search").value.trim());
  if(!q){$("results").innerHTML='<div class="empty">نام یا کد بیمار را وارد کنید.</div>';return}
