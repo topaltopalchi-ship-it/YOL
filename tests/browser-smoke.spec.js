@@ -16,14 +16,24 @@ test("explicit consent gate is shown before telemetry starts", async ({ page }) 
   await expect(page.locator("#pg-consent-decline")).toBeVisible();
   const before = await page.evaluate(() => window.psychGame?.getPlayerCode?.());
   const trackingEnabledBeforeConsent = await page.evaluate(() => window.psychGame?.getTracker?.().isEnabled?.());
+  const identifiersBeforeConsent = await page.evaluate(() => ({
+    player: localStorage.getItem("psychgame_player_code_v1"),
+    patient: localStorage.getItem("psychgame_patient_code_v1")
+  }));
   expect(before).toBeTruthy();
   expect(trackingEnabledBeforeConsent).toBe(false);
+  expect(identifiersBeforeConsent).toEqual({ player: null, patient: null });
   await page.locator("#pg-consent-decline").click();
   await expect(page.locator("#pg-consent")).toHaveCount(0);
   const trackingEnabledAfterDecline = await page.evaluate(() => window.psychGame?.getTracker?.().isEnabled?.());
   expect(trackingEnabledAfterDecline).toBe(false);
   const savedSessionAfterDecline = await page.evaluate((playerCode) => localStorage.getItem(`psychgame_${playerCode}`), before);
+  const identifiersAfterDecline = await page.evaluate(() => ({
+    player: localStorage.getItem("psychgame_player_code_v1"),
+    patient: localStorage.getItem("psychgame_patient_code_v1")
+  }));
   expect(savedSessionAfterDecline).toBeNull();
+  expect(identifiersAfterDecline).toEqual({ player: null, patient: null });
 });
 
 test("desktop browser smoke test", async ({ page }) => {
