@@ -49,9 +49,50 @@ $("load").onclick=async()=>{
 };
 async function showReport(id){
  $("status").textContent="در حال باز کردن گزارش…";
- try{currentRecord=await api("/api/sessions/"+encodeURIComponent(id));$("report").textContent=JSON.stringify(currentRecord.report||currentRecord,null,2);$("detail").classList.remove("hidden");$("status").textContent="گزارش دریافت شد.";$("detail").scrollIntoView({behavior:"smooth",block:"start"})}
- catch(error){$("status").textContent=error.message}
+ try{
+  currentRecord=await api("/api/sessions/"+encodeURIComponent(id));
+  const report=currentRecord.report||currentRecord;
+  const fa=report.specialistReportFa||{};
+  const session=fa.session||{};
+  const rooms=fa["خلاصه_اتاق‌ها"]||{};
+  const observations=Array.isArray(fa["برداشت_متخصص"])?fa["برداشت_متخصص"]:[];
+  const quality=fa["کیفیت_داده"]||report.dataQuality||{};
+  const summary=$("summary");summary.replaceChildren();
+  const add=(parent,tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=txt;parent.append(el);return el};
+  add(summary,"div","notice","این خروجی توصیف رفتارهای ثبت‌شده در بازی است؛ تشخیص پزشکی یا روان‌شناختی نیست. برداشت حرفه‌ای باید با مصاحبه و ابزارهای معتبر تکمیل شود.");
+  const cards=add(summary,"div","cards","");
+  const metrics=[
+   ["رویدادهای ثبت‌شده",report.eventCount??session["تعداد_رویدادها"]??0],
+   ["اتاق‌های تکمیل‌شده",(report.completedRooms||fa["اتاق‌های_تکمیل‌شده"]||[]).length+"/8"],
+   ["تعداد تصمیم‌ها",report.decisionCount??session["تعداد_تصمیم‌ها"]??"—"],
+   ["مدت جلسه",formatMs(report.sessionDurationMs??session["مدت_جلسه_میلی_ثانیه"])],
+   ["زمان تا اولین تصمیم",formatMs(report.timeToFirstDecisionMs??session["زمان_تا_اولین_تصمیم_میلی_ثانیه"])],
+   ["اتاق‌های دارای داده",(quality.observedRooms||[]).length+"/8"]
+  ];
+  for(const [label,value] of metrics){const card=add(cards,"div","metric",label);add(card,"strong","",String(value));}
+  add(summary,"h3","","برداشت‌های توصیفی ثبت‌شده");
+  const list=add(summary,"ul","","");
+  if(observations.length){for(const item of observations)add(list,"li","",item)}else add(list,"li","","در این گزارش برداشت توصیفی آماده موجود نیست؛ جزئیات رویدادها را بررسی کنید.");
+  add(summary,"h3","","نمای اتاق‌ها");
+  const roomGrid=add(summary,"div","room-grid","");
+  const roomLabels={"ROOM_01":"اتاق ۱ — دکمه و تعامل","ROOM_02":"اتاق ۲ — انتخاب مسیر","ROOM_03":"اتاق ۳ — حافظه","ROOM_04":"اتاق ۴ — حرکت و نشانه‌ها","ROOM_05":"اتاق ۵ — آینه","ROOM_06":"اتاق ۶ — صدا و اعتماد","ROOM_07":"اتاق ۷ — راهنما","ROOM_08":"اتاق ۸ — تصمیم پایانی"};
+  for(const roomId of Object.keys(roomLabels)){
+   const data=rooms[roomId];const raw=report.rooms?.[roomId];
+   const card=add(roomGrid,"div","room-card","");
+   add(card,"h3","",roomLabels[roomId]);
+   if(!data&&!raw){add(card,"p","","داده‌ای برای این اتاق ثبت نشده است.");continue}
+   const duration=data?.["مدت_حضور_میلی_ثانیه"]??raw?.durationMs;
+   add(card,"p","","مدت حضور: "+formatMs(duration));
+   add(card,"p","","رویدادها: "+(raw?.events??"—")+" · تعامل‌ها: "+(raw?.interactions??data?.["تعامل_با_اشیا"]??"—"));
+   add(card,"p","","تصمیم‌ها: "+(raw?.decisions??"—")+" · تغییر انتخاب: "+(raw?.switches??data?.["تغییر_مسیر"]??data?.["تغییر_انتخاب"]??"—"));
+  }
+  add(summary,"p","warning",quality.note||"نتایج به داده‌های ثبت‌شده محدود است؛ داده‌های ناقص را نباید به‌عنوان نبود یک رفتار تفسیر کرد.");
+  $("report").textContent=JSON.stringify(report,null,2);
+  $("detail").classList.remove("hidden");$("status").textContent="گزارش دریافت شد.";
+  $("detail").scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){$("status").textContent=error.message}
 }
+function formatMs(value){if(value===null||value===undefined||!Number.isFinite(Number(value)))return "ثبت نشده";const s=Math.max(0,Math.round(Number(value)/1000));if(s<60)return s+" ثانیه";return Math.floor(s/60)+" دقیقه و "+(s%60)+" ثانیه";}
 $("download").onclick=()=>{
  if(!currentRecord)return;
  const blob=new Blob([JSON.stringify(currentRecord.report||currentRecord,null,2)],{type:"application/json;charset=utf-8"});
