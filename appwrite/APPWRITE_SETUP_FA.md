@@ -1,12 +1,12 @@
 # اتصال YOL به Appwrite (جایگزین Cloudflare)
 
-این پوشه کد Backend است؛ هیچ API Key یا رمز واقعی نباید داخل GitHub قرار بگیرد.
+این پوشه کد Backend است؛ هیچ API Key یا رمز واقعی نباید داخل GitHub قرار بگیرد. مسیر فعال API فقط Appwrite است؛ فایل‌های استقرار Cloudflare حذف می‌شوند.
 
 ## 1. ساخت Appwrite Function
 1. وارد https://cloud.appwrite.io/ شو و پروژه YOL را باز کن.
 2. از Functions یک Function بساز با شناسه `yol-api` و Runtime مربوط به Node.js سازگار با SDK.
 3. دسترسی Execute را روی `Any` بگذار؛ این فقط اجازه اجرای تابع را می‌دهد و **دسترسی پرونده‌ها همچنان با ADMIN_TOKEN کنترل می‌شود**.
-4. کد این پوشه را به‌عنوان سورس Function وصل کن. Entry point: `src/main.js` و build command: `npm install`.
+4. کد این پوشه را به‌عنوان سورس Function وصل کن. Entry point: `index.js` (the root `index.js` file imports `src/main.js`) و build command: `npm install`.
 5. پس از افزودن متغیرها، Deploy کن.
 
 ## 2. ساخت Database و مجموعه‌ها
