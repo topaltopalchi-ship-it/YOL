@@ -24,7 +24,37 @@ function showAuth(ok,msg){$("authStatus").textContent=msg;$("authStatus").classN
 function bytesToBase64(bytes){let binary="";for(const b of bytes)binary+=String.fromCharCode(b);return btoa(binary)}
 function base64ToBytes(value){return Uint8Array.from(atob(value),c=>c.charCodeAt(0))}
 async function hashPassword(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},key,256);return bytesToBase64(new Uint8Array(bits))}
-async function login(){const username=$("username").value.trim();const pin=$("pin").value;if(username.length<3){showAuth(false,"نام کاربری باید دست‌کم ۳ نویسه باشد.");return}if(pin.length<8){showAuth(false,"رمز عبور باید دست‌کم ۸ نویسه باشد.");return}const raw=localStorage.getItem(AUTH_KEY);if(!raw){const salt=crypto.getRandomValues(new Uint8Array(16));const passwordHash=await hashPassword(pin,salt);localStorage.setItem(AUTH_KEY,JSON.stringify({username,salt:bytesToBase64(salt),passwordHash,createdAt:new Date().toISOString()}));localStorage.removeItem(LEGACY_PIN_KEY);showAuth(true,"حساب محلی متخصص ساخته شد. نام کاربری و رمز را فراموش نکنید.");renderPatients();return}let saved;try{saved=JSON.parse(raw)}catch{showAuth(false,"تنظیمات ورود خراب است؛ نمی‌توان وارد شد.");return}if(saved.username!==username){showAuth(false,"نام کاربری یا رمز عبور درست نیست.");return}const check=await hashPassword(pin,base64ToBytes(saved.salt));if(check!==saved.passwordHash){showAuth(false,"نام کاربری یا رمز عبور درست نیست.");return}showAuth(true,"ورود انجام شد؛ داده‌ها فقط روی همین دستگاه هستند.");renderPatients()}
+async function login(){const username=$("username").value.trim();const pin=$("pin").value;if(username.length<3){showAuth(false,"نام کاربری باید دست‌کم ۳ نویسه باشد.");return}if(pin.length<8){showAuth(false,"رمز عبور باید دست‌کم ۸ نویسه باشد.");return}const raw=localStorage.getItem(AUTH_KEY);if(!raw){const salt=crypto.getRandomValues(new Uint8Array(16));const passwordHash=await hashPassword(pin,salt);localStorage.setItem(AUTH_KEY,JSON.stringify({username,salt:bytesToBase64(salt),passwordHash,createdAt:new Date().toISOString()}));localStorage.removeItem(LEGACY_PIN_KEY);showAuth(true,"حساب محلی متخصص ساخته شد. نام کاربری و رمز را فراموش نکنید.");renderPatients();openRequestedPatient();return}let saved;try{saved=JSON.parse(raw)}catch{showAuth(false,"تنظیمات ورود خراب است؛ نمی‌توان وارد شد.");return}if(saved.username!==username){showAuth(false,"نام کاربری یا رمز عبور درست نیست.");return}const check=await hashPassword(pin,base64ToBytes(saved.salt));if(check!==saved.passwordHash){showAuth(false,"نام کاربری یا رمز عبور درست نیست.");return}showAuth(true,"ورود انجام شد؛ داده‌ها فقط روی همین دستگاه هستند.");renderPatients();openRequestedPatient()}
+function openRequestedPatient(){
+  const params=new URLSearchParams(location.search);
+  const code=String(params.get("patientCode")||"").trim().toUpperCase();
+  if(!code||!/^[A-Z0-9_-]{4,64}$/.test(code))return;
+  const data=read("psychgame_"+code,null);
+  if(!data||data.playerCode!==code||!Array.isArray(data.events)){
+    $("authStatus").textContent="گزارش این بیمار در همین دستگاه پیدا نشد. بازی باید با رضایت ثبت رفتار تمام شده باشد.";
+    return;
+  }
+  const list=patients();
+  const existing=list.find(p=>String(p.code).toUpperCase()===code);
+  const enteredName=prompt("نام بیمار را برای مشاهده گزارش وارد کنید:");
+  if(enteredName===null||!enteredName.trim()){
+    if(!existing){
+      list.push({code,name:"بیمار "+code,createdAt:new Date().toISOString()});
+      localStorage.setItem(PATIENTS_KEY,JSON.stringify(list));
+    }
+  }else if(existing){
+    existing.name=enteredName.trim();
+    localStorage.setItem(PATIENTS_KEY,JSON.stringify(list));
+  }else{
+    list.push({code,name:enteredName.trim(),createdAt:new Date().toISOString()});
+    localStorage.setItem(PATIENTS_KEY,JSON.stringify(list));
+  }
+  $("search").value=code;
+  renderPatients();
+  openPatient(code);
+  const available=localSessionsFor(code);
+  if(available.length)openReport(available[0]);
+}
 function renderPatients(){const q=$("search").value.trim().toLocaleLowerCase();const all=patients();const seen=new Set(all.map(p=>p.code));for(const s of sessions()){if(s?.playerCode&&!seen.has(s.playerCode)){all.push({code:s.playerCode,name:"بازیکن ثبت‌شده"});seen.add(s.playerCode)}}for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith("psychgame_PLAYER-"))continue;const d=read(k,null);if(d?.playerCode&&!seen.has(d.playerCode)){all.push({code:d.playerCode,name:"بازیکن ثبت‌شده"});seen.add(d.playerCode)}}const filtered=all.filter(p=>(p.name+" "+p.code).toLocaleLowerCase().includes(q));$("results").innerHTML=filtered.length?filtered.map(p=>'<div class="patient" role="button" tabindex="0" data-record-code="'+esc(p.code)+'"><div><b>'+esc(p.name)+'</b><div class="muted">'+esc(p.code)+' · '+localSessionsFor(p.code).length+' جلسهٔ محلی</div></div><button class="secondary" data-code="'+esc(p.code)+'">باز کردن پرونده</button></div>').join(""):'<div class="empty">پرونده‌ای پیدا نشد. با همان مرورگر بازی را اجرا کنید تا جلسات محلی ثبت شوند.</div>';$("results").onclick=e=>{const row=e.target.closest("[data-record-code]");if(row)openPatient(row.dataset.recordCode)};$("results").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){const row=e.target.closest("[data-record-code]");if(row){e.preventDefault();openPatient(row.dataset.recordCode)}}};$("results").querySelectorAll("[data-code]").forEach(b=>b.onclick=e=>{e.stopPropagation();openPatient(b.dataset.code)})}
 function makePatientCode(){let code;do{code="P-"+Math.floor(10000+Math.random()*90000)}while(patients().some(p=>p.code===code));return code}
 function newPatient(){const name=prompt("نام یا نام مستعار بیمار:");if(!name?.trim())return;const code=makePatientCode();const list=patients();list.push({code,name:name.trim(),createdAt:new Date().toISOString()});localStorage.setItem(PATIENTS_KEY,JSON.stringify(list));$("search").value=code;renderPatients();openPatient(code);const link=location.origin+location.pathname.replace(/clinician\.html$/,"index.html")+"?patientCode="+encodeURIComponent(code);alert("پرونده روی همین دستگاه ساخته شد. کد: "+code+"\nلینک شروع بازی: "+link+"\nاین لینک را فقط در همان مرورگر و دستگاه باز کنید.");}
