@@ -53,7 +53,50 @@ export class BehaviorAnalyzer {
       noveltyResponse: { exploration: this.calculateExploration(), unknownInteractions: count("UNKNOWN_OBJECT_INSPECTED") },
       rewardSensitivity: { riskEvents, rewardChoices: count("REWARD_CHOICE") },
       ruleFollowing: { failures, shortcuts: count("RULE_BYPASS") },
-      socialDependency: { companionFollow, helpRequests: count("HELP_REQUEST") }
+      socialDependency: { companionFollow, helpRequests: count("HELP_REQUEST") },
+      // Descriptive gameplay observations only; these are not validated symptom scores.
+      clinicalScreeningSupport: {
+        attentionAndActivity: {
+          missedClues: count("CLUE_MISSED"),
+          detailInspections: count("CLUE_INSPECTED") + count("DECISION_POINT_INSPECTED"),
+          idleEvents: count("BEHAVIOR_IDLE_EVENT"),
+          veryFastActions: events.filter(e => Number(e.reactionTimeMs) >= 0 && Number(e.reactionTimeMs) < 1200).length,
+          movementEvents: count("ROOM_04_MOVEMENT"),
+          interpretation: "رفتارهای توجه و سرعت عمل در بازی؛ برای ارزیابی ADHD کافی نیست و سابقه رشدی و عملکرد در چند محیط لازم است."
+        },
+        stressAndAnxietyResponse: {
+          failures,
+          blockedExits: blocked,
+          recoveryRetries: retries,
+          longDecisionCount: events.filter(e => Number(e.reactionTimeMs) >= 5000).length,
+          interpretation: "پاسخ به دشواری بازی؛ معادل سنجش استرس یا اختلال اضطرابی نیست."
+        },
+        repetitiveCheckingAndUncertainty: {
+          repeatedChecks,
+          repeatedObjectTypes: new Set(events.filter(e => Number(e.attempt) > 1).map(e => e.objectId).filter(Boolean)).size,
+          backtracks,
+          interpretation: "تکرار بررسی در این تکلیف؛ به‌تنهایی وسواس فکری یا عملی را نشان نمی‌دهد."
+        },
+        avoidanceAndFear: {
+          retreatEvents: backtracks,
+          pathChoices: count("PATH_CHOICE"),
+          threatChecks: count("THREAT_CHECKED"),
+          interpretation: "برای بررسی فوبیا باید محرک مشخص و پاسخ ترس/اجتناب نسبت به همان محرک ثبت شود؛ داده فعلی برای نتیجه‌گیری کافی نیست."
+        },
+        moodEpisodes: {
+          status: "NOT_ASSESSED",
+          interpretation: "دوقطبی بودن به بررسی دوره‌های تغییر خلق، انرژی، خواب و عملکرد در طول زمان نیاز دارد؛ بازی فعلی این موارد را معتبر اندازه نمی‌گیرد."
+        },
+        unusualPerceptionsOrBeliefs: {
+          status: "NOT_ASSESSED",
+          interpretation: "شیزوفرنی یا روان‌پریشی از رفتار داخل بازی قابل تشخیص نیست؛ در صورت نگرانی، ارزیابی مستقیم متخصص لازم است."
+        },
+        dataLimitations: [
+          "هیچ‌یک از این شاخص‌ها تشخیص یا احتمال ابتلا به اختلال نیست.",
+          "زمان واکنش و انتخاب‌ها ممکن است تحت تأثیر آشنایی با بازی، سن، زبان، خستگی، دستگاه و شرایط محیطی باشند.",
+          "برای غربالگری معتبر باید ابزار استاندارد مناسب سن و زبان، رضایت آگاهانه و ارزیابی متخصص به‌کار رود."
+        ]
+      }
     };
   }
 
