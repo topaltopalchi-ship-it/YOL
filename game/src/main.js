@@ -202,8 +202,8 @@ function showConsentGate() {
     <div style="width:min(520px,92vw);padding:24px;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(12,15,20,.96);box-shadow:0 20px 60px rgba(0,0,0,.45)">
       <div style="font-size:19px;font-weight:700;margin-bottom:12px">قبل از شروع</div>
       <div style="font-size:13px;line-height:1.9;color:rgba(255,255,255,.78)">
-        این بازی برخی رویدادهای مربوط به نحوه بازی و انتخاب‌های شما را برای بررسی تخصصی ثبت می‌کند.
-        این داده‌ها نتیجه روان‌شناختی یا تشخیص خودکار نیستند. با انتخاب «موافقم»، ثبت این داده‌ها را می‌پذیرید.
+        این بازی برخی رویدادهای مربوط به نحوه بازی و انتخاب‌های شما را برای بررسی تخصصی ثبت می‌کند. همچنین می‌توانید پرسش‌های خودگزارشی اختیاری را در اتاق‌ها پاسخ دهید؛ پاسخ‌ها فقط در همین دستگاه ذخیره می‌شوند.
+        این داده‌ها نتیجه روان‌شناختی یا تشخیص خودکار نیستند. با انتخاب «موافقم»، ثبت رویدادهای بازی و هر پاسخی را که داوطلبانه ثبت کنید می‌پذیرید.
       </div>
       <div style="display:flex;gap:10px;justify-content:flex-start;flex-wrap:wrap;margin-top:20px">
         <button id="pg-consent-accept" type="button" style="padding:11px 18px;border:0;border-radius:10px;background:#a74b3c;color:#fff;font:inherit;cursor:pointer">موافقم و شروع بازی</button>
