@@ -239,29 +239,55 @@ export class BehaviorAnalyzer {
   calculateRoomBehavior() {
     const rooms = {};
 
-    for (const roomId of ["ROOM_04", "ROOM_05", "ROOM_06", "ROOM_07", "ROOM_08"]) {
+    // Summarize observable gameplay in every release room, not just rooms 4–8.
+    // These counts describe behavior in this task and are not clinical scores.
+    for (const roomNumber of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const roomId = `ROOM_${String(roomNumber).padStart(2, "0")}`;
       const roomEvents = this.events.filter(event => event.roomId === roomId);
       if (!roomEvents.length) continue;
 
       const interactions = roomEvents.filter(event => event.type === "OBJECT_INTERACTION").length;
       const inspections = roomEvents.filter(event =>
-        String(event.type || "").includes("INSPECTED") ||
-        String(event.type || "").includes("CHECKED")
+        /INSPECTED|CHECKED|LOOK_START/i.test(String(event.type || ""))
       ).length;
       const switches = roomEvents.reduce(
         (sum, event) => sum + Number(event.choiceSwitches || 0) + Number(event.switchCount || 0),
         0
       );
-      const retries = roomEvents.filter(event => event.type === "RETRY_AFTER_FAILURE").length;
-      const blockedExits = roomEvents.filter(event => String(event.type || "").endsWith("_EXIT_BLOCKED")).length;
+      const retries = roomEvents.filter(event => event.type === "RETRY_AFTER_FAILURE" || event.type === "PATH_RETURN").length;
+      const blockedExits = roomEvents.filter(event =>
+        /EXIT_BLOCKED|KEY_ORDER_BLOCKED/.test(String(event.type || ""))
+      ).length;
+      const keyEvents = roomEvents.filter(event => event.type === "KEY_FOUND");
+      const keyOrderErrors = roomEvents.filter(event => event.type === "ROOM_KEY_ORDER_BLOCKED").length;
+      const lookDurations = roomEvents
+        .filter(event => event.type === "OBJECT_LOOK_END" && Number.isFinite(Number(event.durationMs)))
+        .map(event => Number(event.durationMs));
+      const decisionTimes = roomEvents
+        .filter(event => Number.isFinite(Number(event.reactionTimeMs)) && event.reactionTimeMs !== null)
+        .map(event => Number(event.reactionTimeMs));
+      const uniqueObjects = new Set(roomEvents
+        .filter(event => event.type === "OBJECT_INTERACTION" || event.type === "OBJECT_LOOK_START")
+        .map(event => event.objectId)
+        .filter(Boolean));
+      const average = values => values.length
+        ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
+        : null;
 
       rooms[roomId] = {
         interactions,
+        distinctObjectsObserved: uniqueObjects.size,
         inspections,
+        averageLookDurationMs: average(lookDurations),
+        averageDecisionTimeMs: average(decisionTimes),
         switches,
         retries,
         blockedExits,
-        observedEvents: roomEvents.length
+        keysFound: keyEvents.length,
+        keyOrderErrors,
+        failures: roomEvents.filter(event => event.type === "FAILURE").length,
+        observedEvents: roomEvents.length,
+        interpretation: "شاخص‌های توصیفیِ همین اتاق؛ بدون امتیاز یا تشخیص بالینی"
       };
     }
 
