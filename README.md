@@ -75,7 +75,7 @@ Run the session API:
 npm run server
 ```
 
-The local-development API listens on port `8787` by default. Production persistence is being moved to Appwrite; do not use local JSON-file storage for real patient data.
+Session data is stored locally in the same browser and device only. No cloud sync or remote upload is configured.
 
 ## Configuration
 
@@ -97,7 +97,7 @@ If `AUTHOR_TOKEN` is enabled, the client must be configured with the matching to
 
 ## Clinician dashboard
 
-A separate mobile-friendly clinician dashboard is built at `clinician.html`. It is not part of the player UI. The dashboard supports Appwrite Function configuration, patient registration, patient-code/name search, session history, and specialist report viewing. The server-side `ADMIN_TOKEN` protects clinician-only API routes.
+A separate mobile-friendly clinician dashboard is built at `clinician.html`. It stores a local specialist PIN, patient list, and session history in browser localStorage on the same device. This PIN is only a convenience lock, not server-grade security. Local records do not sync across devices and can be lost if browser data is cleared.
 
 A specialist can create a patient record, give the generated patient code to the patient, and start the game with `?patientCode=P-xxxxxx`. The game records that assigned code instead of generating a new player code.
 
@@ -147,6 +147,5 @@ Gameplay events may contain sensitive behavioral information. Production deploym
 PsychGame is an assessment-support tool. Its behavioral observations should be interpreted by a qualified professional and must not be presented as an automated clinical diagnosis.
 
 
-## Appwrite deployment
-
-The Appwrite Function scaffold and setup guide are in `appwrite/`. Follow [appwrite/APPWRITE_SETUP_FA.md](appwrite/APPWRITE_SETUP_FA.md) to create the private Database collections and Storage bucket, configure Function Variables, and add GitHub Actions Variables. Do not enter real patient data until the Appwrite deployment and end-to-end access-control tests have passed. The report is descriptive behavioral evidence for specialist interpretation, not a clinical diagnosis.
+## Local-only storage
+The current YOL build does not use Appwrite or any cloud database. Behavioral session records are saved on-device only after the player gives consent. Use only test data; local browser storage is not a secure medical-record system. Reports provide behavioral observations and are not a clinical diagnosis.
