@@ -2,7 +2,8 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   root: "game",
-  base: "/PsychGame/",
+  // GitHub Pages uses an absolute repository path; packaged Android assets must be relative.
+  base: process.env.CAPACITOR_BUILD === "true" ? "./" : "/PsychGame/",
   build: {
     rollupOptions: {
       input: {
