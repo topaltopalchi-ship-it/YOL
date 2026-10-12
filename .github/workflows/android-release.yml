@@ -32,7 +32,10 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools platforms;android-36 build-tools;36.0.0
+          packages: |
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
           accept-android-sdk-licenses: true
 
       - name: Install project dependencies
@@ -56,10 +59,7 @@ jobs:
         working-directory: android
         run: ./gradlew assembleRelease
 
-      # This temporary key makes the APK installable without requiring the owner
-      # to configure repository secrets. It is not suitable for Play Store
-      # publishing or future in-place app updates; preserve a private signing key
-      # for any production release.
+      # This temporary key is for testing only; use a preserved private key for Play Store releases.
       - name: Create temporary signing key
         shell: bash
         run: |
