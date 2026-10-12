@@ -42,6 +42,13 @@ test("mobile touch UI smoke test", async ({ browser }) => {
   await context.close();
 });
 
+async function collectThreeKeys(page, roomNumber) {
+  const room = String(roomNumber).padStart(2, "0");
+  for (const keyNumber of [1, 2, 3]) {
+    expect(await page.evaluate(({ room, keyNumber }) => window.psychGame?.interactObject?.(`ROOM_KEY_${room}_${keyNumber}`) === true, { room, keyNumber })).toBe(true);
+  }
+}
+
 async function completeRoom01(page) {
   // Use stable object ids here too; movement/camera timing is intentionally
   // covered by the dedicated UI smoke tests, while gameplay transitions
@@ -49,6 +56,7 @@ async function completeRoom01(page) {
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("RED_BUTTON") === true)).toBe(true);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("HALF_OPEN_DRAWER") === true)).toBe(true);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("KEY_FROM_DRAWER") === true)).toBe(true);
+  await collectThreeKeys(page, 1);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("EXIT_DOOR") === true)).toBe(true);
 }
 
@@ -72,21 +80,26 @@ async function walk(page, key, ms) {
 async function completeRooms04To08(page) {
   // Browser smoke targets stable object ids directly; movement is covered by Room 01/02 tests.
   // This keeps the full-room release check deterministic and avoids browser-specific camera timing.
+  await collectThreeKeys(page, 4);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("HALL_EXIT") === true)).toBe(true);
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۵", { timeout: 5000 });
 
+  await collectThreeKeys(page, 5);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("MIRROR_CENTER") === true)).toBe(true);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("MIRROR_EXIT") === true)).toBe(true);
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۶", { timeout: 5000 });
 
+  await collectThreeKeys(page, 6);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("REC_FAMILIAR") === true)).toBe(true);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("REC_EXIT") === true)).toBe(true);
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۷", { timeout: 5000 });
 
+  await collectThreeKeys(page, 7);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("FOLLOW_COMPANION") === true)).toBe(true);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("COMP_EXIT") === true)).toBe(true);
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۸", { timeout: 5000 });
 
+  await collectThreeKeys(page, 8);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("TRUTH_CORE") === true)).toBe(true);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("TRUTH_EXIT") === true)).toBe(true);
   await expect(page.locator("#pg-title")).toContainText("پایان", { timeout: 5000 });
@@ -119,6 +132,7 @@ test("Room 02 gameplay completes and transitions to Room 03", async ({ page }) =
   await completeRoom01(page);
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۲", { timeout: 8000 });
 
+  await collectThreeKeys(page, 2);
   const pathInteracted = await page.evaluate(() =>
     window.psychGame?.interactObject?.("PATH_CENTER") === true
   );
@@ -144,10 +158,12 @@ test("Rooms 03 through 08 complete and Room 08 ends the game", async ({ page }) 
   await completeRoom01(page);
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۲", { timeout: 8000 });
 
+  await collectThreeKeys(page, 2);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("PATH_CENTER") === true)).toBe(true);
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۳", { timeout: 5000 });
 
-  // Room 03 completes after explicitly choosing the exit, then its ending sequence settles.
+  // Room 03 completes after collecting all keys and explicitly choosing the exit.
+  await collectThreeKeys(page, 3);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("WAIT_EXIT") === true)).toBe(true);
   await page.waitForTimeout(3500);
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۴", { timeout: 5000 });
