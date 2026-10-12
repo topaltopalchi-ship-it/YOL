@@ -27,6 +27,12 @@ Depending on the room and interaction, the system can record behavioral signals 
 
 These signals are stored as gameplay events and can be aggregated for specialist review.
 
+### Optional room-by-room self-report check-ins (not diagnoses)
+
+The eight playable rooms now include an optional bank of 40 original self-report prompts (five per room), covering attention, impulsivity, stress, uncertainty, repetitive checking, fear/avoidance, sleep and energy changes, social functioning, unusual or confusing experiences, and daily-life impact. The prompts use a five-choice frequency response and are shown only when the player has consented to data collection. Answers remain in local browser storage on the same device and are shown to the specialist as individual responses, not as a diagnostic score.
+
+These prompts are project-authored and **not validated screening scales**. They must not be used to calculate a probability of ADHD, OCD, a phobia, bipolar disorder, schizophrenia, or another condition. A future clinical screening phase should use appropriately licensed, validated instruments in the person's language and age range, with professional oversight and consent.
+
 ### Expanded observation domains (not diagnoses)
 
 The current analyzer also summarizes descriptive gameplay signals in these domains:
