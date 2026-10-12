@@ -25,20 +25,6 @@ export class BehaviorAnalyzer {
       return values.length ? Math.round(values.reduce((a,b) => a+b,0) / values.length) : null;
     };
     const repeatedChecks = events.filter(e => Number(e.attempt) > 1 || /RECHECK|REPEAT|REPEATED/i.test(e.type || "")).length;
-    const checkInLatest = new Map();
-    for (const event of events) {
-      if (event.type === "ROOM_CHECKIN_ANSWER" && event.questionId) {
-        checkInLatest.set(String(event.roomId) + "::" + String(event.questionId), event);
-      }
-    }
-    const checkInAnswers = [...checkInLatest.values()];
-    const checkInByDomain = {};
-    for (const answer of checkInAnswers) {
-      const domain = String(answer.domain || "unspecified");
-      if (!checkInByDomain[domain]) checkInByDomain[domain] = { answeredItems: 0, responses: [] };
-      checkInByDomain[domain].answeredItems++;
-      checkInByDomain[domain].responses.push({ roomId: answer.roomId, questionId: answer.questionId, answerValue: Number(answer.answerValue), answerLabel: answer.answerLabel });
-    }
     const choiceSwitches = sum("choiceSwitches") + sum("switchCount");
     const backtracks = sum("retreatCount") + count("PATH_RETURN");
     const riskEvents = count("RED_BUTTON_PRESS") + events.filter(e => ["PATH_LEFT","PATH_RIGHT"].includes(e.path)).length;
@@ -105,17 +91,9 @@ export class BehaviorAnalyzer {
           status: "NOT_ASSESSED",
           interpretation: "شیزوفرنی یا روان‌پریشی از رفتار داخل بازی قابل تشخیص نیست؛ در صورت نگرانی، ارزیابی مستقیم متخصص لازم است."
         },
-        selfReportCheckIns: {
-          answeredItems: checkInAnswers.length,
-          uniqueRooms: [...new Set(checkInAnswers.map(e => e.roomId))].length,
-          domainsCovered: Object.keys(checkInByDomain),
-          byDomain: checkInByDomain,
-          interpretation: "پاسخ‌های خودگزارشی اختیاری؛ فاقد نمره‌گذاری تشخیصی و فاقد اعتبارسنجی بالینی."
-        },
         dataLimitations: [
           "هیچ‌یک از این شاخص‌ها تشخیص یا احتمال ابتلا به اختلال نیست.",
           "زمان واکنش و انتخاب‌ها ممکن است تحت تأثیر آشنایی با بازی، سن، زبان، خستگی، دستگاه و شرایط محیطی باشند.",
-          "پرسش‌های خودگزارشی این پروژه اختصاصی و اعتبارسنجی‌نشده‌اند؛ میانگین‌گیری از آنها نمرهٔ بالینی معتبر ایجاد نمی‌کند.",
           "برای غربالگری معتبر باید ابزار استاندارد مناسب سن و زبان، رضایت آگاهانه و ارزیابی متخصص به‌کار رود."
         ]
       }
