@@ -75,7 +75,7 @@ Run the session API:
 npm run server
 ```
 
-The API listens on port `8787` by default.
+The local-development API listens on port `8787` by default. Production persistence is being moved to Appwrite; do not use local JSON-file storage for real patient data.
 
 ## Configuration
 
@@ -97,15 +97,15 @@ If `AUTHOR_TOKEN` is enabled, the client must be configured with the matching to
 
 ## Clinician dashboard
 
-A separate mobile-friendly clinician dashboard is built at `clinician.html`. It is not part of the player UI. The dashboard requires the server-side `ADMIN_TOKEN` and supports patient registration, patient-code/name search, session history, and specialist report viewing.
+A separate mobile-friendly clinician dashboard is built at `clinician.html`. It is not part of the player UI. The dashboard supports Appwrite Function configuration, patient registration, patient-code/name search, session history, and specialist report viewing. The server-side `ADMIN_TOKEN` protects clinician-only API routes.
 
 A specialist can create a patient record, give the generated patient code to the patient, and start the game with `?patientCode=P-xxxxxx`. The game records that assigned code instead of generating a new player code.
 
 **Important:** the dashboard must never receive the ingestion `AUTHOR_TOKEN` and `ADMIN_TOKEN` must never be placed in a `VITE_*` variable. Production clinical use also requires HTTPS, access control, retention policy, consent, and appropriate privacy/legal safeguards.
 
-## Session API
+## Local development Session API
 
-The server exposes:
+The local Node.js server exposes:
 
 - `GET /api/health` — public health check.
 - `POST /api/sessions` — stores a validated session report.
@@ -145,3 +145,8 @@ The CI workflow also builds the application and runs the browser smoke suite on 
 Gameplay events may contain sensitive behavioral information. Production deployments should use HTTPS, exact-origin CORS, server-side access control, storage protection, retention policies, and explicit consent procedures. The browser-exposed `VITE_AUTHOR_TOKEN` is not a secret and must not be treated as production credentialing.
 
 PsychGame is an assessment-support tool. Its behavioral observations should be interpreted by a qualified professional and must not be presented as an automated clinical diagnosis.
+
+
+## Appwrite deployment
+
+The Appwrite Function scaffold and setup guide are in `appwrite/`. Follow [appwrite/APPWRITE_SETUP_FA.md](appwrite/APPWRITE_SETUP_FA.md) to create the private Database collections and Storage bucket, configure Function Variables, and add GitHub Actions Variables. Do not enter real patient data until the Appwrite deployment and end-to-end access-control tests have passed. The report is descriptive behavioral evidence for specialist interpretation, not a clinical diagnosis.

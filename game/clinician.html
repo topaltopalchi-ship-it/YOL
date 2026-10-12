@@ -28,7 +28,13 @@ button.primary{border:0;border-radius:12px;padding:12px 16px;background:#c89b58;
 <header><div><h1>YOL · پنل متخصص</h1><div class="muted">پرونده‌های رفتاری — فقط برای استفاده متخصص</div></div><button class="secondary" id="logout">خروج</button></header>
 
 <section class="card" id="authCard">
-<div class="notice">برای دسترسی به پرونده‌ها، رمز دسترسی متخصص را وارد کنید. این رمز داخل کد بازی قرار نگرفته و فقط در همین مرورگر نگه‌داری می‌شود.</div>
+<div class="notice">ابتدا تنظیمات اتصال Appwrite را وارد کنید. این مقادیر شناسه و نشانی عمومی پروژه‌اند؛ API Key را هرگز در این صفحه وارد نکنید. سپس رمز دسترسی متخصص را وارد کنید.</div>
+<div class="grid" style="margin-top:12px">
+<div class="wide"><label>Appwrite Endpoint (با /v1)</label><input id="appwriteEndpoint" placeholder="https://REGION.cloud.appwrite.io/v1"></div>
+<div><label>Project ID</label><input id="appwriteProjectId" autocomplete="off"></div>
+<div><label>Function ID</label><input id="appwriteFunctionId" value="yol-api" autocomplete="off"></div>
+</div>
+<div class="actions"><button class="secondary" id="saveAppwriteConfig">ذخیره تنظیمات اتصال</button></div><div id="configStatus" class="muted" style="margin-top:8px"></div>
 <div class="grid" style="margin-top:12px"><div><label>رمز دسترسی متخصص</label><input id="adminToken" type="password" autocomplete="off"></div></div>
 <div class="actions"><button class="primary" id="login">ورود به پنل</button></div><div id="authStatus" class="status" style="margin-top:10px">وارد نشده‌اید.</div>
 </section>
@@ -47,11 +53,16 @@ button.primary{border:0;border-radius:12px;padding:12px 16px;background:#c89b58;
 </div>
 
 <script>
-const API="https://psychgame-api.topaltopalchi.workers.dev";
 const tokenKey="psychgame_clinician_token";
+const configKey="yol_appwrite_public_config";
+let appwriteConfig={endpoint:"",projectId:"",functionId:"yol-api"};
+try{appwriteConfig={...appwriteConfig,...JSON.parse(localStorage.getItem(configKey)||"{}")}}catch{}
 let token=sessionStorage.getItem(tokenKey)||"";
 let currentPatient=null;
 const $=id=>document.getElementById(id);
+function showConfigFields(){$("appwriteEndpoint").value=appwriteConfig.endpoint||"";$("appwriteProjectId").value=appwriteConfig.projectId||"";$("appwriteFunctionId").value=appwriteConfig.functionId||"yol-api"}
+function saveAppwriteConfig(){appwriteConfig={endpoint:$("appwriteEndpoint").value.trim().replace(/[/]$/,""),projectId:$("appwriteProjectId").value.trim(),functionId:$("appwriteFunctionId").value.trim()||"yol-api"};localStorage.setItem(configKey,JSON.stringify(appwriteConfig));$("configStatus").textContent="تنظیمات اتصال در همین مرورگر ذخیره شد.";showAuth(false,"تنظیمات ذخیره شد؛ حالا رمز متخصص را وارد کنید.")}
+
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmtMs=v=>Number.isFinite(Number(v))?((Number(v)/1000)<60?Math.round(Number(v)/100)/10+" ثانیه":Math.round(Number(v)/60000*10)/10+" دقیقه"):"—";
 function encodeTokenForHeader(value) {
@@ -62,7 +73,7 @@ function encodeTokenForHeader(value) {
   return "b64." + btoa(binary);
 }
 const authHeaders=()=>token?{Authorization:"Bearer "+encodeTokenForHeader(token)}:{};
-async function api(path,opts={}){const r=await fetch(API+path,{...opts,headers:{"Content-Type":"application/json",...authHeaders(),...(opts.headers||{})}});let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.error||("HTTP "+r.status));return data}
+async function api(path,opts={}){if(!appwriteConfig.endpoint||!appwriteConfig.projectId||!appwriteConfig.functionId)throw new Error("ابتدا نشانی Endpoint و Project ID و Function ID را در بخش تنظیمات وارد و ذخیره کنید.");let body={};try{body=opts.body?JSON.parse(opts.body):{}}catch{throw new Error("داده ارسالی نامعتبر است.")}const r=await fetch(appwriteConfig.endpoint.replace(/[/]$/,"")+"/functions/"+encodeURIComponent(appwriteConfig.functionId)+"/executions",{method:"POST",headers:{"Content-Type":"application/json","X-Appwrite-Project":appwriteConfig.projectId},body:JSON.stringify({async:false,method:"POST",path:"/",body:JSON.stringify({path,method:opts.method||"GET",headers:authHeaders(),body})})});let execution={};try{execution=await r.json()}catch{}if(!r.ok)throw new Error(execution.message||("Appwrite HTTP "+r.status));let data={};try{data=typeof execution.responseBody==="string"?JSON.parse(execution.responseBody):(execution.responseBody||{})}catch{}const status=Number(execution.responseStatusCode||200);if(status<200||status>=300)throw new Error(data.error||("API HTTP "+status));return data}
 function showAuth(ok,msg){$("authStatus").textContent=msg;$("authStatus").className="status"+(ok?"":" error");$("authCard").style.display=ok?"none":"block";$("app").style.display=ok?"block":"none"}
 async function login(){token=$("adminToken").value.trim();if(!token)return;try{await api("/api/patients?search=%20");sessionStorage.setItem(tokenKey,token);showAuth(true,"دسترسی تأیید شد.");await searchPatients();}catch(e){token="";sessionStorage.removeItem(tokenKey);showAuth(false,"دسترسی رد شد: "+e.message)}}
 async function searchPatients(){
@@ -94,7 +105,7 @@ async function newPatient(){
  const name=prompt("نام یا نام مستعار بیمار را وارد کنید:");if(!name?.trim())return;
  try{const data=await api("/api/patients",{method:"POST",body:JSON.stringify({name:name.trim()})});$("search").value=data.patient.code;await openPatient(data.patient.code);alert("بیمار ثبت شد. کد بیمار: "+data.patient.code+"\nاین کد را برای شروع بازی به بیمار بدهید.");}catch(e){alert("ثبت بیمار ناموفق بود: "+e.message)}
 }
-$("login").onclick=login;$("searchBtn").onclick=searchPatients;$("search").onkeydown=e=>{if(e.key==="Enter")searchPatients()};$("newPatientBtn").onclick=newPatient;$("logout").onclick=()=>{sessionStorage.removeItem(tokenKey);token="";location.reload()};
+$("saveAppwriteConfig").onclick=saveAppwriteConfig;showConfigFields();$("login").onclick=login;$("searchBtn").onclick=searchPatients;$("search").onkeydown=e=>{if(e.key==="Enter")searchPatients()};$("newPatientBtn").onclick=newPatient;$("logout").onclick=()=>{sessionStorage.removeItem(tokenKey);token="";location.reload()};
 if(token)login();
 </script>
 </body></html>
