@@ -10,7 +10,7 @@ export class AudioManager {
     this.voiceGeneration = 0;
     this.voiceBase = "./audio/companion/";
     this.musicAudio = null;
-    this.musicUrl = null;
+    this.musicUrl = new URL("../../audio/yol.mp3", import.meta.url).href;
     this.currentRoom = 1;
   }
 
@@ -72,11 +72,35 @@ export class AudioManager {
     if (this.started) return;
     this.started = true;
     this.startEffectsContext();
+    this.startSong();
     if (!this.ctx) return;
     if (this.ctx.state === "suspended") {
       this.ctx.resume().then(() => this.startAmbient()).catch(() => {});
     } else {
       this.startAmbient();
+    }
+  }
+
+  startSong() {
+    if (this.musicAudio || typeof Audio === "undefined" || !this.musicUrl) return;
+    try {
+      const audio = new Audio(this.musicUrl);
+      audio.loop = true;
+      audio.preload = "auto";
+      audio.volume = 0.35;
+      audio.setAttribute("aria-hidden", "true");
+      this.musicAudio = audio;
+      const result = audio.play();
+      if (result?.catch) {
+        result.catch((error) => {
+          // Mobile browsers may defer playback until the next user gesture.
+          if (this.musicAudio === audio) {
+            console.warn("[PsychGame] background music could not start", error);
+          }
+        });
+      }
+    } catch (error) {
+      console.warn("[PsychGame] background music could not be initialized", error);
     }
   }
 
@@ -199,7 +223,7 @@ export class AudioManager {
     if (!this.started || !this.master) return;
     const levels={1:.10,2:.115,3:.09,4:.12,5:.105,6:.13,7:.115,8:.085,15:.10,16:.10,17:.105,18:.09,19:.10,20:.08};
     const level = levels[this.currentRoom] ?? .10;
-    if (this.musicAudio) this.musicAudio.volume = Math.min(0.72, Math.max(0.28, level * 5.5));
+    if (this.musicAudio) this.musicAudio.volume = Math.min(0.48, Math.max(0.24, level * 3.5));
     const now = this.ctx?.currentTime ?? 0;
     this.master.gain.cancelScheduledValues(now);
     this.master.gain.setTargetAtTime(level, now, .35);
