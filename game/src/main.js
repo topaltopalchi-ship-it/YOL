@@ -10,7 +10,6 @@ import { Room05 } from "./rooms/Room05.js";
 import { Room06 } from "./rooms/Room06.js";
 import { Room07 } from "./rooms/Room07.js";
 import { Room08 } from "./rooms/Room08.js";
-import { AuthorPanel } from "./ui/AuthorPanel.js";
 import { Companion } from "./ui/Companion.js";
 import { AudioManager } from "./audio/AudioManager.js";
 import { PsychGameConfig } from "./config/PsychGameConfig.js";
@@ -63,7 +62,6 @@ rimLight.position.set(-3.8, 2.6, -3.8);
 scene.add(rimLight);
 
 const session = new SessionManager();
-const authorPanel = new AuthorPanel(session);
 const tracker = session.getTracker();
 const audioManager = new AudioManager();
 const companion = new Companion(tracker, audioManager);
@@ -220,23 +218,6 @@ function showConsentGate() {
 }
 
 showConsentGate();
-
-let authorTapCount = 0;
-let authorTapTimer = null;
-const hiddenAuthorZone = document.createElement("div");
-Object.assign(hiddenAuthorZone.style, { position:"fixed", top:"0", left:"0", width:"48px", height:"48px", zIndex:"10000", background:"transparent", pointerEvents:"auto" });
-document.body.appendChild(hiddenAuthorZone);
-
-function openAuthor() {
-  const code = prompt("کد نویسنده را وارد کنید:");
-  if (code) authorPanel.open(code);
-}
-hiddenAuthorZone.addEventListener("click", () => {
-  authorTapCount++;
-  clearTimeout(authorTapTimer);
-  authorTapTimer = setTimeout(() => { authorTapCount = 0; }, 1500);
-  if (authorTapCount >= 5) { authorTapCount = 0; openAuthor(); }
-});
 
 const targetLabels = {
   RED_BUTTON: "دکمه قرمز — فشار بده",
@@ -407,11 +388,34 @@ function resumeTrainingIfNeeded() {
 }
 setTimeout(resumeTrainingIfNeeded, 0);
 
+function showCompletionNotice(training = false) {
+  const existing = document.getElementById("pg-completion-notice");
+  if (existing) existing.remove();
+  const accepted = session.hasConsent();
+  const overlay = document.createElement("div");
+  overlay.id = "pg-completion-notice";
+  Object.assign(overlay.style, { position:"fixed", inset:"0", zIndex:"21000", display:"grid", placeItems:"center", padding:"20px", background:"rgba(3,5,8,.92)", direction:"rtl", fontFamily:"Tahoma,Arial,sans-serif", color:"#fff" });
+  const card = document.createElement("section");
+  Object.assign(card.style, { width:"min(460px,94vw)", padding:"24px", border:"1px solid rgba(255,255,255,.16)", borderRadius:"18px", background:"#0c121b", textAlign:"center", boxShadow:"0 20px 60px rgba(0,0,0,.45)" });
+  const heading = document.createElement("div");
+  Object.assign(heading.style, { fontSize:"22px", fontWeight:"700", marginBottom:"12px" });
+  heading.textContent = training ? "تمرین تمام شد" : "بازی تمام شد";
+  const message = document.createElement("p");
+  Object.assign(message.style, { fontSize:"14px", lineHeight:"2", color:"#cbd5df" });
+  message.textContent = accepted ? "گزارش و تحلیل به بازیکن نمایش داده نمی‌شود. اطلاعات ثبت‌شده فقط روی همین دستگاه می‌ماند و متخصص می‌تواند آن را از پنل جداگانهٔ متخصص ببیند." : "ثبت رفتار پذیرفته نشد؛ بنابراین گزارشی از رفتار بازی ذخیره نشده است.";
+  const close = document.createElement("button");
+  close.type = "button"; close.textContent = "متوجه شدم";
+  Object.assign(close.style, { marginTop:"8px", padding:"11px 22px", border:"0", borderRadius:"10px", background:"#a74b3c", color:"#fff", font:"inherit", cursor:"pointer" });
+  close.addEventListener("click", () => overlay.remove());
+  card.append(heading, message, close); overlay.appendChild(card); document.body.appendChild(overlay);
+}
+
 function finishGameWithoutTraining() {
   if (gameFinished) return;
   gameFinished = true; session.saveSession({ completed: true }); session.uploadCompletedSession(); clearRoomTransitionTimers(); interaction.currentTarget = null; interaction.finishLook();
   const titleEl = document.getElementById("pg-title"); const hintEl = document.getElementById("pg-hint"); const targetEl = document.getElementById("pg-target"); const interactButton = document.getElementById("pg-touch-interact");
   if (titleEl) titleEl.textContent = "YOL · پایان"; if (hintEl) hintEl.textContent = "سفر تمام شد."; if (targetEl) targetEl.style.display = "none"; if (interactButton) interactButton.style.display = "none"; audioManager.playPulse("dark");
+  showCompletionNotice(false);
 }
 
 window.addEventListener("psychgame-training-room-complete", (event) => {
@@ -421,7 +425,7 @@ window.addEventListener("psychgame-training-room-complete", (event) => {
   if (!expectedRoomClass || activeRoom?.constructor?.name !== expectedRoomClass || !activeRoom.completed || interaction.room !== activeRoom || interaction.roomNumber !== completedRoomNumber) return;
   tracker.log("TRAINING_PHASE_ROOM_COMPLETED", { roomId, targetId: event.detail.targetId || null });
   if (completedRoomNumber >= 15 && completedRoomNumber <= 19) { scheduleRoomTransition(() => continueTraining(roomId), 500); return; }
-  if (roomId === "ROOM_20" && event.detail.final) { trainingFinished = true; gameFinished = true; clearRoomTransitionTimers(); interaction.currentTarget = null; interaction.finishLook(); const titleEl = document.getElementById("pg-title"); const hintEl = document.getElementById("pg-hint"); const targetEl = document.getElementById("pg-target"); const interactButton = document.getElementById("pg-touch-interact"); if (titleEl) titleEl.textContent = "YOL · پایان تمرین"; if (hintEl) hintEl.textContent = "مرحله تمرینی تمام شد."; if (targetEl) targetEl.style.display = "none"; if (interactButton) interactButton.style.display = "none"; audioManager.playPulse("dark"); }
+  if (roomId === "ROOM_20" && event.detail.final) { trainingFinished = true; gameFinished = true; session.saveSession({ completed: true }); session.uploadCompletedSession(); clearRoomTransitionTimers(); interaction.currentTarget = null; interaction.finishLook(); const titleEl = document.getElementById("pg-title"); const hintEl = document.getElementById("pg-hint"); const targetEl = document.getElementById("pg-target"); const interactButton = document.getElementById("pg-touch-interact"); if (titleEl) titleEl.textContent = "YOL · پایان تمرین"; if (hintEl) hintEl.textContent = "مرحله تمرینی تمام شد."; if (targetEl) targetEl.style.display = "none"; if (interactButton) interactButton.style.display = "none"; audioManager.playPulse("dark"); showCompletionNotice(true); }
 });
 
 window.addEventListener("psychgame-game-complete",(event)=>{ if(event.detail?.roomId!=="ROOM_08" || gameFinished)return; if(interaction.roomNumber !== 8 || interaction.room !== activeRoom || !activeRoom.completed)return; if(interaction.room !== activeRoom || interaction.roomNumber !== 8)return; const plan=loadTrainingPlan(); if(plan?.assignments?.length){ clearRoomTransitionTimers(); interaction.currentTarget=null; interaction.finishLook(); continueTraining("ROOM_08"); return; } finishGameWithoutTraining(); });
