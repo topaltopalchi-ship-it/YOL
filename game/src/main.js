@@ -28,6 +28,7 @@ import { Room19 } from "./rooms/Room19.js";
 import { Room20 } from "./rooms/Room20.js";
 import { getTrainingRoomForTarget } from "./training/TrainingTargets.js";
 import { attachRoomKey } from "./rooms/RoomKeyChallenge.js";
+import { getRoomCheckIn, CHECKIN_SCALE } from "./psychology/RoomCheckIns.js";
 
 const browserSmoke = new URLSearchParams(window.location.search).has("browserSmoke");
 const game = document.getElementById("game");
@@ -214,11 +215,82 @@ function showConsentGate() {
     session.setConsent(accepted);
     overlay.remove();
     if (accepted) tracker.log("CONSENT_GRANTED");
+    window.dispatchEvent(new CustomEvent("psychgame-consent-changed", { detail: { accepted } }));
   };
   overlay.querySelector("#pg-consent-accept")?.addEventListener("click", () => close(true));
   overlay.querySelector("#pg-consent-decline")?.addEventListener("click", () => close(false));
 }
+
 showConsentGate();
+
+const checkInLauncher = document.createElement("button");
+checkInLauncher.id = "pg-checkin-launcher";
+checkInLauncher.type = "button";
+checkInLauncher.textContent = "پرسش‌های کوتاه";
+Object.assign(checkInLauncher.style, { position:"fixed", top:"66px", left:"12px", zIndex:"7000", display:"none", pointerEvents:"auto", padding:"10px 12px", border:"1px solid rgba(255,255,255,.25)", borderRadius:"12px", background:"rgba(12,20,28,.9)", color:"#fff", font:"12px Tahoma,Arial,sans-serif", cursor:"pointer" });
+document.body.appendChild(checkInLauncher);
+
+const checkInOverlay = document.createElement("div");
+checkInOverlay.id = "pg-checkin-overlay";
+Object.assign(checkInOverlay.style, { position:"fixed", inset:"0", zIndex:"18000", display:"none", placeItems:"center", padding:"16px", background:"rgba(3,7,12,.88)", color:"#f5f7fa", fontFamily:"Tahoma,Arial,sans-serif", direction:"rtl", pointerEvents:"auto" });
+checkInOverlay.innerHTML = '<section style="width:min(560px,100%);max-height:88vh;overflow:auto;padding:20px;border:1px solid #394959;border-radius:18px;background:#101923;box-shadow:0 18px 60px #0009"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div><div id="pg-checkin-title" style="font-size:18px;font-weight:700"></div><div id="pg-checkin-progress" style="font-size:12px;color:#aebdca;margin-top:7px"></div></div><button id="pg-checkin-close" type="button" style="padding:8px 10px;border-radius:9px;border:1px solid #485968;background:transparent;color:#fff;font:inherit">بستن</button></div><div style="font-size:12px;line-height:1.9;color:#c1ccd7;margin:14px 0">این پرسش‌ها خودگزارشی و اختیاری‌اند و ابزار تشخیصی معتبر نیستند. پاسخ ندهی هم می‌توانی ادامه بدهی. پاسخ‌ها فقط با رضایت ثبت داده ذخیره می‌شوند.</div><div id="pg-checkin-timeframe" style="font-size:12px;color:#d7b77d;margin-bottom:8px"></div><div id="pg-checkin-question" style="font-size:16px;line-height:1.9;margin:12px 0 16px"></div><div id="pg-checkin-options" style="display:grid;grid-template-columns:1fr;gap:8px"></div><div style="display:flex;gap:8px;justify-content:space-between;margin-top:16px"><button id="pg-checkin-skip" type="button" style="padding:10px 13px;border-radius:10px;border:1px solid #485968;background:transparent;color:#fff;font:inherit">رد شدن از سؤال</button><button id="pg-checkin-next" type="button" style="padding:10px 13px;border:0;border-radius:10px;background:#c89b58;color:#101418;font:inherit;font-weight:700">بعدی</button></div><div style="font-size:11px;line-height:1.8;color:#93a3b3;margin-top:14px">این پاسخ‌ها نباید به‌تنهایی برای تشخیص ADHD، وسواس، فوبیا، دوقطبی، شیزوفرنی یا هر اختلال دیگری استفاده شوند.</div></section>';
+document.body.appendChild(checkInOverlay);
+
+let checkInRoomNumber = 1;
+let checkInQuestionIndex = 0;
+let checkInCurrent = null;
+function checkInRoomId(number) { return "ROOM_" + String(number).padStart(2,"0"); }
+function savedCheckInAnswer(roomId, questionId) {
+  const found = tracker.getEvents().filter(e => e.type === "ROOM_CHECKIN_ANSWER" && e.roomId === roomId && e.questionId === questionId);
+  return found.length ? Number(found[found.length - 1].answerValue) : null;
+}
+function renderCheckInQuestion() {
+  const room = getRoomCheckIn(checkInRoomNumber);
+  if (!room) { checkInOverlay.style.display = "none"; return; }
+  const questions = room.questions;
+  const question = questions[checkInQuestionIndex];
+  if (!question) {
+    checkInOverlay.style.display = "none";
+    tracker.log("ROOM_CHECKIN_COMPLETED", { roomId:checkInRoomId(checkInRoomNumber), questionCount:questions.length });
+    return;
+  }
+  checkInCurrent = question;
+  document.getElementById("pg-checkin-title").textContent = "اتاق " + String(checkInRoomNumber).padStart(2,"0") + " · " + room.title;
+  document.getElementById("pg-checkin-progress").textContent = "سؤال " + (checkInQuestionIndex+1) + " از " + questions.length;
+  document.getElementById("pg-checkin-timeframe").textContent = room.timeframe;
+  document.getElementById("pg-checkin-question").textContent = question.text;
+  const options = document.getElementById("pg-checkin-options");
+  options.innerHTML = "";
+  const previous = savedCheckInAnswer(checkInRoomId(checkInRoomNumber), question.id);
+  CHECKIN_SCALE.forEach(option => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = option.label;
+    Object.assign(button.style, { textAlign:"right", padding:"11px 12px", border:"1px solid " + (previous === option.value ? "#c89b58" : "#394959"), borderRadius:"10px", background:previous === option.value ? "#3a3021" : "#172330", color:"#fff", font:"13px Tahoma,Arial,sans-serif", cursor:"pointer" });
+    button.addEventListener("click", () => {
+      if (!session.hasConsent()) return;
+      tracker.log("ROOM_CHECKIN_ANSWER", { roomId:checkInRoomId(checkInRoomNumber), questionId:question.id, domain:question.domain, questionText:question.text, timeframe:room.timeframe, answerValue:option.value, answerLabel:option.label, assessmentType:"OPTIONAL_SELF_REPORT_NOT_DIAGNOSTIC" });
+      checkInQuestionIndex += 1;
+      renderCheckInQuestion();
+    });
+    options.appendChild(button);
+  });
+  document.getElementById("pg-checkin-next").textContent = checkInQuestionIndex === questions.length - 1 ? "پایان" : "بعدی";
+}
+function openRoomCheckIn() {
+  if (!session.hasConsent()) { window.alert("برای ثبت پاسخ‌ها، ابتدا باید با ثبت داده‌ها موافقت کنی."); return; }
+  checkInRoomNumber = interaction.roomNumber;
+  if (!getRoomCheckIn(checkInRoomNumber)) { window.alert("پرسش‌های این بخش در حال حاضر فقط برای اتاق‌های ۱ تا ۸ آماده شده‌اند."); return; }
+  checkInQuestionIndex = 0;
+  checkInOverlay.style.display = "grid";
+  renderCheckInQuestion();
+}
+checkInLauncher.addEventListener("click", openRoomCheckIn);
+document.getElementById("pg-checkin-close").addEventListener("click", () => { checkInOverlay.style.display = "none"; });
+document.getElementById("pg-checkin-skip").addEventListener("click", () => { checkInQuestionIndex += 1; renderCheckInQuestion(); });
+document.getElementById("pg-checkin-next").addEventListener("click", () => { checkInQuestionIndex += 1; renderCheckInQuestion(); });
+window.addEventListener("psychgame-consent-changed", event => { checkInLauncher.style.display = event.detail?.accepted ? "block" : "none"; });
+checkInLauncher.style.display = session.hasConsent() ? "block" : "none";
 
 let authorTapCount = 0;
 let authorTapTimer = null;
