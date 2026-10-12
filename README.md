@@ -148,4 +148,4 @@ PsychGame is an assessment-support tool. Its behavioral observations should be i
 
 
 ## Local-only storage
-The current YOL build does not use Appwrite or any cloud database. Behavioral session records are saved on-device only after the player gives consent. Use only test data; local browser storage is not a secure medical-record system. Reports provide behavioral observations and are not a clinical diagnosis.
+The current YOL build does not use any cloud database. Behavioral session records are saved on-device only after the player gives consent. Use only test data; local browser storage is not a secure medical-record system. Reports provide behavioral observations and are not a clinical diagnosis.
