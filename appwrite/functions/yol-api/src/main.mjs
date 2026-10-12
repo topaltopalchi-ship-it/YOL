@@ -1,6 +1,4 @@
 import { Client, Databases, Storage, Query, ID } from "node-appwrite";
-import {  } from "node-appwrite/file";
-
 const env = process.env;
 const required = ["APPWRITE_ENDPOINT", "APPWRITE_PROJECT_ID", "APPWRITE_API_KEY", "APPWRITE_DATABASE_ID", "APPWRITE_PATIENTS_COLLECTION_ID", "APPWRITE_SESSIONS_COLLECTION_ID", "APPWRITE_REPORTS_BUCKET_ID", "ADMIN_TOKEN"];
 const missing = required.filter((key) => !env[key]);
