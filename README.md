@@ -27,6 +27,17 @@ Depending on the room and interaction, the system can record behavioral signals 
 
 These signals are stored as gameplay events and can be aggregated for specialist review.
 
+### Expanded observation domains (not diagnoses)
+
+The current analyzer also summarizes descriptive gameplay signals in these domains:
+
+- attention and activity-related behavior (missed clues, inspections, idle events, action timing)
+- responses to difficult tasks (failures, blocked exits, retries, longer decisions)
+- repeated checking and uncertainty-related behavior
+- retreat/backtracking and threat-checking behavior
+
+These are **gameplay proxies only**, not validated symptom scales, disorder probabilities, or diagnoses. The current game does not assess bipolar mood episodes or psychotic symptoms, and must not label a player as having ADHD, OCD, a phobia, schizophrenia, bipolar disorder, or any other condition. Those areas require appropriate validated screening instruments and/or direct assessment by a qualified professional. For example, ADHD assessment requires developmental history and evidence across settings, not game behavior alone ([NICE guidance](https://www.nice.org.uk/guidance/ng87/chapter/recommendations)).
+
 ## Project structure
 
 ```text
