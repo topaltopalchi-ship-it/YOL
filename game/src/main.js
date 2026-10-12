@@ -47,10 +47,10 @@ renderer.shadowMap.enabled = !browserSmoke;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.3;
+renderer.toneMappingExposure = 1.5;
 game.appendChild(renderer.domElement);
 
-const ambientLight = new THREE.HemisphereLight(0xd8e4f2, 0x5a463b, 2.15);
+const ambientLight = new THREE.HemisphereLight(0xd8e4f2, 0x5a463b, 2.55);
 scene.add(ambientLight);
 const mainLight = new THREE.PointLight(0xffd6a0, 52, 18);
 mainLight.position.set(0, 3.45, -0.4);
