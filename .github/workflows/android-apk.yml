@@ -38,7 +38,7 @@ jobs:
           packages: platform-tools
 
       - name: Install Android SDK platform and build tools
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Install project dependencies
         run: npm install
@@ -55,7 +55,12 @@ jobs:
         run: npx cap add android
 
       - name: Sync game into Android project
-        run: npx cap sync android
+        run: |
+          npx cap sync android
+          # Target the current Google Play API requirement in the generated Capacitor project.
+          if [ -f android/variables.gradle ]; then
+            sed -i 's/compileSdkVersion = 35/compileSdkVersion = 36/; s/targetSdkVersion = 35/targetSdkVersion = 36/' android/variables.gradle
+          fi
 
       - name: Build debug APK
         run: |
