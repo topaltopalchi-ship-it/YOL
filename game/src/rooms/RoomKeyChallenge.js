@@ -6,9 +6,9 @@ const KEY_LAYOUT = {
   3: { positions:[[-4.55,.31,-4.35],[3.75,.31,2.85],[.15,.31,-.65]], clue:[3.78,1.20,.82], color:0x9a7c4e },
   4: { positions:[[-.65,.34,-24.4],[.65,.34,-14.0],[-.65,.34,-3.2]], clue:[-1.15,1.18,-17.05], color:0xb58d52 },
   5: { positions:[[-3.85,.36,3.55],[3.75,.36,-3.35],[.15,.36,.25]], clue:[-5.15,1.3,2.25], color:0xc4a05d },
-  6: { positions:[[3.75,.36,3.55],[-3.75,.36,-3.45],[.1,.36,.2]], clue:[5.15,1.25,-4.25], color:0xd2ad62 },
-  7: { positions:[[-3.75,.36,-3.75],[3.7,.36,3.6],[.1,.36,.2]], clue:[-4.85,1.25,-3.35], color:0xc29b59 },
-  8: { positions:[[-3.75,.36,-3.9],[3.7,.36,3.55],[.1,.36,.15]], clue:[-5.05,1.25,-3.45], color:0xd5b56d }
+  6: { positions:[[-3.82,.24,3.82],[3.82,.24,-3.82],[3.78,.24,3.82]], clue:[5.15,1.25,-4.25], color:0x9b895f },
+  7: { positions:[[3.82,.24,-3.82],[-3.82,.24,3.82],[3.78,.24,3.72]], clue:[-4.85,1.25,-3.35], color:0x8e805e },
+  8: { positions:[[-3.82,.24,-3.82],[3.82,.24,-3.82],[-3.82,.24,3.82]], clue:[-5.05,1.25,-3.45], color:0x95845c }
 };
 
 export function attachRoomKey(scene, tracker, roomNumber) {
@@ -18,10 +18,10 @@ export function attachRoomKey(scene, tracker, roomNumber) {
     const group = new THREE.Group();
     group.position.set(...position);
     group.rotation.set(.18, .35 + index * .55, -.12);
-    group.scale.setScalar(roomNumber === 2 || roomNumber === 3 ? .52 : .85);
+    group.scale.setScalar(roomNumber === 2 || roomNumber === 3 ? .52 : (roomNumber >= 6 ? .58 : .85));
     const material = new THREE.MeshStandardMaterial({
       color: cfg.color, roughness: .24, metalness: .82,
-      emissive: new THREE.Color(cfg.color), emissiveIntensity: .16
+      emissive: new THREE.Color(cfg.color), emissiveIntensity: roomNumber >= 6 ? .035 : .16
     });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.13,.035,10,24), material);
     ring.rotation.x = Math.PI / 2;
@@ -41,10 +41,10 @@ export function attachRoomKey(scene, tracker, roomNumber) {
     group.traverse(node => { if (node.isMesh) { node.castShadow=true; node.receiveShadow=true; } });
     scene.add(group);
     const pedestal = new THREE.Mesh(
-      new THREE.CylinderGeometry(.22,.27,.14,20),
-      new THREE.MeshStandardMaterial({color:0x5b5144,roughness:.72,metalness:.12})
+      new THREE.CylinderGeometry(roomNumber >= 6 ? .13 : .22,roomNumber >= 6 ? .17 : .27,roomNumber >= 6 ? .08 : .14,20),
+      new THREE.MeshStandardMaterial({color:roomNumber >= 6 ? 0x39352e : 0x5b5144,roughness:.82,metalness:.08})
     );
-    pedestal.position.set(position[0],.08,position[2]);
+    pedestal.position.set(position[0],roomNumber >= 6 ? .04 : .08,position[2]);
     scene.add(pedestal);
     return group;
   });
