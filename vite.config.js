@@ -2,7 +2,8 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   root: "game",
-  base: "/PsychGame/",
+  // GitHub Pages needs its repository path; Capacitor needs relative local asset paths.
+  base: process.env.CAPACITOR_BUILD === "true" ? "./" : "/PsychGame/",
   build: {
     rollupOptions: {
       input: {

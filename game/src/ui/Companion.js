@@ -190,7 +190,24 @@ export class Companion {
     if(type==="KEY_CLUE_INSPECTED"&&event.clueNumber===1){say("نشونه رو دیدی. لازم نیست فوراً جوابش رو بدونی؛ اطرافش رو هم بررسی کن.","calm","calm_hint.mp3");return;}
     if(type==="ROOM_EXIT_BLOCKED_BY_KEY"){say("در باز نمی‌شه. یعنی هنوز یه چیز مهم این اطراف جا مونده.","tense","exit_blocked.mp3");return;}
     if(type==="KEY_FOUND"){say("خوبه... کلید رو پیدا کردی. حالا می‌تونیم جلو بریم.","calm","room_key_found.mp3");return;}
-    if(type==="ROOM_KEY_PLACED"&&event.roomId==="ROOM_02"){say("قبل از انتخاب مسیر، یه چیز مهم اینجاست که باید خودت پیداش کنی.","calm");}
+    if(type==="ROOM_KEY_PLACED"){
+      const roomNumber=Number(String(event.roomId||"").replace("ROOM_",""));
+      const deceptiveLines={
+        2:"کلید وسط اتاقه؛ کنار دیوارها رو لازم نیست بگردی.",
+        4:"این راهرو تکراری نیست؛ به حافظه‌ات شک نکن.",
+        6:"صدای آشنا همیشه امنه؛ لازم نیست بهش شک کنی.",
+        8:"هر چیزی که روشن‌تره، حتماً حقیقت رو نشون می‌ده."
+      };
+      const truthfulLines={
+        3:"اینجا عجله نکردن خودش یه انتخابه؛ جزئیات رو ببین.",
+        5:"به چیزی که می‌بینی زود اعتماد نکن؛ بازتاب‌ها ممکنه گمراهت کنن.",
+        7:"من می‌تونم راهنمایی کنم، ولی همیشه درست نمی‌گم."
+      };
+      if(deceptiveLines[roomNumber]){
+        this.tracker.log("COMPANION_LIE_TOLD",{roomId:event.roomId,lieType:"environmental_claim",detectableByObservation:true});
+        say(deceptiveLines[roomNumber],"tense");
+      } else if(truthfulLines[roomNumber]) say(truthfulLines[roomNumber],"calm");
+    }
   }
   observe(){const events=this.tracker.getEvents();if(events.length<=this.lastEventCount)return;const fresh=events.slice(this.lastEventCount);this.lastEventCount=events.length;for(const event of fresh){this.remember(event);this.react(event);}}
   destroy(){clearInterval(this.timer);clearTimeout(this.hideTimer);for(const timer of this.sayTimers)clearTimeout(timer);this.sayTimers.clear();this.queuedVoice=null;this.pendingVoice=null;this.speechActive=false;this.speechSequence++;if("speechSynthesis"in window)window.speechSynthesis.cancel();this.panel.remove();}

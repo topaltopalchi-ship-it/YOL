@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>گزارش‌های PsychGame</title>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#0b1018;color:#edf2f7}
+body{margin:0;padding:16px;max-width:1100px;margin-inline:auto}h1{font-size:22px}p{line-height:1.9;color:#b9c3d0}
+input,button{font:inherit;border-radius:9px;padding:11px;border:1px solid #344155;background:#111a27;color:#fff;max-width:100%}
+button{cursor:pointer;background:#a74b3c;border-color:#a74b3c}button.secondary{background:#172232;border-color:#344155}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row input{flex:1;min-width:200px}
+#status{padding:10px 0;color:#f0c987}.session{display:block;width:100%;text-align:right;background:#121b28;border:1px solid #2a3648;margin:8px 0;padding:12px;line-height:1.8}
+small{color:#9caabe}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}.metric,.room-card{background:#121b28;border:1px solid #2a3648;border-radius:12px;padding:12px}.metric strong{display:block;font-size:22px;margin-top:6px;color:#f0c987}.room-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.room-card h3{margin:0 0 8px}.room-card p{margin:4px 0;font-size:13px}.notice{background:#241f16;border:1px solid #5a4825;border-radius:10px;padding:10px;margin:10px 0;font-size:13px;line-height:1.8}small{color:#9caabe}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#080d14;padding:12px;border-radius:10px;max-height:60vh;overflow:auto}
+.hidden{display:none}.warning{font-size:12px;color:#f0c987}
+</style>
+</head>
+<body>
+<h1>PsychGame — گزارش‌های جلسات</h1>
+<p>این صفحه فقط برای مدیر مجاز است. وارد کردن توکن مدیریتی لازم است؛ توکن در این صفحه در حافظه موقت مرورگر نگهداری می‌شود و به نشانی سایت اضافه نمی‌شود.</p>
+<div class="row"><input id="token" type="password" autocomplete="current-password" placeholder="توکن مدیریتی ADMIN_TOKEN"><button id="load">ورود و دریافت گزارش‌ها</button></div>
+<div id="status" role="status">برای مشاهده گزارش‌ها، توکن مدیریتی را وارد کنید.</div>
+<div id="sessions"></div>
+<section id="detail" class="hidden"><h2>خلاصه رفتاری جلسه</h2><div id="summary"></div><h2>جزئیات کامل گزارش</h2><div class="row"><button id="download">دریافت فایل JSON</button><button id="close" class="secondary">بستن گزارش</button></div><pre id="report"></pre></section>
+<p class="warning">گزارش‌ها توصیفی‌اند و به‌تنهایی تشخیص پزشکی یا روان‌شناختی نیستند. اطلاعات بازیکنان را محرمانه نگه دارید.</p>
+<script>
+const $=id=>document.getElementById(id);
+let currentRecord=null;
+async function api(url,options={}) {
+ const token=$("token").value.trim();
+ const response=await fetch(url,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token}});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok) throw new Error(response.status===401?"توکن نامعتبر است یا دسترسی ندارید.":(data.error||"خطا در ارتباط با سرور"));
+ return data;
+}
+$("load").onclick=async()=>{
+ $("status").textContent="در حال دریافت…"; $("sessions").replaceChildren(); $("detail").classList.add("hidden");
+ try {
+  const data=await api("/api/sessions");
+  $("status").textContent="تعداد جلسات ذخیره‌شده: "+(data.sessions||[]).length;
+  if(!(data.sessions||[]).length){$("sessions").textContent="هنوز گزارشی به سرور نرسیده است.";return}
+  for(const item of data.sessions.slice().reverse()){
+   const button=document.createElement("button");button.className="session";
+   const rooms=Array.isArray(item.completedRooms)?item.completedRooms.length:0;
+   button.textContent=(item.playerCode||"بدون کد")+" · "+(item.completed?"جلسه نهایی":"گزارش موقت")+" · اتاق‌های تکمیل‌شده: "+rooms+"/8 · رویدادها: "+(item.eventCount??"—")+" · "+(item.receivedAt||"زمان نامشخص");
+   button.onclick=()=>showReport(item.id);$("sessions").append(button);
+  }
+ }catch(error){$("status").textContent=error.message}
+};
+async function showReport(id){
+ $("status").textContent="در حال باز کردن گزارش…";
+ try{
+  currentRecord=await api("/api/sessions/"+encodeURIComponent(id));
+  const report=currentRecord.report||currentRecord;
+  const fa=report.specialistReportFa||{};
+  const session=fa.session||{};
+  const rooms=fa["خلاصه_اتاق‌ها"]||{};
+  const observations=Array.isArray(fa["برداشت_متخصص"])?fa["برداشت_متخصص"]:[];
+  const quality=fa["کیفیت_داده"]||report.dataQuality||{};
+  const summary=$("summary");summary.replaceChildren();
+  const add=(parent,tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=txt;parent.append(el);return el};
+  add(summary,"div","notice","این خروجی توصیف رفتارهای ثبت‌شده در بازی است؛ تشخیص پزشکی یا روان‌شناختی نیست. برداشت حرفه‌ای باید با مصاحبه و ابزارهای معتبر تکمیل شود.");
+  const cards=add(summary,"div","cards","");
+  const metrics=[
+   ["رویدادهای ثبت‌شده",report.eventCount??session["تعداد_رویدادها"]??0],
+   ["اتاق‌های تکمیل‌شده",(report.completedRooms||fa["اتاق‌های_تکمیل‌شده"]||[]).length+"/8"],
+   ["تعداد تصمیم‌ها",report.decisionCount??session["تعداد_تصمیم‌ها"]??"—"],
+   ["مدت جلسه",formatMs(report.sessionDurationMs??session["مدت_جلسه_میلی_ثانیه"])],
+   ["زمان تا اولین تصمیم",formatMs(report.timeToFirstDecisionMs??session["زمان_تا_اولین_تصمیم_میلی_ثانیه"])],
+   ["اتاق‌های دارای داده",(quality.observedRooms||[]).length+"/8"]
+  ];
+  for(const [label,value] of metrics){const card=add(cards,"div","metric",label);add(card,"strong","",String(value));}
+  add(summary,"h3","","برداشت‌های توصیفی ثبت‌شده");
+  const list=add(summary,"ul","","");
+  if(observations.length){for(const item of observations)add(list,"li","",item)}else add(list,"li","","در این گزارش برداشت توصیفی آماده موجود نیست؛ جزئیات رویدادها را بررسی کنید.");
+  add(summary,"h3","","نمای اتاق‌ها");
+  const roomGrid=add(summary,"div","room-grid","");
+  const roomLabels={"ROOM_01":"اتاق ۱ — دکمه و تعامل","ROOM_02":"اتاق ۲ — انتخاب مسیر","ROOM_03":"اتاق ۳ — حافظه","ROOM_04":"اتاق ۴ — حرکت و نشانه‌ها","ROOM_05":"اتاق ۵ — آینه","ROOM_06":"اتاق ۶ — صدا و اعتماد","ROOM_07":"اتاق ۷ — راهنما","ROOM_08":"اتاق ۸ — تصمیم پایانی"};
+  for(const roomId of Object.keys(roomLabels)){
+   const data=rooms[roomId];const raw=report.rooms?.[roomId];
+   const card=add(roomGrid,"div","room-card","");
+   add(card,"h3","",roomLabels[roomId]);
+   if(!data&&!raw){add(card,"p","","داده‌ای برای این اتاق ثبت نشده است.");continue}
+   const duration=data?.["مدت_حضور_میلی_ثانیه"]??raw?.durationMs;
+   add(card,"p","","مدت حضور: "+formatMs(duration));
+   add(card,"p","","رویدادها: "+(raw?.events??"—")+" · تعامل‌ها: "+(raw?.interactions??data?.["تعامل_با_اشیا"]??"—"));
+   add(card,"p","","تصمیم‌ها: "+(raw?.decisions??"—")+" · تغییر انتخاب: "+(raw?.switches??data?.["تغییر_مسیر"]??data?.["تغییر_انتخاب"]??"—"));
+  }
+  add(summary,"p","warning",quality.note||"نتایج به داده‌های ثبت‌شده محدود است؛ داده‌های ناقص را نباید به‌عنوان نبود یک رفتار تفسیر کرد.");
+  $("report").textContent=JSON.stringify(report,null,2);
+  $("detail").classList.remove("hidden");$("status").textContent="گزارش دریافت شد.";
+  $("detail").scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){$("status").textContent=error.message}
+}
+function formatMs(value){if(value===null||value===undefined||!Number.isFinite(Number(value)))return "ثبت نشده";const s=Math.max(0,Math.round(Number(value)/1000));if(s<60)return s+" ثانیه";return Math.floor(s/60)+" دقیقه و "+(s%60)+" ثانیه";}
+$("download").onclick=()=>{
+ if(!currentRecord)return;
+ const blob=new Blob([JSON.stringify(currentRecord.report||currentRecord,null,2)],{type:"application/json;charset=utf-8"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="psychgame-"+(currentRecord.playerCode||"session")+"-"+(currentRecord.id||"report")+".json";a.click();URL.revokeObjectURL(url);
+};
+$("close").onclick=()=>$("detail").classList.add("hidden");
+</script>
+</body></html>
