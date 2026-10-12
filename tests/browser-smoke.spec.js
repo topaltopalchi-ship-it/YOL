@@ -233,3 +233,21 @@ test("optional in-room self-report answers are saved locally after consent", asy
   expect(saved.values).toEqual([2, 2, 2, 2, 2]);
   expect(errors).toEqual([]);
 });
+
+test("all eight rooms expose five distinct optional check-in items", async ({ page }) => {
+  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.locator("#pg-consent-accept").click();
+  const result = await page.evaluate(() => {
+    const rooms = Array.from({ length: 8 }, (_, i) => window.psychGame?.getRoomCheckIn?.(i + 1));
+    return {
+      roomCount: rooms.filter(Boolean).length,
+      itemCounts: rooms.map(room => room?.questions?.length || 0),
+      ids: rooms.flatMap(room => (room?.questions || []).map(question => question.id)),
+      allHaveDomains: rooms.every(room => room?.questions?.every(question => question.domain && question.text))
+    };
+  });
+  expect(result.roomCount).toBe(8);
+  expect(result.itemCounts).toEqual([5, 5, 5, 5, 5, 5, 5, 5]);
+  expect(new Set(result.ids).size).toBe(40);
+  expect(result.allHaveDomains).toBe(true);
+});
