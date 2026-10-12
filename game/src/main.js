@@ -405,6 +405,7 @@ window.psychGame = {
   interactAt: (x, y) => interaction.interactAt(x, y),
   getPlayerCode: () => session.getPlayerCode(),
   ...(browserSmoke ? {
+    getRoomCheckIn: (roomNumber) => getRoomCheckIn(roomNumber),
     interactObject: (objectId) => {
       const target = interaction.interactables.find((object) => object?.userData?.objectId === objectId);
       if (!target) return false;
