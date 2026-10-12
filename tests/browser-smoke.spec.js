@@ -9,6 +9,7 @@ test("explicit consent gate is shown before telemetry starts", async ({ page }) 
   expect(before).toBeTruthy();
   await page.locator("#pg-consent-decline").click();
   await expect(page.locator("#pg-consent")).toHaveCount(0);
+  await expect(page.locator("#pg-checkin-launcher")).toBeHidden();
 });
 
 test("desktop browser smoke test", async ({ page }) => {
@@ -201,4 +202,34 @@ test("Room 01 requires all three keys in order before opening the exit", async (
   await collectThreeKeys(page, 1);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("EXIT_DOOR") === true)).toBe(true);
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۲", { timeout: 8000 });
+});
+
+test("optional in-room self-report answers are saved locally after consent", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(String(error)));
+  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.locator("#pg-consent-accept").click();
+  await expect(page.locator("#pg-checkin-launcher")).toBeVisible();
+  await page.locator("#pg-checkin-launcher").click();
+  await expect(page.locator("#pg-checkin-overlay")).toBeVisible();
+  await expect(page.locator("#pg-checkin-progress")).toContainText("سؤال 1 از 5");
+
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole("button", { name: "گاهی", exact: true }).click();
+  }
+
+  await expect(page.locator("#pg-checkin-overlay")).toBeHidden();
+  const saved = await page.evaluate(() => {
+    const code = window.psychGame?.getPlayerCode?.();
+    const raw = code ? localStorage.getItem("psychgame_" + code) : null;
+    const data = raw ? JSON.parse(raw) : null;
+    const events = Array.isArray(data?.events) ? data.events : [];
+    return {
+      answers: events.filter(event => event.type === "ROOM_CHECKIN_ANSWER" && event.roomId === "ROOM_01").length,
+      values: events.filter(event => event.type === "ROOM_CHECKIN_ANSWER" && event.roomId === "ROOM_01").map(event => event.answerValue)
+    };
+  });
+  expect(saved.answers).toBe(5);
+  expect(saved.values).toEqual([2, 2, 2, 2, 2]);
+  expect(errors).toEqual([]);
 });
