@@ -149,6 +149,7 @@ function clearRoomTransitionTimers() {
 }
 
 room01.start();
+armRoomKey(1);
 setRoomMovementBounds(1);
 interaction.setRoom(room01, 1);
 audioManager.setRoom(1);
@@ -268,7 +269,8 @@ const targetNames = {
 window.addEventListener("psychgame-target", (event) => {
   if (gameFinished) return;
   const objectId = event.detail?.objectId;
-  const label = targetLabels[objectId];
+  const keyMatch = String(objectId || "").match(/^ROOM_KEY_\d{2}_(\d+)$/);
+  const label = keyMatch ? `کلید شماره ${keyMatch[1]} — بردار` : targetLabels[objectId];
   targetPrompt.textContent = label || "برای تعامل، به یک شیء نگاه کنید";
   targetPrompt.style.display = label ? "block" : "none";
   const interactButton = document.getElementById("pg-touch-interact");
@@ -293,7 +295,7 @@ function clearRoomGeometry() {
 }
 
 function armRoomKey(roomNumber) {
-  if (roomNumber < 2 || roomNumber > 8) return;
+  if (roomNumber < 1 || roomNumber > 8) return;
   const challenge = attachRoomKey(scene, tracker, roomNumber);
   if (challenge) activeRoom.roomKeyChallenge = challenge;
 }
