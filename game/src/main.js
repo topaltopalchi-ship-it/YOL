@@ -403,11 +403,40 @@ function showCompletionNotice(training = false) {
   const message = document.createElement("p");
   Object.assign(message.style, { fontSize:"14px", lineHeight:"2", color:"#cbd5df" });
   message.textContent = accepted ? "گزارش و تحلیل به بازیکن نمایش داده نمی‌شود. اطلاعات ثبت‌شده فقط روی همین دستگاه می‌ماند و متخصص می‌تواند آن را از پنل جداگانهٔ متخصص ببیند." : "ثبت رفتار پذیرفته نشد؛ بنابراین گزارشی از رفتار بازی ذخیره نشده است.";
+  const actions = document.createElement("div");
+  Object.assign(actions.style, { display:"flex", flexDirection:"column", gap:"10px", marginTop:"16px" });
   const close = document.createElement("button");
   close.type = "button"; close.textContent = "متوجه شدم";
-  Object.assign(close.style, { marginTop:"8px", padding:"11px 22px", border:"0", borderRadius:"10px", background:"#a74b3c", color:"#fff", font:"inherit", cursor:"pointer" });
+  Object.assign(close.style, { padding:"11px 22px", border:"1px solid #526071", borderRadius:"10px", background:"#182330", color:"#fff", font:"inherit", cursor:"pointer" });
   close.addEventListener("click", () => overlay.remove());
-  card.append(heading, message, close); overlay.appendChild(card); document.body.appendChild(overlay);
+  if (accepted) {
+    const exportButton = document.createElement("button");
+    exportButton.type = "button"; exportButton.textContent = "دریافت فایل گزارش برای متخصص (JSON)";
+    Object.assign(exportButton.style, { padding:"12px 14px", border:"0", borderRadius:"10px", background:"#c89b58", color:"#111", font:"inherit", fontWeight:"700", cursor:"pointer" });
+    exportButton.addEventListener("click", async () => {
+      try {
+        session.saveSession({ completed: true });
+        const payload = { format:"YOL_SESSION_EXPORT", version:1, exportedAt:new Date().toISOString(), session:session.getSessionData() };
+        const json = JSON.stringify(payload, null, 2);
+        const filename = "YOL-" + String(session.getPlayerCode()).replace(/[^A-Z0-9_-]/gi,"_") + "-" + Date.now() + ".json";
+        const file = new File([json], filename, { type:"application/json" });
+        if (navigator.canShare && navigator.canShare({ files:[file] }) && navigator.share) {
+          await navigator.share({ title:"گزارش جلسه YOL", text:"این فایل شامل اطلاعات جلسه بازی است؛ آن را فقط از راه امن برای متخصص بفرستید.", files:[file] });
+        } else {
+          const url = URL.createObjectURL(new Blob([json], {type:"application/json;charset=utf-8"}));
+          const a = document.createElement("a"); a.href = url; a.download = filename; a.style.display = "none";
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 30000);
+          message.textContent = "فایل JSON گزارش آماده شد. در دستگاه متخصص، پنل متخصص را باز کنید و از بخش «واردکردن فایل گزارش» فایل را انتخاب کنید.";
+        }
+      } catch (error) {
+        if (error?.name !== "AbortError") message.textContent = "ساخت یا ارسال فایل انجام نشد. دوباره تلاش کنید.";
+      }
+    });
+    actions.append(exportButton);
+  }
+  actions.append(close);
+  card.append(heading, message, actions); overlay.appendChild(card); document.body.appendChild(overlay);
 }
 
 function finishGameWithoutTraining() {
