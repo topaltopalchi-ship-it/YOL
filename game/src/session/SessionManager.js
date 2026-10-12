@@ -1,7 +1,6 @@
 import { BehaviorTracker } from "../psychology/BehaviorTracker.js";
 import { BehaviorAnalyzer } from "../psychology/BehaviorAnalyzer.js";
 import { SpecialistReport } from "../psychology/SpecialistReport.js";
-import { SessionUploader } from "./SessionUploader.js";
 import { buildTrainingRecommendations } from "../training/TrainingRecommendations.js";
 import { PsychGameConfig } from "../config/PsychGameConfig.js";
 
@@ -15,7 +14,6 @@ export class SessionManager {
     // Consent is opt-in: telemetry stays disabled until the player explicitly accepts.\n    this.playerConsent = false;
     this.storageKey = `psychgame_${this.playerCode}`;
     this.trainingPlanKey = `psychgame_training_${this.playerCode}`;
-    this.uploader = new SessionUploader({ endpoint: PsychGameConfig.dataUploadEnabled ? (import.meta.env.VITE_APPWRITE_ENDPOINT || "") : "", projectId: import.meta.env.VITE_APPWRITE_PROJECT_ID || "", functionId: import.meta.env.VITE_APPWRITE_FUNCTION_ID || "yol-api" });
     this.lastRemoteUpload = 0;
     this.completedUploadStarted = false;
     this.tracker.onEvent = () => this.saveSession();
@@ -125,8 +123,32 @@ export class SessionManager {
   }
 
   getReport(){return SpecialistReport.build(this.getSessionData());}
-  saveSession({completed=false}={}){if(!PsychGameConfig.dataCollectionEnabled || !this.playerConsent)return;try{const data=this.getSessionData();localStorage.setItem(this.storageKey,JSON.stringify(data));const now=Date.now();if(completed){if(this.completedUploadStarted)return;this.completedUploadStarted=true;this.lastRemoteUpload=now;this.uploader.upload(this.getReport(),{completed:true});return;}if(now-this.lastRemoteUpload>15000){this.lastRemoteUpload=now;this.uploader.upload(this.getReport(),{completed:false});}}catch(error){console.warn("PsychGame session save failed",error);}}
+  saveSession({completed=false}={}) {
+    if (!PsychGameConfig.dataCollectionEnabled || !this.playerConsent) return;
+    try {
+      const data = this.getSessionData();
+      localStorage.setItem(this.storageKey, JSON.stringify(data));
+      // Keep a small history on this device only; no remote upload is performed.
+      try {
+        const historyKey = "yol_local_sessions_v1";
+        let history = [];
+        try {
+          const parsed = JSON.parse(localStorage.getItem(historyKey) || "[]");
+          if (Array.isArray(parsed)) history = parsed;
+        } catch {}
+        const item = { ...data, completed: Boolean(completed) };
+        const existing = history.findIndex((entry) => entry?.sessionId === data.sessionId && entry?.playerCode === data.playerCode);
+        if (existing >= 0) history[existing] = item;
+        else history.push(item);
+        localStorage.setItem(historyKey, JSON.stringify(history.slice(-20)));
+      } catch (historyError) {
+        console.warn("YOL local session history could not be saved", historyError);
+      }
+    } catch(error) {
+      console.warn("PsychGame session save failed", error);
+    }
+  }
   resetTrainingUploadState(){this.completedUploadStarted=false;this.lastRemoteUpload=0;}
-  uploadCompletedSession(){if(!PsychGameConfig.dataCollectionEnabled || !this.playerConsent)return Promise.resolve({skipped:true,reason:"consent-not-granted"});if(!PsychGameConfig.dataUploadEnabled)return Promise.resolve({skipped:true,reason:"upload-disabled"});if(this.completedUploadStarted)return Promise.resolve({skipped:true,reason:"already-started"});this.completedUploadStarted=true;return this.uploader.upload(this.getReport(),{completed:true});}
+  uploadCompletedSession(){if(!PsychGameConfig.dataCollectionEnabled || !this.playerConsent)return Promise.resolve({skipped:true,reason:"consent-not-granted"});this.saveSession({completed:true});this.completedUploadStarted=true;return Promise.resolve({saved:true,localOnly:true});}
   exportSession(){return JSON.stringify(this.getReport(),null,2);}
 }
