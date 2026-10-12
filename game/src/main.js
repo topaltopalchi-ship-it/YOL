@@ -434,6 +434,18 @@ function showCompletionNotice(training = false) {
       }
     });
     actions.append(exportButton);
+
+    const specialistButton = document.createElement("button");
+    specialistButton.type = "button";
+    specialistButton.textContent = "ورود متخصص و مشاهده گزارش همین بیمار";
+    Object.assign(specialistButton.style, { padding:"12px 14px", border:"1px solid #c89b58", borderRadius:"10px", background:"#182330", color:"#fff", font:"inherit", fontWeight:"700", cursor:"pointer" });
+    specialistButton.addEventListener("click", () => {
+      session.saveSession({ completed: true });
+      const target = new URL("./clinician.html", window.location.href);
+      target.searchParams.set("patientCode", session.getPlayerCode());
+      window.location.href = target.href;
+    });
+    actions.append(specialistButton);
   }
   actions.append(close);
   card.append(heading, message, actions); overlay.appendChild(card); document.body.appendChild(overlay);
