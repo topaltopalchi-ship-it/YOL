@@ -11,7 +11,7 @@ input,button{font:inherit;border-radius:9px;padding:11px;border:1px solid #34415
 button{cursor:pointer;background:#a74b3c;border-color:#a74b3c}button.secondary{background:#172232;border-color:#344155}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row input{flex:1;min-width:200px}
 #status{padding:10px 0;color:#f0c987}.session{display:block;width:100%;text-align:right;background:#121b28;border:1px solid #2a3648;margin:8px 0;padding:12px;line-height:1.8}
-small{color:#9caabe}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#080d14;padding:12px;border-radius:10px;max-height:60vh;overflow:auto}
+small{color:#9caabe}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}.metric,.room-card{background:#121b28;border:1px solid #2a3648;border-radius:12px;padding:12px}.metric strong{display:block;font-size:22px;margin-top:6px;color:#f0c987}.room-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.room-card h3{margin:0 0 8px}.room-card p{margin:4px 0;font-size:13px}.notice{background:#241f16;border:1px solid #5a4825;border-radius:10px;padding:10px;margin:10px 0;font-size:13px;line-height:1.8}small{color:#9caabe}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#080d14;padding:12px;border-radius:10px;max-height:60vh;overflow:auto}
 .hidden{display:none}.warning{font-size:12px;color:#f0c987}
 </style>
 </head>
@@ -21,7 +21,7 @@ small{color:#9caabe}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#
 <div class="row"><input id="token" type="password" autocomplete="current-password" placeholder="توکن مدیریتی ADMIN_TOKEN"><button id="load">ورود و دریافت گزارش‌ها</button></div>
 <div id="status" role="status">برای مشاهده گزارش‌ها، توکن مدیریتی را وارد کنید.</div>
 <div id="sessions"></div>
-<section id="detail" class="hidden"><h2>جزئیات گزارش</h2><div class="row"><button id="download">دریافت فایل JSON</button><button id="close" class="secondary">بستن گزارش</button></div><pre id="report"></pre></section>
+<section id="detail" class="hidden"><h2>خلاصه رفتاری جلسه</h2><div id="summary"></div><h2>جزئیات کامل گزارش</h2><div class="row"><button id="download">دریافت فایل JSON</button><button id="close" class="secondary">بستن گزارش</button></div><pre id="report"></pre></section>
 <p class="warning">گزارش‌ها توصیفی‌اند و به‌تنهایی تشخیص پزشکی یا روان‌شناختی نیستند. اطلاعات بازیکنان را محرمانه نگه دارید.</p>
 <script>
 const $=id=>document.getElementById(id);
