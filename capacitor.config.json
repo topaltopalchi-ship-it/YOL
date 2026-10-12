@@ -1,0 +1,8 @@
+{
+  "appId": "com.yol.psychgame",
+  "appName": "YOL",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
