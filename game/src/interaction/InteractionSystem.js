@@ -18,6 +18,7 @@ export class InteractionSystem {
     this.room = null;
     this.roomNumber = 1;
     this.keyFound = false;
+    this.roomKeysFound = 0;
     this.roomEntryAt = performance.now();
     this.keyClueCount = 0;
     this.exitBlockCount = 0;
@@ -55,11 +56,12 @@ export class InteractionSystem {
     // Hidden room keys are attached to the scene rather than the room's own
     // object registry, so explicitly register them after the room is set.
     const keyChallenge = room?.roomKeyChallenge;
-    if (keyChallenge?.key) this.register(keyChallenge.key, keyChallenge.key.userData.objectId);
+    if (Array.isArray(keyChallenge?.keys)) keyChallenge.keys.forEach(key => this.register(key, key.userData.objectId));
+    else if (keyChallenge?.key) this.register(keyChallenge.key, keyChallenge.key.userData.objectId);
     if (keyChallenge?.clue) this.register(keyChallenge.clue, keyChallenge.clue.userData.objectId);
   }
 
-  clearTargets() { if (this.room8CompletionTimer) clearTimeout(this.room8CompletionTimer); if (this.room3CompletionTimer) clearTimeout(this.room3CompletionTimer); this.room8CompletionTimer = null; this.room3CompletionTimer = null; this.finishLook(); this.lastLookedObject = null; this.lookStartTime = null; this.interactables = []; this.currentTarget = null; this.exitDoor = null; this.keyFound = false; this.completed = false; this.buttonPressed = false; this.buttonAttempts = 0; this.buttonFirstSeenTime = null; this.room8GameCompleteDispatched = false; this.interactionCounts = {}; this.roomEntryAt = performance.now(); this.keyClueCount = 0; this.exitBlockCount = 0; }
+  clearTargets() { if (this.room8CompletionTimer) clearTimeout(this.room8CompletionTimer); if (this.room3CompletionTimer) clearTimeout(this.room3CompletionTimer); this.room8CompletionTimer = null; this.room3CompletionTimer = null; this.finishLook(); this.lastLookedObject = null; this.lookStartTime = null; this.interactables = []; this.currentTarget = null; this.exitDoor = null; this.keyFound = false; this.roomKeysFound = 0; this.completed = false; this.buttonPressed = false; this.buttonAttempts = 0; this.buttonFirstSeenTime = null; this.room8GameCompleteDispatched = false; this.interactionCounts = {}; this.roomEntryAt = performance.now(); this.keyClueCount = 0; this.exitBlockCount = 0; }
 
   register(object, objectId) {
     object.userData.interactable = true;
@@ -181,7 +183,7 @@ export class InteractionSystem {
     }
 
     const roomExitIds = {3:"WAIT_EXIT",4:"HALL_EXIT",5:"MIRROR_EXIT",6:"REC_EXIT",7:"COMP_EXIT",8:"TRUTH_EXIT"};
-    if (this.roomNumber >= 3 && this.roomNumber <= 8 && roomExitIds[this.roomNumber] === objectId && !this.keyFound) {
+    if (this.roomNumber >= 2 && this.roomNumber <= 8 && ((this.roomNumber === 2 && objectId === "PATH_CENTER") || roomExitIds[this.roomNumber] === objectId) && !this.keyFound) {
       this.exitBlockCount++;
       this.tracker.log("ROOM_EXIT_BLOCKED_BY_KEY", {
         roomId: `ROOM_${String(this.roomNumber).padStart(2, "0")}`,
@@ -189,7 +191,7 @@ export class InteractionSystem {
         blockNumber: this.exitBlockCount,
         secondsSinceRoomEntry: Math.round((performance.now() - this.roomEntryAt) / 100) / 10
       });
-      this.companion?.say("این در هنوز باز نمی‌شه. اول باید کلید همین اتاق رو پیدا کنی.");
+      this.companion?.say(`این خروج هنوز قفله. باید هر سه کلید رو به‌ترتیب پیدا کنی؛ تا الان ${this.roomKeysFound} از ۳ کلید رو داری.`);
       return;
     }
 
@@ -229,12 +231,26 @@ export class InteractionSystem {
   }
 
   collectRoomKey(objectId) {
-    if (this.keyFound) return;
-    this.keyFound = true;
+    const match = String(objectId).match(/^ROOM_KEY_\d{2}_(\d+)$/);
+    const keyNumber = match ? Number(match[1]) : 1;
+    const expected = this.roomKeysFound + 1;
+    if (keyNumber !== expected) {
+      this.tracker.log("ROOM_KEY_ORDER_BLOCKED", {
+        roomId:`ROOM_${String(this.roomNumber).padStart(2,"0")}`,
+        attemptedKey:keyNumber,
+        expectedKey:expected
+      });
+      this.companion?.say(keyNumber > expected
+        ? `اول باید کلید شماره ${expected} رو پیدا کنی.`
+        : "این کلید رو قبلاً برداشتی؛ دنبال کلید بعدی بگرد.");
+      return;
+    }
+    this.roomKeysFound = keyNumber;
+    this.keyFound = this.roomKeysFound === 3;
     this.tracker.log("KEY_FOUND", {
-      objectId,
-      roomId: `ROOM_${String(this.roomNumber).padStart(2, "0")}`,
-      source: "HIDDEN_ROOM_KEY"
+      objectId, keyNumber, keysFound:this.roomKeysFound, keysRequired:3,
+      roomId:`ROOM_${String(this.roomNumber).padStart(2,"0")}`,
+      source:"ORDERED_ROOM_KEY"
     });
     const key = this.interactables.find(object => object?.userData?.objectId === objectId);
     if (key) {
@@ -242,8 +258,22 @@ export class InteractionSystem {
       this.interactables = this.interactables.filter(object => object !== key);
       if (this.currentTarget === key) this.currentTarget = null;
     }
-    if (this.room?.roomKeyChallenge?.key) this.room.roomKeyChallenge.key.visible = false;
-    this.companion?.say("کلید رو پیدا کردی. حالا می‌تونی مسیر خروج رو امتحان کنی.", 0, "calm");
+    if (this.keyFound && this.roomNumber === 1 && this.room) {
+      this.room.hasKey = true;
+      const door = this.exitDoor || this.room.objects?.exitDoor;
+      if (door) {
+        door.userData.locked = false;
+        if (door.material) {
+          door.material = door.material.clone();
+          door.material.color = new THREE.Color(0x493326);
+        }
+      }
+    }
+    if (this.keyFound) {
+      this.companion?.say("هر سه کلید رو پیدا کردی! حالا می‌تونی قفل در خروج رو باز کنی.", 0, "calm");
+    } else {
+      this.companion?.say(`کلید شماره ${keyNumber} رو پیدا کردی. حالا کلید شماره ${keyNumber+1} رو پیدا کن.`, 0, "calm");
+    }
   }
 
   handleRedButton() {
@@ -289,7 +319,7 @@ export class InteractionSystem {
     // actually been collected. Do not trust generic locked state here.
     if (this.roomNumber === 1 && (this.keyFound !== true || this.room?.hasKey !== true)) {
       this.tracker.log("DOOR_CHECKED", { status: "LOCKED", result: "NEEDS_KEY" });
-      this.companion?.say("در قفله. اول کلید داخل کشو رو بردار.");
+      this.companion?.say(`در قفله. باید هر سه کلید رو به‌ترتیب پیدا کنی؛ تا الان ${this.roomKeysFound} از ۳ کلید رو داری.`);
       return;
     }
 
@@ -328,44 +358,17 @@ export class InteractionSystem {
   }
 
   handleDrawerKey() {
-    if (this.keyFound) {
-      this.companion?.say("کلید رو قبلاً برداشتی. حالا برو سمت در.");
-      return;
-    }
-
-    this.keyFound = true;
-    if (this.roomNumber === 1 && this.room) {
-      this.room.hasKey = true;
-
-      // Room 1 uses the drawer key as the authoritative unlock.
-      // Unlock the actual exit object immediately so a previous button
-      // press cannot leave the door visually/logically stuck.
-      const exitDoor = this.exitDoor || this.room.objects?.exitDoor;
-      if (exitDoor) {
-        exitDoor.userData.locked = false;
-        if (exitDoor.material) {
-          exitDoor.material = exitDoor.material.clone();
-          exitDoor.material.color = new THREE.Color(0x493326);
-        }
-        this.tracker.log("DOOR_UNLOCKED", {
-          objectId: "EXIT_DOOR",
-          source: "ROOM_01_DRAWER_KEY"
-        });
-      }
-    }
-
-    this.tracker.log("KEY_FOUND", {
-      source: "KEY_FROM_DRAWER",
-      roomKeyConfirmed: this.roomNumber === 1 ? true : undefined
+    this.tracker.log("LEGACY_DRAWER_KEY_INSPECTED", {
+      roomId:`ROOM_${String(this.roomNumber).padStart(2,"0")}`,
+      ignoredForExit:true
     });
-
+    this.room?.hideDrawerKey?.();
     const key = this.room?.objects?.drawerKey;
     if (key) {
+      key.visible = false;
       this.interactables = this.interactables.filter(object => object !== key);
-      if (this.currentTarget === key) this.currentTarget = null;
     }
-    this.room?.hideDrawerKey?.();
-    this.companion?.say("کلید رو برداشتی. قفل در باز شد. حالا به در نگاه کن و دکمه تعامل رو بزن.");
+    this.companion?.say("این کلید قدیمیه و در خروج رو باز نمی‌کنه. باید سه کلید اصلی رو به‌ترتیب پیدا کنی.");
   }
 
   handleBox() {
