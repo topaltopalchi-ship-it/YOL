@@ -292,8 +292,73 @@ function clearRoomGeometry() {
   });
 }
 
+function addRoomClutter(roomNumber) {
+  // Environmental clutter only: these props are deliberately not interactable
+  // and stay near walls so the player can still navigate on a phone.
+  const palettes = {
+    2: [0x343238, 0x4b4037, 0x343b42], 3: [0x39343a, 0x4a4037, 0x343b42],
+    4: [0x29282d, 0x403238, 0x36383e], 5: [0x302b36, 0x393d4a, 0x292d35],
+    6: [0x292d33, 0x3a3030, 0x343b42], 7: [0x292d33, 0x343b42, 0x3a3030],
+    8: [0x292d36, 0x3b3542, 0x30343c]
+  };
+  const colors = palettes[roomNumber];
+  if (!colors) return;
+  const material = (i) => new THREE.MeshStandardMaterial({
+    color: colors[i % colors.length], roughness: 0.9, metalness: i % 4 === 0 ? 0.18 : 0.03
+  });
+  const put = (geometry, x, y, z, i, scale = 1) => {
+    const prop = new THREE.Mesh(geometry, material(i));
+    prop.position.set(x, y, z);
+    prop.rotation.set((i % 3) * 0.07, (i % 5) * 0.31, (i % 4) * 0.04);
+    prop.scale.setScalar(scale);
+    prop.castShadow = true;
+    prop.receiveShadow = true;
+    prop.userData.ambientProp = true;
+    scene.add(prop);
+  };
+  if (roomNumber === 4) {
+    // The endless corridor is narrow: add only wall-side debris, never in the path.
+    for (let i = 0; i < 12; i++) {
+      const z = 3.5 - i * 2.55;
+      const side = i % 2 ? -1 : 1;
+      put(new THREE.BoxGeometry(0.25 + (i % 3) * 0.08, 0.18 + (i % 2) * 0.12, 0.18),
+        side * 1.55, 0.12 + (i % 2) * 0.06, z, i, 0.85);
+      if (i % 3 === 0) put(new THREE.CylinderGeometry(0.06, 0.09, 0.32, 7),
+        side * 1.48, 0.18, z - 0.35, i + 1, 0.8);
+    }
+    return;
+  }
+  const layouts = {
+    2: [[-4.8,0.25,3.9],[4.8,0.2,3.6],[-4.9,0.35,-2.8],[4.85,0.25,-1.8],[-2.3,0.18,5],[2.4,0.2,5.0],[-5.1,0.3,0.6],[5.1,0.2,1.4],[-2.7,0.2,-5.0],[2.6,0.2,-5.0]],
+    3: [[-4.8,0.2,3.9],[4.8,0.2,3.7],[-5.0,0.25,-2.8],[5.0,0.25,-2.0],[-3.7,0.18,5],[3.8,0.18,5],[-5.0,0.2,0.4],[5.0,0.2,0.8]],
+    5: [[-7.5,0.2,3.7],[7.5,0.2,3.7],[-7.6,0.2,-1.0],[7.6,0.2,-1.4],[-5.8,0.2,5.2],[5.8,0.2,5.2],[-7.5,0.2,1.5],[7.5,0.2,1.2]],
+    6: [[-6.8,0.2,4.7],[6.8,0.2,4.7],[-7.0,0.2,1.3],[7.0,0.2,1.5],[-6.8,0.2,-1.0],[6.8,0.2,-1.1],[-4.7,0.2,5.0],[4.7,0.2,5.0]],
+    7: [[-7.0,0.2,4.8],[7.0,0.2,4.8],[-7.0,0.2,1.4],[7.0,0.2,1.3],[-7.0,0.2,-1.8],[7.0,0.2,-1.7],[-5.8,0.2,5.0],[5.8,0.2,5.0]],
+    8: [[-8.0,0.2,5.4],[8.0,0.2,5.4],[-8.0,0.2,2.2],[8.0,0.2,2.0],[-8.0,0.2,-2.2],[8.0,0.2,-2.1],[-6.0,0.2,5.8],[6.0,0.2,5.8]]
+  };
+  const points = layouts[roomNumber] || [];
+  points.forEach(([x,y,z], i) => {
+    const kind = i % 4;
+    if (kind === 0) put(new THREE.BoxGeometry(0.42, 0.38, 0.34), x,y,z,i,0.8 + (i%2)*0.25);
+    else if (kind === 1) put(new THREE.CylinderGeometry(0.12,0.16,0.42,8),x,y+0.2,z,i,0.8);
+    else if (kind === 2) put(new THREE.BoxGeometry(0.55,0.08,0.32),x,y+0.18,z,i,0.85);
+    else {
+      put(new THREE.BoxGeometry(0.28,0.48,0.24),x,y+0.24,z,i,0.8);
+      put(new THREE.BoxGeometry(0.3,0.035,0.26),x,y+0.49,z,i+1,0.8);
+    }
+  });
+  // Small clusters of broken pieces add visual noise without blocking routes.
+  for (let i = 0; i < 6; i++) {
+    const side = i % 2 ? -1 : 1;
+    const x = side * (roomNumber === 2 ? 4.25 : roomNumber === 3 ? 4.15 : roomNumber === 8 ? 7.65 : 6.8);
+    const z = -3.7 + i * 1.25;
+    put(new THREE.TetrahedronGeometry(0.16 + (i%3)*0.05),x,0.13,z,i+3,0.85);
+  }
+}
+
 function armRoomKey(roomNumber) {
   if (roomNumber < 2 || roomNumber > 8) return;
+  addRoomClutter(roomNumber);
   const challenge = attachRoomKey(scene, tracker, roomNumber);
   if (challenge) activeRoom.roomKeyChallenge = challenge;
 }
