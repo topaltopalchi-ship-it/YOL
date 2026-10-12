@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { PlayerController } from "./player/PlayerController.js";
 import { InteractionSystem } from "./interaction/InteractionSystem.js";
 import { SessionManager } from "./session/SessionManager.js";
-import { SessionUploader } from "./session/SessionUploader.js";
 import { Room01 } from "./rooms/Room01.js";
 import { Room02 } from "./rooms/Room02.js";
 import { Room03 } from "./rooms/Room03.js";
@@ -343,9 +342,6 @@ window.psychGame = {
     }
   } : {})
 };
-if (browserSmoke) {
-  window.psychGame.createSessionUploader = (options) => new SessionUploader(options);
-}
 
 const clock = new THREE.Clock();
 function startRoom05(context={previousRoom:"ROOM_04"}) { if (gameFinished || interaction.roomNumber !== 4 || interaction.room !== activeRoom || !activeRoom.completed) return; clearRoomGeometry(); interaction.clearTargets?.(); activeRoom = new Room05(scene, tracker); activeRoom.start({...context, companion}); armRoomKey(5); interaction.setRoom(activeRoom,5); audioManager.setRoom(5); setRoomMovementBounds(5); document.getElementById("pg-title").textContent="YOL · اتاق ۰۵ — اتاق آینه‌ها"; companion?.say("اتاق پنجمه... اینجا به چیزی که می‌بینی زود اعتماد نکن.", 0, "tense"); }
