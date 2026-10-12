@@ -124,7 +124,10 @@ export class AudioManager {
 
   startMusic() {
     if (!this.ctx || this.musicTimer) return;
-    this.musicTimer = window.setInterval(() => this.playMusicNote(), 2600);
+    this.musicStep = 0;
+    // A clear, slow ambient melody: notes sit above the bass so they remain
+    // audible on small phone speakers instead of disappearing below 100 Hz.
+    this.musicTimer = window.setInterval(() => this.playMusicNote(), 820);
     this.playMusicNote();
   }
 
@@ -133,42 +136,49 @@ export class AudioManager {
 
     const now = this.ctx.currentTime;
     const profiles = {
-      1:[55,65.41,73.42,82.41],
-      2:[55,61.74,73.42,87.31],
-      3:[49,58.27,65.41,77.78],
-      4:[43.65,51.91,65.41,77.78],
-      5:[51.91,58.27,69.30,77.78],
-      6:[46.25,55,69.30,82.41],
-      7:[55,65.41,77.78,92.50],
-      8:[41.20,49,61.74,73.42],
-      15:[49,58.27,65.41,77.78],
-      16:[46.25,55,65.41,73.42],
-      17:[51.91,61.74,73.42,82.41],
-      18:[43.65,55,65.41,77.78],
-      19:[49,58.27,69.30,87.31],
-      20:[36.71,43.65,55,65.41]
+      1:[55,65.41,73.42,82.41,73.42,65.41,58.27,65.41],
+      2:[55,61.74,73.42,87.31,73.42,61.74,58.27,61.74],
+      3:[49,58.27,65.41,77.78,65.41,58.27,51.91,58.27],
+      4:[43.65,51.91,65.41,77.78,65.41,51.91,46.25,51.91],
+      5:[51.91,58.27,69.30,77.78,69.30,58.27,55,58.27],
+      6:[46.25,55,69.30,82.41,69.30,55,49,55],
+      7:[55,65.41,77.78,92.50,77.78,65.41,58.27,65.41],
+      8:[41.20,49,61.74,73.42,61.74,49,43.65,49],
+      15:[49,58.27,65.41,77.78,65.41,58.27,51.91,58.27],
+      16:[46.25,55,65.41,73.42,65.41,55,49,55],
+      17:[51.91,61.74,73.42,82.41,73.42,61.74,55,61.74],
+      18:[43.65,55,65.41,77.78,65.41,55,49,55],
+      19:[49,58.27,69.30,87.31,69.30,58.27,51.91,58.27],
+      20:[36.71,43.65,55,65.41,55,43.65,41.20,43.65]
     };
     const notes = profiles[this.currentRoom] || profiles[1];
-    const note = notes[Math.floor(Math.random() * notes.length)];
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    const filter = this.ctx.createBiquadFilter();
+    const note = notes[this.musicStep % notes.length] * 3;
+    this.musicStep = (this.musicStep + 1) % notes.length;
 
-    osc.type = this.currentRoom >= 15 ? "sine" : "triangle";
-    osc.frequency.setValueAtTime(note, now);
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(this.currentRoom === 4 ? 420 : 680, now);
+    // Short plucked notes with a gentle harmonic give the game a musical
+    // identity while staying atmospheric and quiet enough for exploration.
+    const playTone = (frequency, volume, duration, type, delay = 0) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const filter = this.ctx.createBiquadFilter();
+      osc.type = type;
+      osc.frequency.setValueAtTime(frequency, now + delay);
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1500, now + delay);
+      gain.gain.setValueAtTime(0.0001, now + delay);
+      gain.gain.exponentialRampToValueAtTime(volume, now + delay + 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + duration);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.master);
+      osc.start(now + delay);
+      osc.stop(now + delay + duration + 0.03);
+    };
 
-    const volume = this.currentRoom >= 15 ? 0.055 : 0.065;
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + 0.22);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.35);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.master);
-    osc.start(now);
-    osc.stop(now + 2.45);
+    const level = this.currentRoom >= 15 ? 0.045 : 0.065;
+    playTone(note, level, 0.72, "triangle");
+    // A soft fifth adds depth without making the soundtrack loud.
+    if (this.musicStep % 2 === 1) playTone(note * 1.5, level * 0.28, 0.95, "sine", 0.08);
   }
 
   playPulse(type="dark") {
