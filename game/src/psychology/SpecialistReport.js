@@ -263,6 +263,7 @@ export class SpecialistReport {
       generatedAt: new Date().toISOString(),
       playerCode: sessionData?.playerCode ?? null,
       sessionId: sessionData?.sessionId ?? null,
+      consent: sessionData?.consent === true,
       sessionStart: sessionData?.sessionStart ?? null,
       eventCount: events.length,
       events,
