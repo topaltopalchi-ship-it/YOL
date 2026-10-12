@@ -81,6 +81,16 @@ function send(res, status, body) {
 }
 
 const server = http.createServer((req, res) => {
+  if ((req.url === "/admin" || req.url === "/admin.html") && req.method === "GET") {
+    try {
+      const html = fs.readFileSync(path.join(__dirname, "admin.html"), "utf8");
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+      return res.end(html);
+    } catch {
+      res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+      return res.end("Admin page unavailable");
+    }
+  }
   if (req.method === "OPTIONS") return send(res, 204, {});
   if (req.url === "/api/health" && req.method === "GET") return send(res, 200, { ok: true });
 
