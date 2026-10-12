@@ -55,3 +55,15 @@ Indexes:
 - گزارش‌ها به‌صورت فایل خصوصی ذخیره می‌شوند؛ اطلاعات تشخیصی نیستند و باید متخصص تفسیرشان کند.
 - هیچ داده واقعی بیمار را برای آزمایش استفاده نکن.
 - اتصال هنوز عملیاتی محسوب نمی‌شود تا Function، Database و Storage در پروژه واقعی ساخته شوند و تست end-to-end موفق شود.
+
+## 5. متغیرهای عمومی برای ساخت بازی در GitHub
+در مخزن GitHub برو به Settings → Secrets and variables → Actions → Variables و این Repository variables را بساز:
+- `VITE_APPWRITE_ENDPOINT`: همان endpoint کامل با `/v1`
+- `VITE_APPWRITE_PROJECT_ID`: شناسه پروژه
+- `VITE_APPWRITE_FUNCTION_ID`: `yol-api`
+
+سپس در Actions، workflow «Deploy PsychGame» را اجرا کن. این سه مقدار شناسه/نشانی عمومی‌اند؛ **APPWRITE_API_KEY و ADMIN_TOKEN را فقط در Function Variables اپ‌ورایت نگه‌دار** و هرگز در GitHub Variables عمومی یا کد برنامه نگذار.
+
+پنل متخصص در `clinician.html` نیز بخش تنظیم اتصال دارد. مقدار endpoint و Project ID را همان‌جا وارد و ذخیره کن؛ Function ID باید `yol-api` باشد. رمز متخصص همان مقدار سروری `ADMIN_TOKEN` است که هنگام ساخت Function تعیین می‌کنی؛ هیچ رمز پیش‌فرضی وجود ندارد.
+
+تا زمانی که Function، Database، Collectionها و Storage واقعاً در Appwrite ساخته و متغیرها تنظیم نشده‌اند، ذخیره و بازیابی پرونده‌ها فعال نیست.
