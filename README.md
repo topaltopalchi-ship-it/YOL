@@ -95,13 +95,11 @@ Server variables:
 
 If `AUTHOR_TOKEN` is enabled, the client must be configured with the matching token for uploads. Never expose `ADMIN_TOKEN` through any `VITE_*` variable.
 
-## Clinician dashboard
+## Session report dashboard
 
-A separate mobile-friendly clinician dashboard is built at `clinician.html`. It is not part of the player UI. The dashboard requires the server-side `ADMIN_TOKEN` and supports patient registration, patient-code/name search, session history, and specialist report viewing.
+The server includes a mobile-friendly report dashboard at `/admin` (or `/admin.html`). It is separate from the player UI, requires the server-side `ADMIN_TOKEN`, lists received sessions, opens the complete report, and downloads a JSON copy. The page does not save the admin token in browser storage.
 
-A specialist can create a patient record, give the generated patient code to the patient, and start the game with `?patientCode=P-xxxxxx`. The game records that assigned code instead of generating a new player code.
-
-**Important:** the dashboard must never receive the ingestion `AUTHOR_TOKEN` and `ADMIN_TOKEN` must never be placed in a `VITE_*` variable. Production clinical use also requires HTTPS, access control, retention policy, consent, and appropriate privacy/legal safeguards.
+To use it, deploy the Node.js server over HTTPS, configure `ADMIN_TOKEN`, `AUTHOR_TOKEN`, and `CORS_ORIGIN`, and build/host the game with `VITE_API_URL` set to that server's public base URL and `VITE_AUTHOR_TOKEN` matching `AUTHOR_TOKEN`. Without a deployed API and these matching settings, completed sessions stay on the player's device and the dashboard cannot receive them. Do not expose `ADMIN_TOKEN` through any `VITE_*` variable.
 
 ## Session API
 
