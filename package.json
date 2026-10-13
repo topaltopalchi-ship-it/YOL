@@ -13,6 +13,7 @@
     "test:browser": "playwright test",
     "test:behavior": "node tests/behavior-profile.test.js",
     "test:story": "node tests/last-letter-encounter.test.js",
+    "test:report": "node tests/specialist-report.test.js",
     "test:smoke": "npm run test:api && npm run test:browser"
   },
   "dependencies": {
