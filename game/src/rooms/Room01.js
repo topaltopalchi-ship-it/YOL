@@ -10,7 +10,7 @@ export class Room01 {
   }
 
   start() {
-    this.scene.fog = new THREE.FogExp2(0x090b10, 0.028);
+    this.scene.fog = new THREE.FogExp2(0x090b10, 0.018);
     this.createFloor(); this.createWalls(); this.createCeiling(); this.createDoor();
     this.createRedButton(); this.createDesk(); this.createDrawer(); this.createBox();
     this.createClock(); this.createPainting(); this.createChair(); this.createLamp();
@@ -307,16 +307,16 @@ export class Room01 {
 
   createImmersiveLighting() {
     // Soft fill lighting improves visibility without removing the room's mystery.
-    const ambient = new THREE.HemisphereLight(0xb9c8df, 0x38251c, 1.25);
+    const ambient = new THREE.HemisphereLight(0xb9c8df, 0x38251c, 1.65);
     this.scene.add(ambient);
     this.dynamic.roomLights.push(ambient);
     this.dynamic.baseLightIntensity.set(ambient, ambient.intensity);
 
-    const keyFill = this.registerRoomLight(new THREE.PointLight(0xffd7a1, 2.1, 8));
+    const keyFill = this.registerRoomLight(new THREE.PointLight(0xffd7a1, 2.8, 8));
     keyFill.position.set(1.4, 3.0, 1.6);
     this.scene.add(keyFill);
 
-    const windowFill = this.registerRoomLight(new THREE.PointLight(0x78a9ff, 2.0, 7));
+    const windowFill = this.registerRoomLight(new THREE.PointLight(0x78a9ff, 2.6, 7));
     windowFill.position.set(-3.0, 2.4, -3.8);
     this.scene.add(windowFill);
 
