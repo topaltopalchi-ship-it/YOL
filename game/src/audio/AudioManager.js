@@ -12,6 +12,20 @@ export class AudioManager {
     this.musicAudio = null;
     this.musicUrl = new URL("../../audio/yol.mp3", import.meta.url).href;
     this.currentRoom = 1;
+    // Retry background music when the browser requires a user gesture.
+    this.retrySongOnGesture = () => {
+      if (!this.started || !this.musicAudio || !this.musicAudio.paused) return;
+      const attempt = this.musicAudio.play();
+      if (attempt?.catch) attempt.catch((error) => console.warn("[PsychGame] music retry failed", error));
+    };
+    if (typeof document !== "undefined") {
+      document.addEventListener("pointerdown", this.retrySongOnGesture, { passive: true });
+      document.addEventListener("keydown", this.retrySongOnGesture);
+      document.addEventListener("touchstart", this.retrySongOnGesture, { passive: true });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") this.retrySongOnGesture();
+      });
+    }
   }
 
   playCompanionVoice(fileName, volume = 0.95, callbacks = {}) {
@@ -89,14 +103,16 @@ export class AudioManager {
       audio.preload = "auto";
       audio.volume = 0.35;
       audio.setAttribute("aria-hidden", "true");
+      audio.addEventListener("error", () => {
+        if (this.musicAudio === audio) this.musicAudio = null;
+        console.warn("[PsychGame] background music asset failed to load", audio.error?.code);
+      });
       this.musicAudio = audio;
       const result = audio.play();
       if (result?.catch) {
         result.catch((error) => {
-          // Mobile browsers may defer playback until the next user gesture.
-          if (this.musicAudio === audio) {
-            console.warn("[PsychGame] background music could not start", error);
-          }
+          // Keep the element and retry on the next real user gesture.
+          if (this.musicAudio === audio) console.warn("[PsychGame] background music awaits user gesture", error);
         });
       }
     } catch (error) {
