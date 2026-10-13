@@ -38,6 +38,9 @@ jobs:
       - name: Test behavioral profile
         run: npm run test:behavior
 
+      - name: Test Last Letter encounter model
+        run: npm run test:story
+
       - name: Build game
         run: npm run build
 
