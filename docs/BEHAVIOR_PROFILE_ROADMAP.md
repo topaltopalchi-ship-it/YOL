@@ -20,14 +20,14 @@ This change adds a descriptive profile to the existing observation phase (Rooms 
 
 Each observation carries supporting event summaries, sample size, a cautious confidence label, and a plain-language interpretation. Confidence reflects only the amount of recorded evidence, not psychometric validity.
 
-## Story encounter specification (next content increment)
-Use one existing room's already-supported interaction surface after verifying its current clue flow. Do not replace or reorder existing clues in the first rollout.
+## Story encounter implementation
+The first implementation is wired to Room 08's existing truth-core interaction. It opens a separate Persian overlay and leaves the room's existing clue objects and exit sequence in place. The overlay supports inspecting the letter, stopped watch, and torn photograph; submitting an initial hypothesis; reviewing conflicting evidence; and keeping or revising the hypothesis. Normal interaction key presses are ignored while the overlay is open.
 
 **Case: The Last Letter**
 - The player sees a letter, a stopped watch, and a torn photograph.
 - The player chooses one clue to inspect first, then may inspect other available clues before making a conclusion.
 - A later story beat reveals additional evidence that may support or contradict the first hypothesis.
-- Record only observable events: clue available, clue inspected, choice presented, choice made, hypothesis revised (if the UI actually supports revision), and room completion.
+- Record observable encounter events through the existing consent-controlled tracker: encounter start, clue inspected/revisited, initial hypothesis, revision, and encounter completion.
 - Store the available options/context with the choice so the analyzer can distinguish preference from lack of opportunity.
 - No option is inherently “good” or “bad”; each choice changes narrative information, not a moral score.
 - Keep the existing audio and clue code paths unchanged. Add this as a separate encounter only after browser tests confirm the existing rooms remain intact.
@@ -37,7 +37,7 @@ Use one existing room's already-supported interaction surface after verifying it
 - Each observation links back to its event evidence.
 - Existing local consent gating and storage behavior remain authoritative.
 - No clinical diagnosis, disorder probability, or stable personality claim is generated.
-- Existing clue interactions, room transitions, music unlock/retry, and production build/browser smoke tests pass.
+- Existing clue interactions, room transitions, music unlock/retry, and production build/browser smoke tests must pass before merge. The current UI integration still needs fresh CI and browser regression confirmation.
 - Profile output remains deterministic apart from its generated timestamp.
 
 ## Follow-up validation
