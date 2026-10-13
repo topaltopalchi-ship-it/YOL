@@ -20,10 +20,11 @@ const CLUES = Object.freeze({
 });
 
 const VALID_CLUES = Object.keys(CLUES);
+const VALID_HYPOTHESES = Object.freeze(["accident", "deliberate", "unknown"]);
 
 /**
- * A pure narrative state model. The host game UI must explicitly wire this
- * model before it becomes a playable encounter; it does not alter room flow.
+ * Pure narrative state model. Story hypotheses are constrained to the options
+ * presented by the UI so malformed input cannot create untracked conclusions.
  */
 export class LastLetterEncounter {
   static start() {
@@ -66,7 +67,7 @@ export class LastLetterEncounter {
   static submitHypothesis(state, hypothesis) {
     if (!state || state.stage !== "inspect" || state.inspected.length === 0) return state;
     const value = String(hypothesis ?? "").trim();
-    if (!value) return state;
+    if (!VALID_HYPOTHESES.includes(value)) return state;
     return {
       ...state,
       stage: "reveal",
@@ -77,7 +78,7 @@ export class LastLetterEncounter {
         hypothesis: value,
         firstClue: state.firstClue,
         inspectedClues: [...state.inspected],
-        availableHypotheses: ["accident", "deliberate", "unknown"]
+        availableHypotheses: [...VALID_HYPOTHESES]
       }]
     };
   }
@@ -85,7 +86,7 @@ export class LastLetterEncounter {
   static reviseHypothesis(state, hypothesis) {
     if (!state || state.stage !== "reveal") return state;
     const value = String(hypothesis ?? "").trim();
-    if (!value || value === state.hypothesis) return state;
+    if (!VALID_HYPOTHESES.includes(value) || value === state.hypothesis) return state;
     return {
       ...state,
       stage: "complete",
