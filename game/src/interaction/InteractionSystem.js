@@ -59,6 +59,7 @@ export class InteractionSystem {
     if (Array.isArray(keyChallenge?.keys)) keyChallenge.keys.forEach(key => this.register(key, key.userData.objectId));
     else if (keyChallenge?.key) this.register(keyChallenge.key, keyChallenge.key.userData.objectId);
     if (keyChallenge?.clue) this.register(keyChallenge.clue, keyChallenge.clue.userData.objectId);
+    if (Array.isArray(keyChallenge?.evidence)) keyChallenge.evidence.forEach(item => this.register(item, item.userData.objectId));
   }
 
   clearTargets() { if (this.room8CompletionTimer) clearTimeout(this.room8CompletionTimer); if (this.room3CompletionTimer) clearTimeout(this.room3CompletionTimer); this.room8CompletionTimer = null; this.room3CompletionTimer = null; this.finishLook(); this.lastLookedObject = null; this.lookStartTime = null; this.interactables = []; this.currentTarget = null; this.exitDoor = null; this.keyFound = false; this.roomKeysFound = 0; this.completed = false; this.buttonPressed = false; this.buttonAttempts = 0; this.buttonFirstSeenTime = null; this.room8GameCompleteDispatched = false; this.interactionCounts = {}; this.roomEntryAt = performance.now(); this.keyClueCount = 0; this.exitBlockCount = 0; }
@@ -179,6 +180,27 @@ export class InteractionSystem {
         secondsSinceRoomEntry: Math.round((performance.now() - this.roomEntryAt) / 100) / 10
       });
       this.companion?.say("اینجا یه نشانه‌ی ظریفه... اطرافش رو دقیق‌تر بگرد.");
+      return;
+    }
+
+    if (String(objectId).startsWith("ROOM_EVIDENCE_")) {
+      const match = String(objectId).match(/^ROOM_EVIDENCE_\\d{2}_(\\d+)$/);
+      const evidenceNumber = match ? Number(match[1]) : null;
+      const attempt = this.interactionCounts[objectId] || 1;
+      this.tracker.log(attempt > 1 ? "ROOM_EVIDENCE_REVISITED" : "ROOM_EVIDENCE_INSPECTED", {
+        roomId: `ROOM_${String(this.roomNumber).padStart(2, "0")}`,
+        objectId,
+        evidenceNumber,
+        attempt,
+        reactionTimeMs,
+        secondsSinceRoomEntry: Math.round((performance.now() - this.roomEntryAt) / 100) / 10
+      });
+      const messages = [
+        "این نشونه به‌تنهایی جواب قطعی نمی‌ده. با دو مورد دیگه مقایسه‌اش کن.",
+        "جزئیاتش رو به خاطر بسپار؛ شاید بعداً معنی متفاوتی پیدا کنه.",
+        "می‌تونی برگردی و دوباره بررسی‌اش کنی، یا فعلاً با اطلاعات فعلی تصمیم بگیری."
+      ];
+      this.companion?.say(messages[(evidenceNumber || 1) - 1] || messages[0]);
       return;
     }
 
