@@ -45,3 +45,11 @@ The first implementation is wired to Room 08's existing truth-core interaction. 
 - Add controlled tests for missing context, duplicate events, repeated sessions, and insufficient samples.
 - Pilot with informed volunteers and compare narrative outcomes with a validated instrument only under qualified research/clinical oversight.
 - Keep raw event data local unless the product's separate consent and security requirements explicitly permit a transfer.
+
+
+## Specialist review and printing (local workflow)
+- Session results remain in the same browser/device's local storage; no Appwrite or other cloud upload is required for the immediate review workflow.
+- At the end of a consented session, the player can open the specialist panel for that patient code. The specialist can inspect the session report and use **چاپ / ذخیره PDF** from the report card.
+- The printable report includes the descriptive behavior profile, evidence/confidence labels, specialist-facing observations, event summary, and a reminder that this is not a clinical diagnosis.
+- Local-only storage means the specialist must open the report in the same browser profile/device where the game was played. This is not a secure multi-device medical-record system.
+- The Appwrite failure reported in GitHub checks is an external status check, not an Appwrite SDK/request found in the application source. Remove or disable that check in the repository's GitHub/Appwrite integration settings; code changes alone cannot delete a GitHub status-check integration.
