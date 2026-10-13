@@ -182,15 +182,30 @@ export class InteractionSystem {
       return;
     }
 
-    if (String(objectId).startsWith("KEY_CLUE_")) {
+    const clueMessages = {
+      PATH_CLUE: {
+        2: "روی تابلو نوشته‌ها و علامت‌ها یکسان نیستند. مسیر چپ ردّی از گذشته دارد و مسیر راست تکراری به نظر می‌رسد؛ پیش از انتخاب، هر سه مسیر را بررسی کن.",
+        default: "این نشانه به انتخاب مسیر مربوط است. علامت‌های کنار هر در را نگاه کن و تفاوتشان را با هم مقایسه کن."
+      },
+      DECISION_MARKER: "این نشان وسط اتاق قرار دارد؛ پیش از انتخاب، به سرنخ‌های مسیرهایی که دیده‌ای فکر کن.",
+      HALL_MARK: "علامت روی دیوار با بقیه‌ی راهرو فرق دارد. نزدیکش را بررسی کن و ببین چه چیزی جلب توجه می‌کند.",
+      MIRROR_MARK: "بازتاب‌ها همیشه قابل اعتماد نیستند. به تفاوت‌های کوچک میان آینه‌ها توجه کن.",
+      REC_NOTE: "یادداشت ضبط با صدای ضبط‌شده ارتباط دارد. جزئیات نوشته را با چیزی که شنیده‌ای مقایسه کن.",
+      COMP_CLUE: "این نشانه درباره‌ی اعتماد است؛ به رفتارها و نشانه‌های قبلی توجه کن، نه فقط ظاهرشان.",
+      TRUTH_CLUE: "این سرنخ را با چیزهایی که در اتاق‌های قبلی دیده‌ای مقایسه کن؛ ممکن است بخشی از داستان را روشن کند."
+    };
+    if (String(objectId).startsWith("KEY_CLUE_") || Object.prototype.hasOwnProperty.call(clueMessages, objectId)) {
       this.keyClueCount++;
       this.tracker.log("KEY_CLUE_INSPECTED", {
-        roomId: `ROOM_${String(this.roomNumber).padStart(2, "0")}`,
-        objectId,
-        clueNumber: this.keyClueCount,
+        roomId: "ROOM_" + String(this.roomNumber).padStart(2, "0"),
+        objectId, clueNumber: this.keyClueCount,
         secondsSinceRoomEntry: Math.round((performance.now() - this.roomEntryAt) / 100) / 10
       });
-      this.companion?.say("اینجا یه نشانه‌ی ظریفه... اطرافش رو دقیق‌تر بگرد.");
+      const clue = clueMessages[objectId];
+      const message = typeof clue === "string" ? clue : (clue?.[this.roomNumber] || clue?.default || "این نشانه را با اشیای اطراف مقایسه کن؛ جزئیات کوچک می‌توانند مهم باشند.");
+      this.companion?.say(message, 0, "calm");
+      const hint = document.getElementById("pg-hint");
+      if (hint) hint.textContent = message;
       return;
     }
 
