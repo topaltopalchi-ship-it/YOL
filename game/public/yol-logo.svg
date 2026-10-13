@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#11141d"/><stop offset="1" stop-color="#050609"/></linearGradient>
+    <linearGradient id="copper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c9b7"/><stop offset=".52" stop-color="#b56c56"/><stop offset="1" stop-color="#754031"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="220" fill="url(#bg)"/>
+  <circle cx="512" cy="470" r="330" fill="none" stroke="url(#copper)" stroke-width="12" opacity=".9"/>
+  <circle cx="512" cy="470" r="294" fill="none" stroke="#d6a18c" stroke-width="2" opacity=".32"/>
+  <path d="M315 350 L315 602 Q315 625 338 625 L365 625 Q387 625 387 602 L387 477 L617 665 Q634 679 651 665 L676 644 Q692 631 678 613 L458 430 L660 430 Q683 430 683 407 L683 377 Q683 354 660 354 L338 354 Q315 354 315 377" fill="none" stroke="url(#copper)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="512" y="855" text-anchor="middle" font-family="Arial,sans-serif" font-size="112" font-weight="600" letter-spacing="24" fill="#f3eee8">YOL</text>
+</svg>
