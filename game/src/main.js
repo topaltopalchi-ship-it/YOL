@@ -271,7 +271,9 @@ function showLastLetter() {
       const b=button((lastLetterState.inspected.includes(id)?"↻ ":"")+clue.title,()=>{
         const before=lastLetterState.events.length;
         lastLetterState=LastLetterEncounter.inspect(lastLetterState,id); logEvents(before);
-        const text=LastLetterEncounter.getClueText(id,lastLetterState.inspected.filter(x=>x===id).length>0 && lastLetterState.events.some(e=>e.type==="STORY_CLUE_REVISITED"&&e.clueId===id)?"later":"initial");
+        status.textContent="سرنخ‌های بررسی‌شده: "+lastLetterState.inspected.length+" از ۳";
+        b.textContent="↻ "+clue.title;
+        const text=LastLetterEncounter.getClueText(id,lastLetterState.events.some(e=>e.type==="STORY_CLUE_REVISITED"&&e.clueId===id)?"later":"initial");
         const detail=document.createElement("p"); detail.textContent=text.text;
         Object.assign(detail.style,{padding:"12px",background:"#1a202b",borderRadius:"8px",fontSize:"13px",lineHeight:"1.9"});
         body.append(detail); renderInspectButtons();
