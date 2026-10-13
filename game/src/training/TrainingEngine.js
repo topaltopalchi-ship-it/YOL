@@ -3,6 +3,7 @@
 // It does not diagnose the player or choose a clinical protocol.
 
 import { getTrainingTargetLevel } from "./TrainingTargets.js";
+import { PsychGameConfig } from "../config/PsychGameConfig.js";
 import {
   createTrainingSession,
   getActiveAssignments,
@@ -93,7 +94,7 @@ export class TrainingEngine {
   }
 
   loadPersistedSession() {
-    if (!this.storageKey) return null;
+    if (!PsychGameConfig.dataCollectionEnabled || !this.storageKey) return null;
     let persisted = null;
     try {
       const activeRaw = sessionStorage.getItem(this.storageKey);
@@ -160,7 +161,7 @@ export class TrainingEngine {
   }
 
   persist() {
-    if (!this.storageKey) return;
+    if (!PsychGameConfig.dataCollectionEnabled || !this.storageKey) return;
     const raw = JSON.stringify(this.session);
     try { sessionStorage.setItem(this.storageKey, raw); } catch (_) {}
     try {
