@@ -27,20 +27,31 @@ export class PlayerController {
     if (browserSmoke) return;
     window.addEventListener("click", (event) => {
       if (!window.matchMedia("(pointer:fine)").matches) return;
+      // Ignore the title/start overlay and all UI controls.
+      if (event.target?.closest?.("button, a, input, textarea, select, #pg-entry")) return;
 
-      // First try the exact point the player clicked. Previously every click
-      // immediately requested pointer lock, so scene objects never received
-      // a real pointer interaction and appeared unresponsive.
-      if (event.target instanceof HTMLCanvasElement) {
+      const canvas = document.querySelector("#game canvas");
+      const clickedScene = event.target === canvas || canvas?.contains?.(event.target);
+      if (clickedScene) {
+        // Raycast the exact click first.
         const handled = window.psychGame?.interactAt?.(event.clientX, event.clientY);
         if (handled) return;
+
+        // Fallback: when the player has a highlighted target under the
+        // crosshair, a scene click should activate that target too. This
+        // avoids dead clicks caused by tiny props / imperfect raycasts.
+        const target = document.getElementById("pg-target");
+        if (target && target.style.display !== "none" && window.psychGame?.interact) {
+          window.psychGame.interact();
+          return;
+        }
       }
 
       try {
         const request = document.body.requestPointerLock?.();
         request?.catch?.(() => {});
       } catch (_) {
-        // Pointer lock is optional; some browsers reject it when the window is not focused.
+        // Pointer lock is optional; browsers may reject it.
       }
     });
     document.addEventListener("mousemove", e => { if(document.pointerLockElement !== document.body) return; this.look(e.movementX,e.movementY); });
