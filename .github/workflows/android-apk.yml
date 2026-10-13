@@ -45,7 +45,7 @@ jobs:
         run: npm install
 
       - name: Install Capacitor Android tools
-        run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+        run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3 sharp
 
       - name: Build web game for Android
         run: npm run build
@@ -54,6 +54,17 @@ jobs:
 
       - name: Create Android project
         run: npx cap add android
+
+      - name: Generate YOL app icon and splash assets
+        run: |
+          mkdir -p assets
+          node --input-type=module <<'NODE'
+          import sharp from 'sharp';
+          const logo = 'game/public/yol-logo.svg';
+          await sharp(logo).resize(1024, 1024).png().toFile('assets/icon.png');
+          await sharp(logo).resize(2732, 2732).png().toFile('assets/splash.png');
+          NODE
+          npx capacitor-assets generate --android
 
       - name: Sync game into Android project
         run: |
