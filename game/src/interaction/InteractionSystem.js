@@ -166,6 +166,17 @@ export class InteractionSystem {
     const reactionTimeMs = this.lastLookedObject === objectId && this.lookStartTime !== null
       ? Math.round(performance.now() - this.lookStartTime)
       : null;
+    if (String(objectId).startsWith("TREASURE_GEM_")) {
+      const gem = this.interactables.find(item => item.userData?.objectId === objectId);
+      if (gem && gem.visible) {
+        gem.visible = false;
+        const collected = this.interactables.filter(item => String(item.userData?.objectId || "").startsWith("TREASURE_GEM_") && !item.visible).length;
+        this.tracker.log("TREASURE_GEM_COLLECTED", { objectId, collected, total: 18, roomId: "ROOM_09" });
+        this.companion?.say(collected >= 18 ? "همه‌ی ۱۸ جواهر را جمع کردی! جایزه برای توست." : `جواهر برداشته شد؛ ${collected} از ۱۸. ادامه بده!`, 0, "calm");
+        if (collected >= 18) window.dispatchEvent(new CustomEvent("psychgame-treasure-complete", { detail: { collected } }));
+      }
+      return;
+    }
     if (String(objectId).startsWith("ROOM_KEY_")) {
       this.collectRoomKey(objectId);
       return;
