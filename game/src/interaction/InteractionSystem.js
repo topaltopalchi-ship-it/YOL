@@ -196,10 +196,16 @@ export class InteractionSystem {
         secondsSinceRoomEntry: Math.round((performance.now() - this.roomEntryAt) / 100) / 10
       });
       const messages = [
-        "این نشونه به‌تنهایی جواب قطعی نمی‌ده. با دو مورد دیگه مقایسه‌اش کن.",
-        "جزئیاتش رو به خاطر بسپار؛ شاید بعداً معنی متفاوتی پیدا کنه.",
-        "می‌تونی برگردی و دوباره بررسی‌اش کنی، یا فعلاً با اطلاعات فعلی تصمیم بگیری."
+        "سرنخ اول: روی سطحش خراش‌های موازی هست؛ انگار چیزی به‌زور کشیده شده. قبل از نتیجه‌گیری، دو سرنخ دیگر را هم ببین.",
+        "سرنخ دوم: این قطعه گرم‌تر از محیط به نظر می‌رسد، اما معلوم نیست چرا. آن را با یادداشت و شیء سوم مقایسه کن.",
+        "سرنخ سوم: علامت کوچکی زیر آن پنهان شده. حالا می‌توانی به سرنخ‌های قبلی برگردی و برداشتت را بازبینی کنی."
       ];
+      this.tracker.log("ROOM_EVIDENCE_INTERPRETATION", {
+        roomId: `ROOM_${String(this.roomNumber).padStart(2, "0")}`,
+        evidenceNumber,
+        attempt,
+        distinctItemsInspected: new Set(Object.keys(this.interactionCounts).filter(id => /^ROOM_EVIDENCE_/.test(id))).size
+      });
       this.companion?.say(messages[(evidenceNumber || 1) - 1] || messages[0]);
       return;
     }
