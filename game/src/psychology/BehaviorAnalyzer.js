@@ -24,7 +24,9 @@ export class BehaviorAnalyzer {
       const values = events.filter(filter).map(e => Number(e[field])).filter(Number.isFinite);
       return values.length ? Math.round(values.reduce((a,b) => a+b,0) / values.length) : null;
     };
-    const repeatedChecks = events.filter(e => Number(e.attempt) > 1 || /RECHECK|REPEAT|REPEATED/i.test(e.type || "")).length;
+    const repeatedChecks = events.filter(e => Number(e.attempt) > 1 || /RECHECK|REPEAT|REPEATED/i.test(String(e.type || ""))).length;
+    const evidenceInspections = events.filter(e => e.type === "ROOM_EVIDENCE_INSPECTED").length;
+    const evidenceRevisits = events.filter(e => e.type === "ROOM_EVIDENCE_REVISITED").length;
     const choiceSwitches = sum("choiceSwitches") + sum("switchCount");
     const backtracks = sum("retreatCount") + count("PATH_RETURN");
     const riskEvents = count("RED_BUTTON_PRESS") + events.filter(e => ["PATH_LEFT","PATH_RIGHT"].includes(e.path)).length;
@@ -51,6 +53,12 @@ export class BehaviorAnalyzer {
       intoleranceOfUncertainty: { repeatedChecks, blockedExits: blocked, longDecisionCount: events.filter(e => Number(e.reactionTimeMs) >= 5000).length },
       cognitiveFlexibility: { choiceSwitches, strategyChanges: this.calculateStrategyChange() === "OBSERVED" ? 1 : 0 },
       noveltyResponse: { exploration: this.calculateExploration(), unknownInteractions: count("UNKNOWN_OBJECT_INSPECTED") },
+      evidenceReview: {
+        evidenceInspections,
+        evidenceRevisits,
+        distinctEvidenceItems: new Set(events.filter(e => String(e.type || "").startsWith("ROOM_EVIDENCE_")).map(e => e.objectId).filter(Boolean)).size,
+        interpretation: "میزان بررسی و بازبینی سرنخ‌های بازی؛ نه شاخص تشخیصی"
+      },
       rewardSensitivity: { riskEvents, rewardChoices: count("REWARD_CHOICE") },
       ruleFollowing: { failures, shortcuts: count("RULE_BYPASS") },
       socialDependency: { companionFollow, helpRequests: count("HELP_REQUEST") },
@@ -241,7 +249,7 @@ export class BehaviorAnalyzer {
 
     // Summarize observable gameplay in every release room, not just rooms 4–8.
     // These counts describe behavior in this task and are not clinical scores.
-    for (const roomNumber of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    for (let roomNumber = 1; roomNumber <= 20; roomNumber++) {
       const roomId = `ROOM_${String(roomNumber).padStart(2, "0")}`;
       const roomEvents = this.events.filter(event => event.roomId === roomId);
       if (!roomEvents.length) continue;
@@ -259,6 +267,9 @@ export class BehaviorAnalyzer {
         /EXIT_BLOCKED|KEY_ORDER_BLOCKED/.test(String(event.type || ""))
       ).length;
       const keyEvents = roomEvents.filter(event => event.type === "KEY_FOUND");
+      const evidenceInspections = roomEvents.filter(event => event.type === "ROOM_EVIDENCE_INSPECTED").length;
+      const evidenceRevisits = roomEvents.filter(event => event.type === "ROOM_EVIDENCE_REVISITED").length;
+      const distinctEvidenceItems = new Set(roomEvents.filter(event => String(event.type || "").startsWith("ROOM_EVIDENCE_")).map(event => event.objectId).filter(Boolean)).size;
       const keyOrderErrors = roomEvents.filter(event => event.type === "ROOM_KEY_ORDER_BLOCKED").length;
       const lookDurations = roomEvents
         .filter(event => event.type === "OBJECT_LOOK_END" && Number.isFinite(Number(event.durationMs)))
@@ -285,6 +296,9 @@ export class BehaviorAnalyzer {
         blockedExits,
         keysFound: keyEvents.length,
         keyOrderErrors,
+        evidenceInspections,
+        evidenceRevisits,
+        distinctEvidenceItems,
         failures: roomEvents.filter(event => event.type === "FAILURE").length,
         observedEvents: roomEvents.length,
         interpretation: "شاخص‌های توصیفیِ همین اتاق؛ بدون امتیاز یا تشخیص بالینی"
