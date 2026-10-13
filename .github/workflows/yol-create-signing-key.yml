@@ -1,0 +1,44 @@
+name: Create YOL Android signing key
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create-key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Generate a new Android release keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          STORE_PASS="$(openssl rand -hex 24)"
+          KEY_PASS="$(openssl rand -hex 24)"
+          KEY_ALIAS="yolrelease"
+          keytool -genkeypair -v \
+            -keystore yol-release.jks \
+            -storetype JKS \
+            -storepass "$STORE_PASS" \
+            -keypass "$KEY_PASS" \
+            -alias "$KEY_ALIAS" \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=YOL Release, OU=YOL, O=YOL, L=Unknown, ST=Unknown, C=US"
+          base64 -w 0 yol-release.jks > ANDROID_KEYSTORE_BASE64.txt
+          cat > release-credentials.txt <<EOF
+          ANDROID_KEYSTORE_PASSWORD=$STORE_PASS
+          ANDROID_KEY_ALIAS=$KEY_ALIAS
+          ANDROID_KEY_PASSWORD=$KEY_PASS
+          EOF
+          chmod 600 yol-release.jks ANDROID_KEYSTORE_BASE64.txt release-credentials.txt
+      - name: Upload signing materials
+        uses: actions/upload-artifact@v4
+        with:
+          name: YOL-Signing-Key-PRIVATE
+          path: |
+            yol-release.jks
+            ANDROID_KEYSTORE_BASE64.txt
+            release-credentials.txt
+          if-no-files-found: error
+          retention-days: 7
