@@ -26,6 +26,7 @@ import { Room19 } from "./rooms/Room19.js";
 import { Room20 } from "./rooms/Room20.js";
 import { getTrainingRoomForTarget } from "./training/TrainingTargets.js";
 import { attachRoomKey } from "./rooms/RoomKeyChallenge.js";
+import { LastLetterEncounter } from "./story/LastLetterEncounter.js";
 
 const browserSmoke = new URLSearchParams(window.location.search).has("browserSmoke");
 const game = document.getElementById("game");
@@ -221,6 +222,119 @@ function showConsentGate() {
 }
 
 showConsentGate();
+
+let lastLetterState = null;
+let lastLetterOverlay = null;
+function closeLastLetter() {
+  if (lastLetterOverlay) lastLetterOverlay.remove();
+  lastLetterOverlay = null;
+}
+function showLastLetter() {
+  if (lastLetterOverlay || gameFinished || interaction.roomNumber !== 8) return;
+  lastLetterState = LastLetterEncounter.start();
+  // Record the encounter start through the same consent-controlled tracker as later choices.
+  lastLetterState.events.forEach(event => tracker.log(event.type, event));
+  lastLetterOverlay = document.createElement("div");
+  lastLetterOverlay.id = "pg-last-letter";
+  Object.assign(lastLetterOverlay.style, {
+    position:"fixed", inset:"0", zIndex:"19000", display:"grid", placeItems:"center",
+    padding:"16px", background:"rgba(3,5,8,.88)", backdropFilter:"blur(8px)",
+    direction:"rtl", fontFamily:"Tahoma,Arial,sans-serif", color:"#f2f0eb"
+  });
+  const card = document.createElement("section");
+  Object.assign(card.style,{width:"min(620px,96vw)",maxHeight:"88vh",overflowY:"auto",padding:"22px",
+    border:"1px solid rgba(210,185,145,.35)",borderRadius:"14px",background:"#11151d",
+    boxShadow:"0 20px 70px rgba(0,0,0,.55)"});
+  const heading=document.createElement("h2");
+  heading.textContent="پروندهٔ آخر: نامه";
+  Object.assign(heading.style,{fontSize:"21px",margin:"0 0 8px",fontWeight:"700"});
+  const intro=document.createElement("p");
+  intro.textContent="سه سرنخ را بررسی کن. لازم نیست همین حالا مطمئن باشی؛ می‌توانی با دیدن شواهد بیشتر فرضیه‌ات را تغییر بدهی.";
+  Object.assign(intro.style,{fontSize:"13px",lineHeight:"1.9",color:"#c4ccd8",margin:"0 0 14px"});
+  const body=document.createElement("div");
+  const actions=document.createElement("div");
+  Object.assign(actions.style,{display:"flex",gap:"8px",flexWrap:"wrap",marginTop:"16px"});
+  const button=(label,handler,primary=false)=>{
+    const b=document.createElement("button"); b.type="button"; b.textContent=label;
+    Object.assign(b.style,{padding:"10px 13px",border:"1px solid "+(primary?"#b77c62":"#4b5667"),
+      borderRadius:"8px",background:primary?"#6c302b":"#1b2430",color:"#fff",font:"inherit",
+      cursor:"pointer",fontSize:"13px"}); b.addEventListener("click",handler); return b;
+  };
+  const logEvents=(from=0)=>lastLetterState.events.slice(from).forEach(e=>tracker.log(e.type,e));
+  function renderInspect(){
+    body.replaceChildren(); actions.replaceChildren();
+    const status=document.createElement("p");
+    status.textContent="سرنخ‌های بررسی‌شده: "+(lastLetterState.inspected.length?lastLetterState.inspected.length+" از ۳":"هنوز هیچ‌کدام");
+    status.style.color="#aeb9c8"; status.style.fontSize="12px"; body.append(status);
+    for(const id of ["letter","watch","photograph"]){
+      const clue=LastLetterEncounter.getClueText(id,lastLetterState.inspected.includes(id)?"later":"initial");
+      const b=button((lastLetterState.inspected.includes(id)?"↻ ":"")+clue.title,()=>{
+        const before=lastLetterState.events.length;
+        lastLetterState=LastLetterEncounter.inspect(lastLetterState,id); logEvents(before);
+        status.textContent="سرنخ‌های بررسی‌شده: "+lastLetterState.inspected.length+" از ۳";
+        b.textContent="↻ "+clue.title;
+        const text=LastLetterEncounter.getClueText(id,lastLetterState.events.some(e=>e.type==="STORY_CLUE_REVISITED"&&e.clueId===id)?"later":"initial");
+        const detail=document.createElement("p"); detail.textContent=text.text;
+        Object.assign(detail.style,{padding:"12px",background:"#1a202b",borderRadius:"8px",fontSize:"13px",lineHeight:"1.9"});
+        body.append(detail); renderInspectButtons();
+      });
+      Object.assign(b.style,{display:"block",width:"100%",textAlign:"right",margin:"7px 0"});
+      body.append(b);
+    }
+    const choose=button("ثبت فرضیهٔ اولیه",()=>{
+      if(!lastLetterState.inspected.length){const warn=document.createElement("p");warn.textContent="اول دست‌کم یک سرنخ را بررسی کن.";warn.style.color="#e7b7a8";body.append(warn);return;}
+      renderHypothesis(false);
+    },true);
+    actions.append(choose,button("بستن پرونده",closeLastLetter));
+  }
+  function renderInspectButtons(){
+    // Keep the clue list and current stage intact after each inspection.
+    const old=body.querySelector("[data-current-clue]");
+    if(old) old.remove();
+  }
+  function renderHypothesis(revision){
+    body.replaceChildren(); actions.replaceChildren();
+    const p=document.createElement("p");
+    p.textContent=revision?"با سرنخ‌های تازه می‌خواهی فرضیه‌ات را تغییر بدهی؟":"با اطلاعات فعلی، کدام توضیح محتمل‌تر است؟ هیچ گزینه‌ای پاسخ قطعی یا تشخیص شخصیت نیست.";
+    Object.assign(p.style,{fontSize:"13px",lineHeight:"1.9"});
+    body.append(p);
+    const choices=[["accident","حادثه"],["deliberate","عمدی"],["unknown","هنوز معلوم نیست"]];
+    for(const [value,label] of choices) body.append(button(label,()=>{
+      const before=lastLetterState.events.length;
+      if(revision) lastLetterState=LastLetterEncounter.reviseHypothesis(lastLetterState,value);
+      else lastLetterState=LastLetterEncounter.submitHypothesis(lastLetterState,value);
+      if(lastLetterState.events.length===before){const note=document.createElement("p");note.textContent="فرضیه با انتخاب قبلی یکسان است؛ گزینهٔ دیگری انتخاب کن.";body.append(note);return;}
+      logEvents(before);
+      if(revision){renderComplete(true);return;}
+      renderReveal();
+    }));
+    actions.append(button("بازگشت به سرنخ‌ها",renderInspect),button("بستن پرونده",closeLastLetter));
+  }
+  function renderReveal(){
+    body.replaceChildren(); actions.replaceChildren();
+    const p=document.createElement("p");
+    p.textContent="شاهد تازه: گردوغبار زیر تاج ساعت دست‌نخورده است؛ ساعت به‌تنهایی زمان حادثه را ثابت نمی‌کند. پشت عکس نیز تاریخی متفاوت دیده می‌شود. این شواهد می‌توانند به بیش از یک تفسیر راه بدهند.";
+    Object.assign(p.style,{fontSize:"13px",lineHeight:"2",padding:"12px",background:"#1a202b",borderRadius:"8px"});
+    body.append(p);
+    const h=document.createElement("p"); h.textContent="فرضیهٔ فعلی: "+({accident:"حادثه",deliberate:"عمدی",unknown:"هنوز معلوم نیست"}[lastLetterState.hypothesis]||lastLetterState.hypothesis);
+    body.append(h);
+    actions.append(button("بازبینی و تغییر فرضیه",()=>renderHypothesis(true),true),button("حفظ فرضیه و پایان",()=>{
+      const before=lastLetterState.events.length; lastLetterState=LastLetterEncounter.finishWithoutRevision(lastLetterState);logEvents(before);renderComplete(false);
+    }),button("بستن پرونده",closeLastLetter));
+  }
+  function renderComplete(revised){
+    body.replaceChildren();actions.replaceChildren();
+    const p=document.createElement("p");
+    p.textContent=revised?"فرضیه تغییر کرد. این تغییر به‌عنوان بخشی از روند بررسی شواهد ثبت شد، نه به‌عنوان درست یا غلط بودن شخصیت تو.":"پرونده بسته شد. حفظ فرضیه هم یک انتخاب معتبر است؛ شواهد موجود قطعیت ایجاد نمی‌کنند.";
+    Object.assign(p.style,{fontSize:"13px",lineHeight:"2"});
+    body.append(p,button("تمام",closeLastLetter,true));
+  }
+  card.append(heading,intro,body,actions);lastLetterOverlay.append(card);document.body.append(lastLetterOverlay);
+  renderInspect();
+}
+window.addEventListener("psychgame-last-letter-open",showLastLetter);
+window.addEventListener("psychgame-room-complete",event=>{if(event.detail?.roomId==="ROOM_08")closeLastLetter();});
+
 
 const targetLabels = {
   RED_BUTTON: "دکمه قرمز — فشار بده",
@@ -453,7 +567,7 @@ function showCompletionNotice(training = false) {
 
 function finishGameWithoutTraining() {
   if (gameFinished) return;
-  gameFinished = true; session.saveSession({ completed: true }); session.uploadCompletedSession(); clearRoomTransitionTimers(); interaction.currentTarget = null; interaction.finishLook();
+  gameFinished = true; session.saveSession({ completed: true }); session.saveCompletedSession(); clearRoomTransitionTimers(); interaction.currentTarget = null; interaction.finishLook();
   const titleEl = document.getElementById("pg-title"); const hintEl = document.getElementById("pg-hint"); const targetEl = document.getElementById("pg-target"); const interactButton = document.getElementById("pg-touch-interact");
   if (titleEl) titleEl.textContent = "YOL · پایان"; if (hintEl) hintEl.textContent = "سفر تمام شد."; if (targetEl) targetEl.style.display = "none"; if (interactButton) interactButton.style.display = "none"; audioManager.playPulse("dark");
   showCompletionNotice(false);
@@ -466,7 +580,7 @@ window.addEventListener("psychgame-training-room-complete", (event) => {
   if (!expectedRoomClass || activeRoom?.constructor?.name !== expectedRoomClass || !activeRoom.completed || interaction.room !== activeRoom || interaction.roomNumber !== completedRoomNumber) return;
   tracker.log("TRAINING_PHASE_ROOM_COMPLETED", { roomId, targetId: event.detail.targetId || null });
   if (completedRoomNumber >= 15 && completedRoomNumber <= 19) { scheduleRoomTransition(() => continueTraining(roomId), 500); return; }
-  if (roomId === "ROOM_20" && event.detail.final) { trainingFinished = true; gameFinished = true; session.saveSession({ completed: true }); session.uploadCompletedSession(); clearRoomTransitionTimers(); interaction.currentTarget = null; interaction.finishLook(); const titleEl = document.getElementById("pg-title"); const hintEl = document.getElementById("pg-hint"); const targetEl = document.getElementById("pg-target"); const interactButton = document.getElementById("pg-touch-interact"); if (titleEl) titleEl.textContent = "YOL · پایان تمرین"; if (hintEl) hintEl.textContent = "مرحله تمرینی تمام شد."; if (targetEl) targetEl.style.display = "none"; if (interactButton) interactButton.style.display = "none"; audioManager.playPulse("dark"); showCompletionNotice(true); }
+  if (roomId === "ROOM_20" && event.detail.final) { trainingFinished = true; gameFinished = true; session.saveSession({ completed: true }); session.saveCompletedSession(); clearRoomTransitionTimers(); interaction.currentTarget = null; interaction.finishLook(); const titleEl = document.getElementById("pg-title"); const hintEl = document.getElementById("pg-hint"); const targetEl = document.getElementById("pg-target"); const interactButton = document.getElementById("pg-touch-interact"); if (titleEl) titleEl.textContent = "YOL · پایان تمرین"; if (hintEl) hintEl.textContent = "مرحله تمرینی تمام شد."; if (targetEl) targetEl.style.display = "none"; if (interactButton) interactButton.style.display = "none"; audioManager.playPulse("dark"); showCompletionNotice(true); }
 });
 
 window.addEventListener("psychgame-game-complete",(event)=>{ if(event.detail?.roomId!=="ROOM_08" || gameFinished)return; if(interaction.roomNumber !== 8 || interaction.room !== activeRoom || !activeRoom.completed)return; const plan=loadTrainingPlan(); if(plan?.assignments?.length){ clearRoomTransitionTimers(); interaction.currentTarget=null; interaction.finishLook(); continueTraining("ROOM_08"); return; } interaction.currentTarget=null; interaction.finishLook(); scheduleRoomTransition(()=>startTreasureRoom(),900); });

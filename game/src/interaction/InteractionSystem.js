@@ -155,6 +155,7 @@ export class InteractionSystem {
   }
 
   interact(options = {}) {
+    if (document.getElementById("pg-last-letter")) return;
     if (this.completed || this.gameFinished || this.room?.completed || this.room?.exitSequenceStarted) return;
     const target = this.currentTarget;
     if (!target) return;
@@ -598,7 +599,10 @@ InteractionSystem.prototype.handleRoom7 = function(objectId) {
 InteractionSystem.prototype.handleRoom8 = function(objectId) {
   if (this.completed || this.room?.completed) { this.completed = true; return; }
   if (objectId === "TRUTH_CORE") {
-    this.room?.triggerCoreResponse?.(); window.dispatchEvent(new CustomEvent("psychgame-audio-pulse",{detail:{type:"whisper"}})); return;
+    this.room?.triggerCoreResponse?.();
+    window.dispatchEvent(new CustomEvent("psychgame-audio-pulse",{detail:{type:"whisper"}}));
+    window.dispatchEvent(new CustomEvent("psychgame-last-letter-open"));
+    return;
   }
   if (objectId === "TRUTH_EXIT") {
     if (this.completed) return;

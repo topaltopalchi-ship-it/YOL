@@ -1,5 +1,6 @@
 import { BehaviorTracker } from "../psychology/BehaviorTracker.js";
 import { BehaviorAnalyzer } from "../psychology/BehaviorAnalyzer.js";
+import { BehaviorProfile } from "../psychology/BehaviorProfile.js";
 import { SpecialistReport } from "../psychology/SpecialistReport.js";
 import { buildTrainingRecommendations } from "../training/TrainingRecommendations.js";
 import { PsychGameConfig } from "../config/PsychGameConfig.js";
@@ -14,8 +15,6 @@ export class SessionManager {
     // Consent is opt-in: telemetry stays disabled until the player explicitly accepts.\n    this.playerConsent = false;
     this.storageKey = `psychgame_${this.playerCode}`;
     this.trainingPlanKey = `psychgame_training_${this.playerCode}`;
-    this.lastRemoteUpload = 0;
-    this.completedUploadStarted = false;
     this.tracker.onEvent = () => this.saveSession();
     window.addEventListener("pagehide", () => this.saveSession());
     window.addEventListener("psychgame-training-phase-completed", () => this.saveSession({ completed: true }));
@@ -60,6 +59,7 @@ export class SessionManager {
 
   getAnalysis() { this.analyzer = new BehaviorAnalyzer(this.tracker.getEvents()); return this.analyzer.getReport(); }
   getPhase1Profile() { return this.analyzer.buildPhase1Profile(); }
+  getBehaviorProfile() { return BehaviorProfile.build(this.tracker.getEvents()); }
 
   getTrainingRecommendations() {
     const analysis = this.getAnalysis();
@@ -119,7 +119,10 @@ export class SessionManager {
   }
 
   getSessionData() {
-    return {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile(),trainingRecommendations:this.getTrainingRecommendations(),trainingPlan:this.getTrainingPlan(),trainingPlanApproved:this.isTrainingPlanApproved(),trainingResult:this.getTrainingResult(),trainingProgress:this.getTrainingProgress(),trainingConsistency:this.getTrainingConsistency()};
+    const data = {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile(),behaviorProfile:this.getBehaviorProfile(),trainingRecommendations:this.getTrainingRecommendations(),trainingPlan:this.getTrainingPlan(),trainingPlanApproved:this.isTrainingPlanApproved(),trainingResult:this.getTrainingResult(),trainingProgress:this.getTrainingProgress(),trainingConsistency:this.getTrainingConsistency()};
+    // Persist the descriptive specialist summary with the session so the local clinician panel can print it immediately.
+    data.specialistReportFa = SpecialistReport.build(data).specialistReportFa;
+    return data;
   }
 
   getReport(){return SpecialistReport.build(this.getSessionData());}
@@ -148,7 +151,6 @@ export class SessionManager {
       console.warn("PsychGame session save failed", error);
     }
   }
-  resetTrainingUploadState(){this.completedUploadStarted=false;this.lastRemoteUpload=0;}
-  uploadCompletedSession(){if(!PsychGameConfig.dataCollectionEnabled || !this.playerConsent)return Promise.resolve({skipped:true,reason:"consent-not-granted"});this.saveSession({completed:true});this.completedUploadStarted=true;return Promise.resolve({saved:true,localOnly:true});}
+  saveCompletedSession(){if(!PsychGameConfig.dataCollectionEnabled || !this.playerConsent)return {skipped:true,reason:"consent-not-granted"};this.saveSession({completed:true});return {saved:true,localOnly:true};}
   exportSession(){return JSON.stringify(this.getReport(),null,2);}
 }

@@ -8,10 +8,10 @@
     "build": "vite build",
     "build:android": "CAPACITOR_BUILD=true vite build",
     "preview": "vite preview",
-    "server": "node server/index.js",
-    "test:api": "node tests/server-smoke.js",
     "test:browser": "playwright test",
-    "test:smoke": "npm run test:api && npm run test:browser"
+    "test:behavior": "node tests/behavior-profile.test.js",
+    "test:story": "node tests/last-letter-encounter.test.js",
+    "test:report": "node tests/specialist-report.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
