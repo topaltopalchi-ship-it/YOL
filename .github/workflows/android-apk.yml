@@ -115,10 +115,10 @@ jobs:
               if "    buildTypes {" not in s:
                   raise SystemExit("Could not find buildTypes block in app/build.gradle")
               s = s.replace("    buildTypes {", signing + "    buildTypes {", 1)
-          pattern = r"(buildTypes\\s*\\{[\\s\\S]*?\\brelease\\s*\\{)"
+          pattern = r"(buildTypes\s*\{[\s\S]*?\brelease\s*\{)"
           if not re.search(pattern, s):
               raise SystemExit("Could not find release build type in app/build.gradle")
-          s = re.sub(pattern, r'\\1\\n            signingConfig signingConfigs.release', s, count=1)
+          s = re.sub(pattern, r'\1\n            signingConfig signingConfigs.release', s, count=1)
           p.write_text(s)
           PY
 
