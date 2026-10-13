@@ -126,13 +126,13 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew --no-daemon assembleDebug
 
       - name: Build signed release APK
         if: env.HAS_SIGNING_KEY == 'true'
         run: |
           cd android
-          ./gradlew assembleRelease
+          ./gradlew --no-daemon assembleRelease
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
