@@ -1,11 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#11141d"/><stop offset="1" stop-color="#050609"/></linearGradient>
-    <linearGradient id="copper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c9b7"/><stop offset=".52" stop-color="#b56c56"/><stop offset="1" stop-color="#754031"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071b49"/><stop offset="1" stop-color="#02071d"/></linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#76f4ff"/><stop offset=".45" stop-color="#078aff"/><stop offset="1" stop-color="#342cff"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4a1"/><stop offset=".55" stop-color="#ffbd52"/><stop offset="1" stop-color="#ff8b52"/></linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe0ba"/><stop offset="1" stop-color="#a9c9ff"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="12"/></filter>
   </defs>
-  <rect width="1024" height="1024" rx="220" fill="url(#bg)"/>
-  <circle cx="512" cy="470" r="330" fill="none" stroke="url(#copper)" stroke-width="12" opacity=".9"/>
-  <circle cx="512" cy="470" r="294" fill="none" stroke="#d6a18c" stroke-width="2" opacity=".32"/>
-  <path d="M315 350 L315 602 Q315 625 338 625 L365 625 Q387 625 387 602 L387 477 L617 665 Q634 679 651 665 L676 644 Q692 631 678 613 L458 430 L660 430 Q683 430 683 407 L683 377 Q683 354 660 354 L338 354 Q315 354 315 377" fill="none" stroke="url(#copper)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="512" y="855" text-anchor="middle" font-family="Arial,sans-serif" font-size="112" font-weight="600" letter-spacing="24" fill="#f3eee8">YOL</text>
+  <rect width="1024" height="1024" rx="210" fill="url(#bg)"/>
+  <circle cx="510" cy="430" r="318" fill="none" stroke="url(#blue)" stroke-width="18" opacity=".9"/>
+  <circle cx="510" cy="430" r="318" fill="none" stroke="url(#gold)" stroke-width="12" stroke-dasharray="900 1100" transform="rotate(-65 510 430)" opacity=".95"/>
+  <path d="M295 425 C278 336 324 237 407 192 C475 155 571 170 630 226 C683 276 700 349 671 414 C654 454 638 482 641 532 L676 592 L500 620 L423 572 C380 553 347 521 332 484 Z" fill="#02091f" stroke="#0d4db9" stroke-width="8"/>
+  <path d="M367 420 C342 394 345 354 368 330 C366 289 399 263 432 268 C450 227 498 218 526 245 C557 220 601 243 604 279 C641 297 646 342 621 364 C632 399 608 425 581 435 C567 467 531 478 504 457 C478 480 443 464 439 440 C407 452 380 441 367 420Z" fill="url(#blue)" stroke="#8cf7ff" stroke-width="10"/>
+  <g fill="none" stroke="#bafaff" stroke-width="9" stroke-linecap="round">
+    <path d="M420 285 C399 301 405 328 428 338 C409 355 419 379 444 380"/>
+    <path d="M475 251 C457 274 468 296 489 304 C474 323 483 344 506 350"/>
+    <path d="M538 252 C558 269 550 292 532 305 C554 318 558 343 542 359"/>
+    <path d="M598 290 C576 300 576 322 594 336 C574 351 579 373 600 383"/>
+    <path d="M445 412 C464 393 488 398 501 418 C520 397 546 399 560 418"/>
+  </g>
+  <path d="M361 390 C347 423 354 451 380 475 C396 490 413 497 428 508 C439 517 443 541 462 555 L495 575 L570 566 L610 590 L671 624 L720 650 L648 663 L535 648 L471 626 L431 590 C393 570 370 545 352 515 C327 476 326 433 344 399Z" fill="url(#skin)" opacity=".98"/>
+  <path d="M346 410 C370 411 382 422 392 438 C405 452 426 456 443 450 C431 473 410 482 389 474 C372 468 358 449 346 432Z" fill="#08153c"/>
+  <path d="M369 393 Q395 376 421 393" fill="none" stroke="#071432" stroke-width="12" stroke-linecap="round"/>
+  <path d="M385 418 Q408 427 427 415" fill="none" stroke="#17254a" stroke-width="6" stroke-linecap="round"/>
+  <path d="M449 530 C479 554 522 562 559 548 L593 572 L643 595 L704 650 L646 677 L552 657 L487 626 L449 589Z" fill="#071431"/>
+  <path d="M455 569 C490 593 542 602 592 586" fill="none" stroke="url(#blue)" stroke-width="8"/>
+  <text x="512" y="835" text-anchor="middle" font-family="Arial,sans-serif" font-size="184" font-weight="900" letter-spacing="8" fill="url(#blue)" stroke="#06123c" stroke-width="7" paint-order="stroke">YOL</text>
+  <circle cx="512" cy="777" r="49" fill="#071c52" stroke="url(#gold)" stroke-width="5"/>
+  <path d="M512 735 L541 777 L512 819 L483 777Z" fill="url(#gold)" stroke="#dffbff" stroke-width="3"/>
 </svg>
