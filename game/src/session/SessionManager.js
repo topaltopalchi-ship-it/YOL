@@ -1,5 +1,6 @@
 import { BehaviorTracker } from "../psychology/BehaviorTracker.js";
 import { BehaviorAnalyzer } from "../psychology/BehaviorAnalyzer.js";
+import { BehaviorProfile } from "../psychology/BehaviorProfile.js";
 import { SpecialistReport } from "../psychology/SpecialistReport.js";
 import { buildTrainingRecommendations } from "../training/TrainingRecommendations.js";
 import { PsychGameConfig } from "../config/PsychGameConfig.js";
@@ -60,6 +61,7 @@ export class SessionManager {
 
   getAnalysis() { this.analyzer = new BehaviorAnalyzer(this.tracker.getEvents()); return this.analyzer.getReport(); }
   getPhase1Profile() { return this.analyzer.buildPhase1Profile(); }
+  getBehaviorProfile() { return BehaviorProfile.build(this.tracker.getEvents()); }
 
   getTrainingRecommendations() {
     const analysis = this.getAnalysis();
@@ -119,7 +121,7 @@ export class SessionManager {
   }
 
   getSessionData() {
-    return {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile(),trainingRecommendations:this.getTrainingRecommendations(),trainingPlan:this.getTrainingPlan(),trainingPlanApproved:this.isTrainingPlanApproved(),trainingResult:this.getTrainingResult(),trainingProgress:this.getTrainingProgress(),trainingConsistency:this.getTrainingConsistency()};
+    return {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile(),behaviorProfile:this.getBehaviorProfile(),trainingRecommendations:this.getTrainingRecommendations(),trainingPlan:this.getTrainingPlan(),trainingPlanApproved:this.isTrainingPlanApproved(),trainingResult:this.getTrainingResult(),trainingProgress:this.getTrainingProgress(),trainingConsistency:this.getTrainingConsistency()};
   }
 
   getReport(){return SpecialistReport.build(this.getSessionData());}
