@@ -10,11 +10,12 @@ export class Room01 {
   }
 
   start() {
-    this.scene.fog = new THREE.FogExp2(0x090b10, 0.028);
+    this.scene.fog = new THREE.FogExp2(0x090b10, 0.018);
     this.createFloor(); this.createWalls(); this.createCeiling(); this.createDoor();
     this.createRedButton(); this.createDesk(); this.createDrawer(); this.createBox();
     this.createClock(); this.createPainting(); this.createChair(); this.createLamp();
     this.createSideTable(); this.createWindow(); this.createAtmosphere();
+    this.createImmersiveLighting();
     this.tracker.log("ROOM_ENTER", { roomId: "ROOM_01", roomName: "THE_RED_BUTTON" });
   }
 
@@ -302,6 +303,35 @@ export class Room01 {
     note.userData.objectId = "OLD_DESK";
     const strip = this.mesh(new THREE.BoxGeometry(7.8, .035, .035), this.mat(0x8a5c4d, .4, .2, 0x8a3f32), [0, .18, -4.72]);
     strip.userData.objectId = "OLD_PAINTING";
+  }
+
+  createImmersiveLighting() {
+    // Soft fill lighting improves visibility without removing the room's mystery.
+    const ambient = new THREE.HemisphereLight(0xb9c8df, 0x38251c, 1.65);
+    this.scene.add(ambient);
+    this.dynamic.roomLights.push(ambient);
+    this.dynamic.baseLightIntensity.set(ambient, ambient.intensity);
+
+    const keyFill = this.registerRoomLight(new THREE.PointLight(0xffd7a1, 2.8, 8));
+    keyFill.position.set(1.4, 3.0, 1.6);
+    this.scene.add(keyFill);
+
+    const windowFill = this.registerRoomLight(new THREE.PointLight(0x78a9ff, 2.6, 7));
+    windowFill.position.set(-3.0, 2.4, -3.8);
+    this.scene.add(windowFill);
+
+    // Small emissive inlays guide exploration without revealing the solution.
+    const guideMaterial = this.mat(0x7c9fb0, .42, .25, 0x31586b);
+    for (const [x, z] of [[-2.2, 2.5], [-1.1, 2.5], [0, 2.5], [1.1, 2.5]]) {
+      const inlay = this.mesh(new THREE.BoxGeometry(.62, .018, .045), guideMaterial, [x, .018, z]);
+      inlay.userData.objectId = "FLOOR_INLAY";
+      inlay.userData.interactable = false;
+    }
+
+    // A warm halo behind the painting gives the room a clearer visual focal point.
+    const pictureGlow = this.registerRoomLight(new THREE.PointLight(0xffc27a, 1.35, 3.2));
+    pictureGlow.position.set(-1.65, 2.45, -3.9);
+    this.scene.add(pictureGlow);
   }
 
   createWindow() {

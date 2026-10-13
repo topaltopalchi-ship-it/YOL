@@ -12,7 +12,8 @@ export class BehaviorAnalyzer {
       decisionLatency: this.calculateDecisionLatency(),
       helpSeeking: this.calculateHelpSeeking(),
       roomBehavior: this.calculateRoomBehavior(),
-      behavioralIndicators: this.calculateBehavioralIndicators()
+      behavioralIndicators: this.calculateBehavioralIndicators(),
+      dataQuality: this.calculateDataQuality()
     };
   }
 
@@ -97,6 +98,36 @@ export class BehaviorAnalyzer {
           "برای غربالگری معتبر باید ابزار استاندارد مناسب سن و زبان، رضایت آگاهانه و ارزیابی متخصص به‌کار رود."
         ]
       }
+    };
+  }
+
+  calculateDataQuality() {
+    const roomIds = Array.from({ length: 8 }, (_, index) =>
+      `ROOM_${String(index + 1).padStart(2, "0")}`
+    );
+    const byRoom = Object.fromEntries(roomIds.map(roomId => {
+      const roomEvents = this.events.filter(event => event.roomId === roomId);
+      const hasEntry = roomEvents.some(event => event.type === "ROOM_ENTER");
+      const hasCompletion = roomEvents.some(event => event.type === "ROOM_COMPLETED");
+      return [roomId, {
+        status: roomEvents.length === 0 ? "NO_DATA" : "OBSERVED",
+        eventCount: roomEvents.length,
+        entered: hasEntry,
+        completed: hasCompletion,
+        decisionTimingSamples: roomEvents.filter(event =>
+          Number.isFinite(Number(event.reactionTimeMs)) && event.reactionTimeMs !== null
+        ).length,
+        distinctObjectIds: new Set(roomEvents.map(event => event.objectId).filter(Boolean)).size
+      }];
+    }));
+    const observedRooms = Object.values(byRoom).filter(room => room.status === "OBSERVED").length;
+    return {
+      status: this.events.length === 0 ? "NO_DATA" : "PARTIAL_OR_COMPLETE",
+      totalEvents: this.events.length,
+      observedRooms,
+      expectedRooms: roomIds.length,
+      rooms: byRoom,
+      interpretation: "این بخش کیفیت و پوشش داده‌های بازی را توصیف می‌کند، نه ویژگی شخصیتی یا وضعیت بالینی. نبود رویداد به‌معنی نبود رفتار نیست."
     };
   }
 
