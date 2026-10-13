@@ -165,6 +165,16 @@ export class InteractionSystem {
     const reactionTimeMs = this.lastLookedObject === objectId && this.lookStartTime !== null
       ? Math.round(performance.now() - this.lookStartTime)
       : null;
+    const roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
+    if (this.interactionCounts[objectId] > 1) {
+      this.tracker.log("REPEATED_OBJECT_CHECK", {
+        roomId,
+        objectId,
+        attempt: this.interactionCounts[objectId],
+        reactionTimeMs,
+        source: options.source || "KEYBOARD_OR_CENTER"
+      });
+    }
     if (String(objectId).startsWith("ROOM_KEY_")) {
       this.collectRoomKey(objectId);
       return;
