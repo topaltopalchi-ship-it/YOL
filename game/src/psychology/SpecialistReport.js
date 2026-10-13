@@ -288,6 +288,7 @@ export class SpecialistReport {
         ROOM_08: { behavioralProfiles: byType.ROOM_08_BEHAVIORAL_PROFILE || 0, behaviorContexts: byType.ROOM_08_BEHAVIOR_CONTEXT || 0, coreResponses: byType.ROOM_08_CORE_RESPONSE || 0, exitChecks: byType.ROOM_08_EXIT_CHECKED || 0, finalSequences: byType.ROOM_08_FINAL_SEQUENCE || 0 }
       },
       analysis: sessionData?.analysis ?? null,
+      behaviorProfile: sessionData?.behaviorProfile ?? null,
       dataQuality,
       specialistReportFa
     };
