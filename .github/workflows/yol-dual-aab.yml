@@ -74,7 +74,7 @@ jobs:
         run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
 
       - name: Set edition application ID
-        run: node -e 'const fs=require("fs");const p="capacitor.config.json";const c=JSON.parse(fs.readFileSync(p,"utf8"));const clinic="${{ matrix.edition }}"==="clinic";c.appId=clinic?"com.yol.psychgame.clinic":"com.yol.psychgame";c.appName=clinic?"YOL Clinic":"YOL";fs.writeFileSync(p,JSON.stringify(c,null,2)+"\\n");'
+        run: node -e 'const fs=require("fs");const p="capacitor.config.json";const c=JSON.parse(fs.readFileSync(p,"utf8"));const clinic="${{ matrix.edition }}"==="clinic";c.appId=clinic?"com.yol.psychgame.clinic":"com.yol.psychgame";c.appName=clinic?"YOL Clinic":"YOL";fs.writeFileSync(p,JSON.stringify(c,null,2)+"\n");'
 
       - name: Generate Android project
         run: npx cap add android
