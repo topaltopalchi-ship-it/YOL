@@ -11,6 +11,7 @@
     "server": "node server/index.js",
     "test:api": "node tests/server-smoke.js",
     "test:browser": "playwright test",
+    "test:behavior": "node tests/behavior-profile.test.js",
     "test:smoke": "npm run test:api && npm run test:browser"
   },
   "dependencies": {
