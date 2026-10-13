@@ -41,6 +41,9 @@ jobs:
       - name: Test Last Letter encounter model
         run: npm run test:story
 
+      - name: Test specialist report output
+        run: npm run test:report
+
       - name: Build game
         run: npm run build
 
