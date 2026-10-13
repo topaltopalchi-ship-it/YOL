@@ -121,7 +121,10 @@ export class SessionManager {
   }
 
   getSessionData() {
-    return {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile(),behaviorProfile:this.getBehaviorProfile(),trainingRecommendations:this.getTrainingRecommendations(),trainingPlan:this.getTrainingPlan(),trainingPlanApproved:this.isTrainingPlanApproved(),trainingResult:this.getTrainingResult(),trainingProgress:this.getTrainingProgress(),trainingConsistency:this.getTrainingConsistency()};
+    const data = {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile(),behaviorProfile:this.getBehaviorProfile(),trainingRecommendations:this.getTrainingRecommendations(),trainingPlan:this.getTrainingPlan(),trainingPlanApproved:this.isTrainingPlanApproved(),trainingResult:this.getTrainingResult(),trainingProgress:this.getTrainingProgress(),trainingConsistency:this.getTrainingConsistency()};
+    // Persist the descriptive specialist summary with the session so the local clinician panel can print it immediately.
+    data.specialistReportFa = SpecialistReport.build(data).specialistReportFa;
+    return data;
   }
 
   getReport(){return SpecialistReport.build(this.getSessionData());}
