@@ -13,6 +13,7 @@ export class SessionManager {
     this.sessionStart = new Date().toISOString();
     // Consent is opt-in: telemetry stays disabled until the player explicitly accepts.\n    this.playerConsent = false;
     this.storageKey = `psychgame_${this.playerCode}`;
+    if (!PsychGameConfig.dataCollectionEnabled) this.clearBehavioralStorage();
     this.trainingPlanKey = `psychgame_training_${this.playerCode}`;
     this.lastRemoteUpload = 0;
     this.completedUploadStarted = false;
@@ -29,10 +30,10 @@ export class SessionManager {
       const params = new URLSearchParams(window.location.search);
       const requested = String(params.get("patientCode") || params.get("p") || "").trim().toUpperCase();
       if (requested && /^[A-Z0-9_-]{4,64}$/.test(requested)) {
-        localStorage.setItem("psychgame_patient_code_v1", requested);
+        if (PsychGameConfig.dataCollectionEnabled) localStorage.setItem("psychgame_patient_code_v1", requested);
         return requested;
       }
-      const stored = String(localStorage.getItem("psychgame_patient_code_v1") || "").trim().toUpperCase();
+      const stored = PsychGameConfig.dataCollectionEnabled ? String(localStorage.getItem("psychgame_patient_code_v1") || "").trim().toUpperCase() : "";
       if (stored && /^[A-Z0-9_-]{4,64}$/.test(stored)) return stored;
     } catch (_) {}
     return this.generatePlayerCode();
@@ -41,14 +42,41 @@ export class SessionManager {
   generatePlayerCode() {
     const key = "psychgame_player_code_v1";
     try {
-      const existing = localStorage.getItem(key);
+      const existing = PsychGameConfig.dataCollectionEnabled ? localStorage.getItem(key) : null;
       if (existing) return existing;
       const code = `PLAYER-${Math.floor(10000 + Math.random() * 90000)}`;
-      localStorage.setItem(key, code);
+      if (PsychGameConfig.dataCollectionEnabled) localStorage.setItem(key, code);
       return code;
     } catch (_) {
       return `PLAYER-${Math.floor(10000 + Math.random() * 90000)}`;
     }
+  }
+
+  clearBehavioralStorage() {
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (
+          key === "yol_local_sessions_v1" ||
+          key === "psychgame_patient_code_v1" ||
+          key === "psychgame_player_code_v1" ||
+          key.startsWith("psychgame_training_") ||
+          key.startsWith("psychgame_PLAYER-") ||
+          key.startsWith("psychgame_P-") ||
+          key.startsWith("psychgame_") && key !== "psychgame_public_preferences_v1"
+        )) keys.push(key);
+      }
+      keys.forEach(key => localStorage.removeItem(key));
+    } catch (_) {}
+    try {
+      const keys = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const key = sessionStorage.key(i);
+        if (key && key.startsWith("psychgame_training_")) keys.push(key);
+      }
+      keys.forEach(key => sessionStorage.removeItem(key));
+    } catch (_) {}
   }
 
   setConsent(value = true) { this.playerConsent = Boolean(value) && PsychGameConfig.dataCollectionEnabled; this.tracker.setEnabled(this.playerConsent); if (this.playerConsent) this.saveSession(); }
@@ -79,7 +107,7 @@ export class SessionManager {
   }
 
   saveTrainingPlan(plan) {
-    if (!plan || plan.playerCode !== this.playerCode) return false;
+    if (!PsychGameConfig.dataCollectionEnabled || !plan || plan.playerCode !== this.playerCode) return false;
     try {
       localStorage.setItem(this.trainingPlanKey, JSON.stringify(plan));
       this.saveSession();
