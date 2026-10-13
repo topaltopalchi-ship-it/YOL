@@ -254,7 +254,14 @@ window.addEventListener("psychgame-target", (event) => {
   if (gameFinished) return;
   const objectId = event.detail?.objectId;
   const keyMatch = String(objectId || "").match(/^ROOM_KEY_\d{2}_(\d+)$/);
-  const label = keyMatch ? `کلید شماره ${keyMatch[1]} — بردار` : targetLabels[objectId];
+  const evidenceMatch = String(objectId || "").match(/^ROOM_EVIDENCE_(\d{2})_(\d+)$/);
+  const label = keyMatch
+    ? `کلید شماره ${keyMatch[1]} — بردار`
+    : evidenceMatch
+      ? `سرنخ ${evidenceMatch[2]} — بررسی و مقایسه کن`
+      : /^KEY_CLUE_/.test(String(objectId || ""))
+        ? "یادداشت رمزآلود — بخوان"
+        : targetLabels[objectId];
   targetPrompt.textContent = label || "برای تعامل، به یک شیء نگاه کنید";
   targetPrompt.style.display = label ? "block" : "none";
   const interactButton = document.getElementById("pg-touch-interact");
