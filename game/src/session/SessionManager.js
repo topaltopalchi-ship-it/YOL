@@ -96,6 +96,7 @@ export class SessionManager {
   }
 
   getTrainingPlan() {
+    if (!PsychGameConfig.dataCollectionEnabled) return null;
     try {
       const raw = localStorage.getItem(this.trainingPlanKey);
       if (!raw) return null;
@@ -119,10 +120,12 @@ export class SessionManager {
   }
 
   getTrainingResult() {
+    if (!PsychGameConfig.dataCollectionEnabled) return null;
     try { const raw=localStorage.getItem(`psychgame_training_results_${this.playerCode}`); return raw ? JSON.parse(raw) : null; } catch (_) { return null; }
   }
 
   getTrainingProgress() {
+    if (!PsychGameConfig.dataCollectionEnabled) return null;
     try {
       const runtimeKey=`psychgame_training_runtime_${this.playerCode}`;
       const recoveryKey=`psychgame_training_recovery_${this.playerCode}`;
