@@ -1,7 +1,7 @@
 import * as THREE from "three";
 export class Room02 {
   constructor(scene,tracker){this.scene=scene;this.tracker=tracker;this.objects={};this.completed=false;this.selectedPath=null;this.pathLights=[];this.scareFigure=null;this.scareTimer=null;this.originalFogDensity=.024;this.observedPaths={PATH_LEFT:0,PATH_CENTER:0,PATH_RIGHT:0};this.lastObservedPath=null;this.psychTimer=null;this.idleTime=0;this.whisperTriggered=false;this.observationTimers=[];this.idleTimer=null;}
-  start(context={}){this.scene.fog=new THREE.FogExp2(0x202733,.016);this.createFloor();this.createWalls();this.createCeiling();this.createPaths();this.createClue();this.createBench();this.createDecisionMarker();this.createAtmosphere();this.createStoryDetails();this.createPathLighting();this.createDreadProps();this.createScareFigure();this.createImmersiveLighting();this.tracker.log("ROOM_ENTER",{roomId:"ROOM_02",roomName:"MULTIPLE_PATHS",previousPath:context.previousPath||"UNKNOWN"});}
+  start(context={}){this.scene.fog=new THREE.FogExp2(0x202733,.012);this.createFloor();this.createWalls();this.createCeiling();this.createPaths();this.createClue();this.createBench();this.createDecisionMarker();this.createAtmosphere();this.createStoryDetails();this.createPathLighting();this.createDreadProps();this.createScareFigure();this.createImmersiveLighting();this.tracker.log("ROOM_ENTER",{roomId:"ROOM_02",roomName:"MULTIPLE_PATHS",previousPath:context.previousPath||"UNKNOWN"});}
   getInteractableObjects(){return Object.values(this.objects).filter(object => { const id=object?.userData?.objectId; return object?.visible !== false && id !== "AMBIENT_PROP" && id !== "BENCH" && !String(id||"").endsWith("MARKER"); });}
   completeRoom(path){if(this.completed)return;this.completed=true;this.selectedPath=path||this.selectedPath;this.tracker.log("ROOM_COMPLETED",{roomId:"ROOM_02",path:this.selectedPath||"UNKNOWN"});}
   mesh(g,mat,pos,rot=[0,0,0]){const m=new THREE.Mesh(g,mat);m.position.set(...pos);m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;this.scene.add(m);return m;}
@@ -70,9 +70,9 @@ export class Room02 {
   }
 
   createImmersiveLighting(){
-    const fill=new THREE.HemisphereLight(0xb7c9e8,0x24202a,1.15);
+    const fill=new THREE.HemisphereLight(0xb7c9e8,0x24202a,1.5);
     this.scene.add(fill);
-    const threshold=new THREE.PointLight(0xd7e7ff,2.2,10);
+    const threshold=new THREE.PointLight(0xd7e7ff,3.0,10);
     threshold.position.set(0,2.8,2.4);
     this.scene.add(threshold);
     const leftAccent=new THREE.PointLight(0xff6259,1.25,5);
