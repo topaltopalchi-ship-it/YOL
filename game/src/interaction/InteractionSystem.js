@@ -184,7 +184,7 @@ export class InteractionSystem {
     }
 
     if (String(objectId).startsWith("ROOM_EVIDENCE_")) {
-      const match = String(objectId).match(/^ROOM_EVIDENCE_\\d{2}_(\\d+)$/);
+      const match = String(objectId).match(/^ROOM_EVIDENCE_\d{2}_(\d+)$/);
       const evidenceNumber = match ? Number(match[1]) : null;
       const attempt = this.interactionCounts[objectId] || 1;
       this.tracker.log(attempt > 1 ? "ROOM_EVIDENCE_REVISITED" : "ROOM_EVIDENCE_INSPECTED", {
