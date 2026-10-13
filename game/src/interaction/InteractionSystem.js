@@ -155,6 +155,7 @@ export class InteractionSystem {
   }
 
   interact(options = {}) {
+    if (document.getElementById("pg-last-letter")) return;
     if (this.completed || this.gameFinished || this.room?.completed || this.room?.exitSequenceStarted) return;
     const target = this.currentTarget;
     if (!target) return;
