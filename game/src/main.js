@@ -232,6 +232,8 @@ function closeLastLetter() {
 function showLastLetter() {
   if (lastLetterOverlay || gameFinished || interaction.roomNumber !== 8) return;
   lastLetterState = LastLetterEncounter.start();
+  // Record the encounter start through the same consent-controlled tracker as later choices.
+  lastLetterState.events.forEach(event => tracker.log(event.type, event));
   lastLetterOverlay = document.createElement("div");
   lastLetterOverlay.id = "pg-last-letter";
   Object.assign(lastLetterOverlay.style, {
