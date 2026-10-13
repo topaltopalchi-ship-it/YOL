@@ -25,8 +25,17 @@ export class PlayerController {
   setupMouse() {
     const browserSmoke = new URLSearchParams(window.location.search).has("browserSmoke");
     if (browserSmoke) return;
-    window.addEventListener("click", () => {
+    window.addEventListener("click", (event) => {
       if (!window.matchMedia("(pointer:fine)").matches) return;
+
+      // First try the exact point the player clicked. Previously every click
+      // immediately requested pointer lock, so scene objects never received
+      // a real pointer interaction and appeared unresponsive.
+      if (event.target instanceof HTMLCanvasElement) {
+        const handled = window.psychGame?.interactAt?.(event.clientX, event.clientY);
+        if (handled) return;
+      }
+
       try {
         const request = document.body.requestPointerLock?.();
         request?.catch?.(() => {});
