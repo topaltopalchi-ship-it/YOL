@@ -470,6 +470,7 @@ window.addEventListener("psychgame-training-room-complete", (event) => {
 });
 
 window.addEventListener("psychgame-game-complete",(event)=>{ if(event.detail?.roomId!=="ROOM_08" || gameFinished)return; if(interaction.roomNumber !== 8 || interaction.room !== activeRoom || !activeRoom.completed)return; const plan=loadTrainingPlan(); if(plan?.assignments?.length){ clearRoomTransitionTimers(); interaction.currentTarget=null; interaction.finishLook(); continueTraining("ROOM_08"); return; } interaction.currentTarget=null; interaction.finishLook(); scheduleRoomTransition(()=>startTreasureRoom(),900); });
+window.addEventListener("psychgame-treasure-complete",()=>{ if(interaction.roomNumber!==9 || activeRoom?.getInteractableObjects==null || gameFinished)return; tracker.log("TREASURE_ROOM_COMPLETED",{roomId:"ROOM_09",reward:"18 jewels"}); finishGameWithoutTraining(); });
 window.addEventListener("psychgame-audio-pulse",(event)=>{ audioManager.playPulse(event.detail?.type || "dark"); });
 window.addEventListener("psychgame-room-complete",(event)=>{
   if (gameFinished) return;
