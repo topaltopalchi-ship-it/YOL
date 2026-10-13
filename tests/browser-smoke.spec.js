@@ -101,6 +101,16 @@ async function completeRooms04To08(page) {
 
   await collectThreeKeys(page, 8);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("TRUTH_CORE") === true)).toBe(true);
+  await expect(page.locator("#pg-last-letter")).toBeVisible();
+  await page.getByRole("button", { name: "نامهٔ آخر" }).click();
+  await expect(page.locator("#pg-last-letter")).toContainText("نامه‌ای با جمله‌ای نیمه‌تمام");
+  await page.getByRole("button", { name: "ساعت متوقف‌شده" }).click();
+  await page.getByRole("button", { name: "عکس پاره‌شده" }).click();
+  await page.getByRole("button", { name: "ثبت فرضیه" }).click();
+  await page.getByRole("button", { name: "بازبینی و تغییر فرضیه" }).click();
+  await page.getByRole("button", { name: "هنوز معلوم نیست" }).last().click();
+  await page.getByRole("button", { name: "تمام" }).click();
+  await expect(page.locator("#pg-last-letter")).toHaveCount(0);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("TRUTH_EXIT") === true)).toBe(true);
   await expect(page.locator("#pg-title")).toContainText("پایان", { timeout: 5000 });
 }
