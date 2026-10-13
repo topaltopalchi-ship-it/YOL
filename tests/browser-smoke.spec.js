@@ -116,6 +116,11 @@ async function completeRooms04To08(page) {
   await page.getByRole("button", { name: "تمام" }).click();
   await expect(page.locator("#pg-last-letter")).toHaveCount(0);
   expect(await page.evaluate(() => window.psychGame?.interactObject?.("TRUTH_EXIT") === true)).toBe(true);
+  await expect(page.locator("#pg-title")).toContainText("تالار جواهرات", { timeout: 8000 });
+  for (let gem = 1; gem <= 18; gem += 1) {
+    const objectId = `TREASURE_GEM_${String(gem).padStart(2, "0")}`;
+    expect(await page.evaluate((id) => window.psychGame?.interactObject?.(id) === true, objectId)).toBe(true);
+  }
   await expect(page.locator("#pg-title")).toContainText("پایان", { timeout: 5000 });
 }
 
@@ -160,7 +165,7 @@ test("Room 02 gameplay completes and transitions to Room 03", async ({ page }) =
   expect(errors).toEqual([]);
 });
 
-test("Rooms 03 through 08 complete and Room 08 ends the game", async ({ page }) => {
+test("Rooms 03 through 08 and the treasure finale complete the game", async ({ page }) => {
   test.setTimeout(120000);
   const errors = [];
   const crashes = [];
