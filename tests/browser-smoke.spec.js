@@ -106,7 +106,8 @@ async function completeRooms04To08(page) {
   await expect(page.locator("#pg-last-letter")).toContainText("نامه‌ای با جمله‌ای نیمه‌تمام");
   await page.getByRole("button", { name: "ساعت متوقف‌شده" }).click();
   await page.getByRole("button", { name: "عکس پاره‌شده" }).click();
-  await page.getByRole("button", { name: "ثبت فرضیه" }).click();
+  await page.getByRole("button", { name: "ثبت فرضیهٔ اولیه" }).click();
+  await page.getByRole("button", { name: "حادثه" }).click();
   await page.getByRole("button", { name: "بازبینی و تغییر فرضیه" }).click();
   await page.getByRole("button", { name: "هنوز معلوم نیست" }).last().click();
   await page.getByRole("button", { name: "تمام" }).click();
