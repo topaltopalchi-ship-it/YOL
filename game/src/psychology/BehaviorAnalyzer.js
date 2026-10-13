@@ -12,8 +12,8 @@ export class BehaviorAnalyzer {
       decisionLatency: this.calculateDecisionLatency(),
       helpSeeking: this.calculateHelpSeeking(),
       roomBehavior: this.calculateRoomBehavior(),
-      behavioralIndicators: this.calculateBehavioralIndicators()
-      ,dataQuality: this.calculateDataQuality()
+      behavioralIndicators: this.calculateBehavioralIndicators(),
+      dataQuality: this.calculateDataQuality()
     };
   }
 
