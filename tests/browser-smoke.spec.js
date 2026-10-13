@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("explicit consent gate is shown before telemetry starts", async ({ page }) => {
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
   await expect(page.locator("#pg-consent")).toBeVisible();
   await expect(page.locator("#pg-consent-accept")).toBeVisible();
   await expect(page.locator("#pg-consent-decline")).toBeVisible();
@@ -14,7 +14,7 @@ test("explicit consent gate is shown before telemetry starts", async ({ page }) 
 test("desktop browser smoke test", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
   await page.locator("#pg-consent-accept").click();
   await expect(page.locator("canvas")).toBeVisible();
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
@@ -31,7 +31,7 @@ test("mobile touch UI smoke test", async ({ browser }) => {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
   await page.locator("#pg-consent-accept").click();
   await expect(page.locator("canvas")).toBeVisible();
   await expect(page.locator("#pg-joystick")).toBeVisible();
@@ -119,7 +119,7 @@ async function completeRooms04To08(page) {
 test("Room 01 gameplay completes and transitions to Room 02", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
   await page.locator("#pg-consent-accept").click();
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
 
@@ -136,7 +136,7 @@ test("Room 02 gameplay completes and transitions to Room 03", async ({ page }) =
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("crash", () => crashes.push("PAGE_CRASH"));
 
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
   await page.locator("#pg-consent-accept").click();
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
 
@@ -162,7 +162,7 @@ test("Rooms 03 through 08 complete and Room 08 ends the game", async ({ page }) 
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("crash", () => crashes.push("PAGE_CRASH"));
 
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
   await page.locator("#pg-consent-accept").click();
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
 
@@ -201,7 +201,7 @@ test("Rooms 03 through 08 complete and Room 08 ends the game", async ({ page }) 
 });
 
 test("Room 01 requires all three keys in order before opening the exit", async ({ page }) => {
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
   await page.locator("#pg-consent-accept").click();
   await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
 
