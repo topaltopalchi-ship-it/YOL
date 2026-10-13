@@ -148,7 +148,7 @@ jobs:
           p.write_text(s)
           PY
 
-      - name: Build signed AAB
+      - name: Build signed AAB and APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -157,10 +157,21 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew bundleRelease
+          ./gradlew bundleRelease assembleRelease
 
       - name: Verify AAB exists
         run: test -s android/app/build/outputs/bundle/release/app-release.aab
+
+      - name: Verify APK exists
+        run: test -s android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: YOL-${{ matrix.edition == 'public' && 'Public' || 'Clinic' }}-Release-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Remove temporary keystore
         if: always()
