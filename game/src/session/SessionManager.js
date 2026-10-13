@@ -63,8 +63,7 @@ export class SessionManager {
           key === "psychgame_player_code_v1" ||
           key.startsWith("psychgame_training_") ||
           key.startsWith("psychgame_PLAYER-") ||
-          key.startsWith("psychgame_P-") ||
-          key.startsWith("psychgame_") && key !== "psychgame_public_preferences_v1"
+          key.startsWith("psychgame_P-")
         )) keys.push(key);
       }
       keys.forEach(key => localStorage.removeItem(key));
