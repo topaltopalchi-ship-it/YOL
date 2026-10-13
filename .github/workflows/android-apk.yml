@@ -1,6 +1,14 @@
 name: Build YOL Android APK
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "game/**"
+      - "vite.config.js"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/android-apk.yml"
   push:
     branches: [main]
     paths:
@@ -16,6 +24,7 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     env:
       HAS_SIGNING_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
     steps:
@@ -43,6 +52,12 @@ jobs:
 
       - name: Install project dependencies
         run: npm install
+
+      - name: Run behavior, story, and report tests
+        run: |
+          npm run test:behavior
+          npm run test:story
+          npm run test:report
 
       - name: Install Capacitor Android tools
         run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
@@ -100,10 +115,10 @@ jobs:
               if "    buildTypes {" not in s:
                   raise SystemExit("Could not find buildTypes block in app/build.gradle")
               s = s.replace("    buildTypes {", signing + "    buildTypes {", 1)
-          pattern = r"(buildTypes\s*\{[\s\S]*?\brelease\s*\{)"
+          pattern = r"(buildTypes\\s*\\{[\\s\\S]*?\\brelease\\s*\\{)"
           if not re.search(pattern, s):
               raise SystemExit("Could not find release build type in app/build.gradle")
-          s = re.sub(pattern, r'\1\n            signingConfig signingConfigs.release', s, count=1)
+          s = re.sub(pattern, r'\\1\\n            signingConfig signingConfigs.release', s, count=1)
           p.write_text(s)
           PY
 
