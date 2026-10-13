@@ -15,8 +15,6 @@ export class SessionManager {
     // Consent is opt-in: telemetry stays disabled until the player explicitly accepts.\n    this.playerConsent = false;
     this.storageKey = `psychgame_${this.playerCode}`;
     this.trainingPlanKey = `psychgame_training_${this.playerCode}`;
-    this.lastRemoteUpload = 0;
-    this.completedUploadStarted = false;
     this.tracker.onEvent = () => this.saveSession();
     window.addEventListener("pagehide", () => this.saveSession());
     window.addEventListener("psychgame-training-phase-completed", () => this.saveSession({ completed: true }));
@@ -153,7 +151,6 @@ export class SessionManager {
       console.warn("PsychGame session save failed", error);
     }
   }
-  resetTrainingUploadState(){this.completedUploadStarted=false;this.lastRemoteUpload=0;}
-  uploadCompletedSession(){if(!PsychGameConfig.dataCollectionEnabled || !this.playerConsent)return Promise.resolve({skipped:true,reason:"consent-not-granted"});this.saveSession({completed:true});this.completedUploadStarted=true;return Promise.resolve({saved:true,localOnly:true});}
+  saveCompletedSession(){if(!PsychGameConfig.dataCollectionEnabled || !this.playerConsent)return {skipped:true,reason:"consent-not-granted"};this.saveSession({completed:true});return {saved:true,localOnly:true};}
   exportSession(){return JSON.stringify(this.getReport(),null,2);}
 }
