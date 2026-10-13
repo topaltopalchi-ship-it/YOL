@@ -56,6 +56,37 @@ export function attachRoomKey(scene, tracker, roomNumber) {
   clue.userData.objectId = `KEY_CLUE_${String(roomNumber).padStart(2,"0")}`;
   clue.userData.isKeyClue = true;
   scene.add(clue);
-  tracker.log("ROOM_KEYS_PLACED", { roomId:`ROOM_${String(roomNumber).padStart(2,"0")}`, keyCount:keys.length, positions:cfg.positions });
-  return { keys, key:keys[0], clue };
+  // Three optional evidence props turn the old three-key task into a
+  // small investigation: players can inspect, compare, and revisit clues.
+  const evidence = keys.map((key, index) => {
+    const position = cfg.positions[index];
+    const x = position[0] > 2 ? position[0] - .48 : position[0] < -2 ? position[0] + .48 : position[0] + .48;
+    const z = position[2] > 0 ? position[2] - .48 : position[2] + .48;
+    const group = new THREE.Group();
+    group.position.set(x, .32, z);
+    group.rotation.y = index * .7;
+    const material = new THREE.MeshStandardMaterial({
+      color: [0x8d9b9f, 0xb7a27d, 0x777f9a][index],
+      roughness: .72,
+      metalness: .12
+    });
+    let prop;
+    if (index === 0) {
+      prop = new THREE.Mesh(new THREE.BoxGeometry(.28, .035, .20), material);
+    } else if (index === 1) {
+      prop = new THREE.Mesh(new THREE.OctahedronGeometry(.13, 0), material);
+    } else {
+      prop = new THREE.Mesh(new THREE.CylinderGeometry(.11, .13, .12, 12), material);
+    }
+    prop.castShadow = true;
+    prop.receiveShadow = true;
+    group.add(prop);
+    group.userData.objectId = `ROOM_EVIDENCE_${String(roomNumber).padStart(2,"0")}_${index + 1}`;
+    group.userData.isRoomEvidence = true;
+    group.userData.evidenceNumber = index + 1;
+    scene.add(group);
+    return group;
+  });
+  tracker.log("ROOM_KEYS_PLACED", { roomId:`ROOM_${String(roomNumber).padStart(2,"0")}`, keyCount:keys.length, evidenceCount:evidence.length, positions:cfg.positions });
+  return { keys, key:keys[0], clue, evidence };
 }
