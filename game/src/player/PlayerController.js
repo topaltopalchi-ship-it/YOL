@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 export class PlayerController {
   constructor(camera) {
-    this.camera = camera; this.speed = 1.55; this.lookSpeed = 0.002;
+    this.camera = camera; this.speed = 3.1; this.lookSpeed = 0.002;
     this.keys = { forward:false, backward:false, left:false, right:false };
     this.touchMove = { x:0, y:0 }; this.rotation = new THREE.Euler(0,0,0,"YXZ");
     this.direction = new THREE.Vector3(); this.bounds = { minX:-4.2, maxX:4.2, minZ:-4.2, maxZ:4.2 };
