@@ -598,7 +598,10 @@ InteractionSystem.prototype.handleRoom7 = function(objectId) {
 InteractionSystem.prototype.handleRoom8 = function(objectId) {
   if (this.completed || this.room?.completed) { this.completed = true; return; }
   if (objectId === "TRUTH_CORE") {
-    this.room?.triggerCoreResponse?.(); window.dispatchEvent(new CustomEvent("psychgame-audio-pulse",{detail:{type:"whisper"}})); return;
+    this.room?.triggerCoreResponse?.();
+    window.dispatchEvent(new CustomEvent("psychgame-audio-pulse",{detail:{type:"whisper"}}));
+    window.dispatchEvent(new CustomEvent("psychgame-last-letter-open"));
+    return;
   }
   if (objectId === "TRUTH_EXIT") {
     if (this.completed) return;
