@@ -57,6 +57,8 @@ jobs:
         env:
           CAPACITOR_BUILD: "true"
           VITE_YOL_EDITION: ${{ matrix.edition }}
+          # Public game starts immediately and does not persist behavioral data by default.
+          VITE_DATA_COLLECTION_ENABLED: ${{ matrix.edition == 'public' && 'false' || 'true' }}
 
       - name: Prepare public edition without clinician entry page
         if: matrix.edition == 'public'
