@@ -1,4 +1,4 @@
-name: Build YOL signed Android AAB
+name: Build YOL signed Android AABs
 on:
   workflow_dispatch:
   push:
@@ -17,6 +17,16 @@ jobs:
   build-signed-aab:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: public
+            artifact: YOL-Public-Release-AAB
+          - variant: clinic
+            artifact: YOL-Clinic-Release-AAB
+    env:
+      YOL_VARIANT: ${{ matrix.variant }}
     steps:
       - name: Require release signing secrets
         env:
@@ -64,10 +74,20 @@ jobs:
       - name: Install Capacitor Android tools
         run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
 
-      - name: Build web game for Android
+      - name: Build web game for selected variant
         run: npm run build
         env:
           CAPACITOR_BUILD: "true"
+          YOL_VARIANT: ${{ matrix.variant }}
+
+      - name: Verify product-specific web output
+        run: |
+          if [ "$YOL_VARIANT" = "public" ]; then
+            test ! -e dist/clinician.html
+            ! grep -q 'pg-entry-specialist' dist/index.html
+          else
+            test -s dist/clinician.html
+          fi
 
       - name: Create Android project
         run: npx cap add android
@@ -145,7 +165,7 @@ jobs:
       - name: Upload signed release AAB
         uses: actions/upload-artifact@v4
         with:
-          name: YOL-Android-signed-release-AAB
+          name: ${{ matrix.artifact }}
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
