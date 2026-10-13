@@ -69,10 +69,17 @@ export class AudioManager {
   }
 
   unlock() {
-    if (this.started) return;
+    // Retry the soundtrack on later user gestures if a mobile browser
+    // rejected the first play() request.
+    this.startSong();
+    if (this.started) {
+      if (this.ctx?.state === "suspended") {
+        this.ctx.resume().then(() => this.startAmbient()).catch(() => {});
+      }
+      return;
+    }
     this.started = true;
     this.startEffectsContext();
-    this.startSong();
     if (!this.ctx) return;
     if (this.ctx.state === "suspended") {
       this.ctx.resume().then(() => this.startAmbient()).catch(() => {});
@@ -93,13 +100,18 @@ export class AudioManager {
       const result = audio.play();
       if (result?.catch) {
         result.catch((error) => {
-          // Mobile browsers may defer playback until the next user gesture.
-          if (this.musicAudio === audio) {
-            console.warn("[PsychGame] background music could not start", error);
+          // Do not leave a rejected audio element marked as playing: mobile
+          // browsers can require a fresh tap before allowing playback.
+          if (this.musicAudio === audio) this.musicAudio = null;
+          console.warn("[PsychGame] background music could not start; waiting for a user gesture", error);
+          if (typeof window !== "undefined") {
+            window.addEventListener("pointerdown", () => this.startSong(), { once: true, passive: true });
+            window.addEventListener("touchstart", () => this.startSong(), { once: true, passive: true });
           }
         });
       }
     } catch (error) {
+      this.musicAudio = null;
       console.warn("[PsychGame] background music could not be initialized", error);
     }
   }
