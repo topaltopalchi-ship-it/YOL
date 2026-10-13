@@ -71,7 +71,7 @@ jobs:
           PY
 
       - name: Install Capacitor Android tools
-        run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+        run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3 sharp
 
       - name: Set edition application ID
         run: node -e 'const fs=require("fs");const p="capacitor.config.json";const c=JSON.parse(fs.readFileSync(p,"utf8"));const clinic="${{ matrix.edition }}"==="clinic";c.appId=clinic?"com.yol.psychgame.clinic":"com.yol.psychgame";c.appName=clinic?"YOL Clinic":"YOL";fs.writeFileSync(p,JSON.stringify(c,null,2)+"\n");'
@@ -79,50 +79,16 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Apply YOL launcher icon to both Android builds
+      - name: Generate YOL launcher icon and splash assets for both editions
         run: |
-          python3 -m pip install --quiet pillow
-          python3 - <<'PY'
-          from pathlib import Path
-          from PIL import Image, ImageDraw, ImageFont
-          import math
-          root = Path("android/app/src/main/res")
-          sizes = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
-          bg = (9,13,23,255)
-          def font(size):
-              for path in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf","/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"):
-                  if Path(path).exists(): return ImageFont.truetype(path,size)
-              return ImageFont.load_default()
-          def make_icon(size, foreground=False):
-              im=Image.new("RGBA",(size,size),(0,0,0,0) if foreground else bg)
-              d=ImageDraw.Draw(im)
-              # Rounded dark tile for the standard launcher bitmap.
-              if not foreground:
-                  d.rounded_rectangle((1,1,size-2,size-2),radius=int(size*.22),fill=bg)
-              cx=size/2; top=size*.16; mid=size*.48; bottom=size*.68
-              pts=[(cx,top),(size*.75,mid),(cx,bottom),(size*.25,mid)]
-              d.polygon(pts,fill=(246,204,103,255))
-              d.polygon([(cx,top),(size*.75,mid),(cx,mid),(size*.25,mid)],fill=(255,241,183,255))
-              d.polygon([(size*.25,mid),(cx,mid),(cx,bottom)],fill=(75,177,206,255))
-              d.polygon([(cx,mid),(size*.75,mid),(cx,bottom)],fill=(28,91,135,255))
-              if not foreground:
-                  f=font(max(9,int(size*.19)))
-                  box=d.textbbox((0,0),"YOL",font=f)
-                  d.text(((size-(box[2]-box[0]))/2,size*.72),"YOL",font=f,fill=(247,232,200,255),stroke_width=0)
-              return im
-          for density,size in sizes.items():
-              folder=root/f"mipmap-{density}"; folder.mkdir(parents=True,exist_ok=True)
-              make_icon(size).save(folder/"ic_launcher.png")
-              make_icon(size).save(folder/"ic_launcher_round.png")
-              make_icon(size,True).save(folder/"ic_launcher_foreground.png")
-          (root/"mipmap-anydpi-v26").mkdir(parents=True,exist_ok=True)
-          adaptive='''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/yol_launcher_background"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>'''
-          (root/"mipmap-anydpi-v26/ic_launcher.xml").write_text(adaptive)
-          (root/"mipmap-anydpi-v26/ic_launcher_round.xml").write_text(adaptive)
-          (root/"values").mkdir(parents=True,exist_ok=True)
-          (root/"values/yol_launcher_colors.xml").write_text('''<resources><color name="yol_launcher_background">#090D17</color></resources>''')
-          print("YOL launcher icons generated for mdpi through xxxhdpi.")
-          PY
+          mkdir -p assets
+          node --input-type=module <<'NODE'
+          import sharp from 'sharp';
+          const logo = 'game/public/yol-logo.svg';
+          await sharp(logo).resize(1024, 1024).png().toFile('assets/icon.png');
+          await sharp(logo).resize(2732, 2732).png().toFile('assets/splash.png');
+          NODE
+          npx capacitor-assets generate --android
 
       - name: Sync app assets
         run: |
