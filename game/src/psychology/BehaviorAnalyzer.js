@@ -37,7 +37,7 @@ export class BehaviorAnalyzer {
     const alone = events.filter(e => e.choice === "GO_ALONE" || e.firstChoice === "GO_ALONE").length;
     return {
       stress: { failures, blockedExits: blocked, recoveryRetries: retries, postFailureReactionMs: avg("reactionTimeMs", e => e.type === "FAILURE") },
-      anxiety: { rechecks: repeatedChecks, backtracks, uncertaintyDelaysMs: avg("reactionTimeMs", e => e.type.includes("CHECK") || e.type.includes("INSPECT")) },
+      anxiety: { rechecks: repeatedChecks, backtracks, uncertaintyDelaysMs: avg("reactionTimeMs", e => /CHECK|INSPECT/.test(String(e.type || ""))) },
       excitement: { riskEvents, rapidDecisions: events.filter(e => Number(e.reactionTimeMs) >= 0 && Number(e.reactionTimeMs) < 2000).length },
       hesitation: { choiceSwitches, longDecisionCount: events.filter(e => Number(e.reactionTimeMs) >= 5000).length, averageDecisionMs: avg("reactionTimeMs", e => Number.isFinite(e.reactionTimeMs)) },
       compulsiveChecking: { repeatedChecks, repeatedObjectTypes: new Set(events.filter(e => Number(e.attempt) > 1).map(e => e.objectId).filter(Boolean)).size },
