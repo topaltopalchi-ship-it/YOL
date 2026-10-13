@@ -1,0 +1,151 @@
+name: Build YOL signed Android AAB
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "game/**"
+      - "vite.config.js"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/android-aab-release.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-signed-aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Require release signing secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE" || (echo "::error::Missing ANDROID_KEYSTORE_BASE64 secret" && exit 1)
+          test -n "$STORE_PASSWORD" || (echo "::error::Missing ANDROID_KEYSTORE_PASSWORD secret" && exit 1)
+          test -n "$KEY_ALIAS" || (echo "::error::Missing ANDROID_KEY_ALIAS secret" && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "::error::Missing ANDROID_KEY_PASSWORD secret" && exit 1)
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK platform and build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install project dependencies
+        run: npm install
+
+      - name: Run behavior, story, and report tests
+        run: |
+          npm run test:behavior
+          npm run test:story
+          npm run test:report
+
+      - name: Install Capacitor Android tools
+        run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+
+      - name: Build web game for Android
+        run: npm run build
+        env:
+          CAPACITOR_BUILD: "true"
+
+      - name: Create Android project
+        run: npx cap add android
+
+      - name: Sync game into Android project
+        run: |
+          npx cap sync android
+          if [ -f android/variables.gradle ]; then
+            sed -i 's/compileSdkVersion = 35/compileSdkVersion = 36/; s/targetSdkVersion = 35/targetSdkVersion = 36/' android/variables.gradle
+          fi
+
+      - name: Decode and validate release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/android/yol-release.jks"
+          chmod 600 "$GITHUB_WORKSPACE/android/yol-release.jks"
+          keytool -list -keystore "$GITHUB_WORKSPACE/android/yol-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null
+
+      - name: Configure Gradle release signing
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/android/yol-release.jks
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/build.gradle")
+          if not p.exists():
+              raise SystemExit("Expected generated android/app/build.gradle was not found")
+          s = p.read_text()
+          signing = """
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+
+          """
+          if "signingConfigs {" not in s:
+              if "    buildTypes {" not in s:
+                  raise SystemExit("Could not find buildTypes block in app/build.gradle")
+              s = s.replace("    buildTypes {", signing + "    buildTypes {", 1)
+          pattern = r"(buildTypes\s*\{[\s\S]*?\brelease\s*\{)"
+          if not re.search(pattern, s):
+              raise SystemExit("Could not find release build type in app/build.gradle")
+          s = re.sub(pattern, r'\1\n            signingConfig signingConfigs.release', s, count=1)
+          p.write_text(s)
+          PY
+
+      - name: Build signed Android App Bundle
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/android/yol-release.jks
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease
+
+      - name: Verify AAB exists
+        run: test -s android/app/build/outputs/bundle/release/app-release.aab
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f android/yol-release.jks
+
+      - name: Upload signed release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: YOL-Android-signed-release-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
