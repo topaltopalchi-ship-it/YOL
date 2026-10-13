@@ -170,7 +170,7 @@ crosshair.id = "pg-crosshair";
 crosshair.textContent = "+";
 const hint = document.createElement("div");
 hint.id = "pg-hint";
-hint.textContent = "سمت چپ: حرکت · به شیء نگاه کن · دکمه پایین راست: تعامل";
+hint.textContent = ""; hint.style.display = "none";
 const title = document.createElement("div");
 title.id = "pg-title";
 title.textContent = "YOL · اتاق ۰۱ — دکمه قرمز";
