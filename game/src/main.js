@@ -347,8 +347,34 @@ function startTreasureRoom() {
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshStandardMaterial({color:0x211b16,roughness:.78})); floor.rotation.x=-Math.PI/2; scene.add(floor);
   const wallMat=new THREE.MeshStandardMaterial({color:0x30251f,roughness:.88});
   [[0,2.2,-6,12,.5],[0,2.2,6,12,.5],[-6,2.2,0,.5,12],[6,2.2,0,.5,12]].forEach(([x,y,z,w,d])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,4.4,d),wallMat);m.position.set(x,y,z);scene.add(m);});
-  const colors=[0x37e6ff,0xff397d,0x62ff9c,0xb16cff,0xffcf45,0xff6b35];
-  for(let i=0;i<18;i++){const a=i*2.39996,r=1.15+(i%4)*.82,c=colors[i%colors.length];const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.24+(i%3)*.05),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.48,metalness:.55,roughness:.2}));gem.position.set(Math.cos(a)*r,.55+(i%3)*.22,Math.sin(a)*r-1);gem.userData.objectId=`TREASURE_GEM_${String(i+1).padStart(2,"0")}`;scene.add(gem);objects.push(gem);}
+  // Faceted, jewel-like treasure pieces with a generous invisible touch target.
+  const gemPalettes=[
+    {color:0x19d9ff,emissive:0x034c70},{color:0xff367c,emissive:0x5c0925},
+    {color:0x50ffad,emissive:0x075c37},{color:0xb77aff,emissive:0x35105f},
+    {color:0xffd35a,emissive:0x704508},{color:0xff784b,emissive:0x6a1d0b}
+  ];
+  for(let i=0;i<18;i++){
+    const a=i*2.39996,r=1.05+(i%4)*.78,p=gemPalettes[i%gemPalettes.length];
+    const size=.28+(i%3)*.035;
+    const material=new THREE.MeshPhysicalMaterial({
+      color:p.color,emissive:p.emissive,emissiveIntensity:.22,
+      metalness:.18,roughness:.12,clearcoat:1,clearcoatRoughness:.06,
+      reflectivity:1,flatShading:true
+    });
+    const gem=new THREE.Mesh(new THREE.OctahedronGeometry(size,1),material);
+    gem.position.set(Math.cos(a)*r,.68+(i%3)*.18,Math.sin(a)*r-1);
+    gem.rotation.set(.18*i,.3*i,.11*i);
+    gem.userData.objectId=`TREASURE_GEM_${String(i+1).padStart(2,"0")}`;
+    gem.userData.interactable=true;
+    // Child hit target makes every jewel reliably tappable on small screens.
+    const hitTarget=new THREE.Mesh(new THREE.SphereGeometry(.48,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));
+    hitTarget.name="treasure-gem-touch-target";
+    gem.add(hitTarget);
+    const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(size*.28,0),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.72}));
+    sparkle.position.set(-size*.18,size*.28,size*.28);
+    gem.add(sparkle);
+    scene.add(gem);objects.push(gem);
+  }
   const gold=new THREE.PointLight(0xffc64d,95,18);gold.position.set(0,3.7,0);scene.add(gold);
   activeRoom={completed:false,exitSequenceStarted:false,objects:{},getInteractableObjects:()=>objects,destroy(){},update(delta){objects.forEach((g,i)=>{if(g.visible)g.rotation.y+=delta*(.35+i*.015);});}};
   interaction.setRoom(activeRoom,9);audioManager.setRoom(8);player.setBounds({minX:-5.5,maxX:5.5,minZ:-5.5,maxZ:5.5});camera.position.set(0,1.7,4.5);player.rotation.set(0,0,0);camera.rotation.copy(player.rotation);mainLight.intensity=58;
