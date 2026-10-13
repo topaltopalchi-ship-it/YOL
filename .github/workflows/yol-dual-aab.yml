@@ -194,6 +194,35 @@ jobs:
       - name: Verify AAB exists
         run: test -s android/app/build/outputs/bundle/release/app-release.aab
 
+      - name: Generate Cafe Bazaar BIN
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/cafebazaar/bundle-signer/releases/download/v0.1.13/bundlesigner-0.1.13.jar \
+            --output bundlesigner.jar
+          mkdir -p bazaar-bin
+          java -jar bundlesigner.jar genbin -v \
+            --bundle android/app/build/outputs/bundle/release/app-release.aab \
+            --bin bazaar-bin \
+            --v2-signing-enabled true \
+            --v3-signing-enabled false \
+            --ks android/yol-release.jks \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --key-pass env:ANDROID_KEY_PASSWORD
+          test -s bazaar-bin/app-release.bin
+
+      - name: Upload Cafe Bazaar BIN
+        uses: actions/upload-artifact@v4
+        with:
+          name: YOL-${{ matrix.edition == 'public' && 'Public' || 'Clinic' }}-Release-BIN
+          path: bazaar-bin/app-release.bin
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload Play Store AAB
         uses: actions/upload-artifact@v4
         with:
