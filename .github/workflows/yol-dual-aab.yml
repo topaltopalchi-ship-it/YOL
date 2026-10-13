@@ -98,9 +98,21 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          set -euo pipefail
-          test -s android/yol-release.jks
-          keytool -list -keystore android/yol-release.jks -storetype JKS -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          set -uo pipefail
+          if [ ! -s android/yol-release.jks ]; then
+            echo "::error::Decoded keystore file is missing or empty. Check ANDROID_KEYSTORE_BASE64."
+            exit 1
+          fi
+          echo "Keystore file exists; checking store password and file integrity..."
+          if ! keytool -list -keystore android/yol-release.jks -storetype JKS -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null; then
+            echo "::error::Keystore could not be opened. The file in ANDROID_KEYSTORE_BASE64 may be invalid, or ANDROID_KEYSTORE_PASSWORD does not match the generated file."
+            exit 1
+          fi
+          echo "Store password and file integrity are valid; checking alias..."
+          if ! keytool -list -keystore android/yol-release.jks -storetype JKS -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null; then
+            echo "::error::Store password is valid, but ANDROID_KEY_ALIAS does not match an alias in this keystore."
+            exit 1
+          fi
           echo "Keystore file, store password, and alias validated."
 
       - name: Configure release signing
