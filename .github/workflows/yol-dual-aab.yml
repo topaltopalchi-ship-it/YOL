@@ -56,6 +56,7 @@ jobs:
         run: npm run build
         env:
           CAPACITOR_BUILD: "true"
+          VITE_YOL_EDITION: ${{ matrix.edition }}
 
       - name: Prepare public edition without clinician entry page
         if: matrix.edition == 'public'
