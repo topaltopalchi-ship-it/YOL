@@ -20,7 +20,7 @@
     #pg-entry::before{content:"";position:absolute;inset:-20%;background:repeating-radial-gradient(ellipse at center,transparent 0 12%,rgba(255,255,255,.018) 12.1% 12.25%);transform:rotate(-8deg);opacity:.5;pointer-events:none}
     #pg-entry::after{content:"";position:absolute;width:42vw;height:42vw;min-width:300px;min-height:300px;border:1px solid rgba(190,132,110,.12);border-radius:50%;box-shadow:0 0 90px rgba(165,73,54,.08),inset 0 0 90px rgba(165,73,54,.04);pointer-events:none}
     #pg-entry-card{position:relative;z-index:1;width:min(720px,88vw);text-align:center;padding:54px 28px 46px;box-sizing:border-box}
-    #pg-entry-mark{width:72px;height:72px;margin:0 auto 25px;border:1px solid rgba(205,144,124,.45);border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.025);box-shadow:0 0 45px rgba(170,73,54,.13);font-size:26px;color:#d8b0a1}
+    #pg-entry-mark{width:104px;height:104px;margin:0 auto 25px;border:1px solid rgba(205,144,124,.45);border-radius:26px;display:grid;place-items:center;background:rgba(255,255,255,.025);box-shadow:0 0 45px rgba(170,73,54,.13);overflow:hidden}#pg-entry-mark img{display:block;width:100%;height:100%;object-fit:cover}
     #pg-entry-eyebrow{margin:0 0 13px;font-size:11px;letter-spacing:.32em;color:rgba(222,213,204,.55)}
     #pg-entry-title{margin:0;font-size:clamp(42px,9vw,82px);font-weight:500;letter-spacing:.18em;line-height:1;color:#f3eee8;text-shadow:0 8px 35px rgba(0,0,0,.55)}
     #pg-entry-subtitle{margin:18px 0 0;font-size:clamp(14px,2.2vw,18px);font-weight:400;color:rgba(235,229,221,.7);letter-spacing:.04em}
@@ -35,7 +35,7 @@
     #pg-entry.hide{opacity:0;visibility:hidden;pointer-events:none}
     @media(max-width:600px){
       #pg-entry-card{padding:36px 22px 30px}
-      #pg-entry-mark{width:60px;height:60px;margin-bottom:20px}
+      #pg-entry-mark{width:84px;height:84px;margin-bottom:20px}
       #pg-entry-copy{font-size:12px;line-height:1.9}
       #pg-entry-start{width:min(280px,82vw);padding:13px 24px}
     }
@@ -46,7 +46,7 @@
 
   <div id="pg-entry" aria-label="صفحه ورود بازی">
     <main id="pg-entry-card">
-      <div id="pg-entry-mark" aria-hidden="true">Y</div>
+      <div id="pg-entry-mark" aria-hidden="true"><img src="./yol-logo.svg" alt="" width="104" height="104"></div>
       <p id="pg-entry-eyebrow">یک تجربه تعاملی</p>
       <h1 id="pg-entry-title">YOL</h1>
       <p id="pg-entry-subtitle">مسیر، همیشه آن چیزی نیست که می‌بینی.</p>
