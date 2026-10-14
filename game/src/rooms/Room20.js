@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { TrainingEngine } from "../training/TrainingEngine.js";
+import { PsychGameConfig } from "../config/PsychGameConfig.js";
 
 export class Room20 {
   constructor(scene, tracker, plan, companion = null) {
@@ -139,7 +140,7 @@ export class Room20 {
       }
     };
     try {
-      if (this.plan?.playerCode) {
+      if (PsychGameConfig.dataCollectionEnabled && this.plan?.playerCode) {
         localStorage.setItem("psychgame_training_results_" + this.plan.playerCode, JSON.stringify(result));
       }
     } catch (_) {}
