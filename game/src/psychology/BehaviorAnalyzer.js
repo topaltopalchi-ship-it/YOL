@@ -1,3 +1,4 @@
+import { ClinicalBehaviorMetrics } from "./ClinicalBehaviorMetrics.js";
 export class BehaviorAnalyzer {
   constructor(events = []) {
     this.events = events;
@@ -12,7 +13,8 @@ export class BehaviorAnalyzer {
       decisionLatency: this.calculateDecisionLatency(),
       helpSeeking: this.calculateHelpSeeking(),
       roomBehavior: this.calculateRoomBehavior(),
-      behavioralIndicators: this.calculateBehavioralIndicators()
+      behavioralIndicators: this.calculateBehavioralIndicators(),
+      clinicalBehaviorMetrics: new ClinicalBehaviorMetrics(this.events).analyze()
     };
   }
 
