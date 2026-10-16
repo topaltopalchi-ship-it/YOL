@@ -9,6 +9,7 @@ export class SpecialistPanel {
     this.trainingPlan = this.session.getTrainingPlan();
     this.pendingAssignments = [];
     this.report = null;
+    this.selectedClinicalFactors = new Set(["impulsivityAndActionPacing", "attentionAndClueReview", "repetitiveCheckingAndUncertainty", "stressAndRecovery", "avoidanceAndThreatResponse", "decisionFlexibility"]);
   }
 
   open() {
@@ -55,6 +56,7 @@ export class SpecialistPanel {
 
     const body = root.querySelector("#pg-specialist-body");
     body.innerHTML = this.renderDashboard(recommendations);
+    this.bindClinicalFactorSelectors();
     this.bindTrainingButtons();
     this.bindTrainingLevelSelectors();
     this.bindApproveButton();
@@ -94,6 +96,23 @@ export class SpecialistPanel {
           ${this.metricCard("زمان تصمیم‌گیری", analysis.decisionLatency)}
           ${this.metricCard("کمک‌خواهی", analysis.helpSeeking)}
         </div>
+      </section>
+
+      <section style="margin-bottom:16px">
+        ${this.sectionTitle("انتخاب شاخص‌های تحلیل رفتاری")}
+        <div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px">
+          <div style="font-size:12px;opacity:.7;margin-bottom:12px">شاخص‌هایی را که می‌خواهید در گزارش بررسی کنید انتخاب کنید. این موارد الگوهای ثبت‌شده در بازی‌اند و آزمون شخصیت یا تشخیص بالینی محسوب نمی‌شوند.</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+            ${this.clinicalFactorOptions().map(item => `
+              <label style="display:flex;gap:9px;align-items:flex-start;padding:10px;border:1px solid #293445;border-radius:8px;cursor:pointer">
+                <input type="checkbox" data-clinical-factor="${item.id}" ${this.selectedClinicalFactors.has(item.id) ? "checked" : ""} style="margin-top:3px;accent-color:#8bb8ff">
+                <span><b style="display:block;font-size:13px">${this.escape(item.label)}</b><span style="display:block;font-size:11px;opacity:.6;margin-top:4px">${this.escape(item.description)}</span></span>
+              </label>
+            `).join("")}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button id="pg-clinical-select-all" type="button">انتخاب همه</button><button id="pg-clinical-clear-all" type="button">پاک‌کردن انتخاب‌ها</button></div>
+        </div>
+        <div id="pg-clinical-selected-results" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px">${this.renderSelectedClinicalFactors()}</div>
       </section>
 
       <section style="margin-bottom:16px">
@@ -141,6 +160,63 @@ export class SpecialistPanel {
         </div>
       </section>
     `;
+  }
+
+
+  clinicalFactorOptions() {
+    return [
+      { id: "impulsivityAndActionPacing", label: "سرعت عمل و تصمیم‌گیری", description: "زمان واکنش و کنش‌های سریع" },
+      { id: "attentionAndClueReview", label: "توجه به سرنخ‌ها", description: "بررسی سرنخ‌ها و اقدام بدون بررسی ثبت‌شده" },
+      { id: "repetitiveCheckingAndUncertainty", label: "بازبینی و عدم‌قطعیت", description: "بررسی تکراری اشیا و برگشت به مسیرها" },
+      { id: "stressAndRecovery", label: "واکنش به دشواری و بازیابی", description: "شکست‌ها و تلاش دوباره" },
+      { id: "avoidanceAndThreatResponse", label: "واکنش به تهدید در بازی", description: "عقب‌نشینی‌ها و بررسی تهدید" },
+      { id: "decisionFlexibility", label: "انعطاف در انتخاب", description: "تغییر مسیر یا انتخاب ثبت‌شده" }
+    ];
+  }
+
+  bindClinicalFactorSelectors() {
+    if (!this.root) return;
+    const refresh = () => {
+      this.selectedClinicalFactors = new Set([...this.root.querySelectorAll("[data-clinical-factor]:checked")].map(input => input.getAttribute("data-clinical-factor")));
+      const results = this.root.querySelector("#pg-clinical-selected-results");
+      if (results) results.innerHTML = this.renderSelectedClinicalFactors();
+    };
+    this.root.querySelectorAll("[data-clinical-factor]").forEach(input => { input.onchange = refresh; });
+    this.root.querySelector("#pg-clinical-select-all")?.addEventListener("click", () => {
+      this.root.querySelectorAll("[data-clinical-factor]").forEach(input => { input.checked = true; });
+      refresh();
+    });
+    this.root.querySelector("#pg-clinical-clear-all")?.addEventListener("click", () => {
+      this.root.querySelectorAll("[data-clinical-factor]").forEach(input => { input.checked = false; });
+      refresh();
+    });
+  }
+
+  renderSelectedClinicalFactors() {
+    const metrics = this.report?.analysis?.clinicalBehaviorMetrics || {};
+    const options = this.clinicalFactorOptions().filter(item => this.selectedClinicalFactors.has(item.id));
+    if (!options.length) return '<div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px;opacity:.7">شاخصی انتخاب نشده است. برای نمایش نتایج، یک یا چند شاخص را انتخاب کنید.</div>';
+    const labels = {
+      veryFastDecisions: "تصمیم‌های بسیار سریع", timedDecisions: "تصمیم‌های زمان‌دار",
+      veryFastDecisionRatePercent: "درصد تصمیم‌های بسیار سریع", actionsWithoutRecordedInspection: "اقدام بدون بررسی ثبت‌شده",
+      averageDecisionReactionMs: "میانگین زمان واکنش (میلی‌ثانیه)", missedClues: "سرنخ‌های ازدست‌رفته",
+      recordedInspections: "بررسی‌های ثبت‌شده", actionWithoutInspection: "اقدام بدون بررسی",
+      repeatedCheckEvents: "رویدادهای بررسی تکراری", distinctRepeatedTargets: "هدف‌های تکراری متفاوت",
+      backtracks: "برگشت به مسیر قبلی", rechecksWithoutRecordedNewInformation: "بازبینی بدون اطلاعات جدید ثبت‌شده",
+      failures: "شکست‌ها", retries: "تلاش‌های دوباره", failuresPerRetryOpportunity: "نسبت شکست به فرصت تلاش دوباره",
+      decisionsAfterFailure: "تصمیم‌ها پس از شکست", retreatEvents: "رویدادهای عقب‌نشینی", threatChecks: "بررسی تهدید",
+      blockedExits: "خروجی‌های مسدود", choiceSwitches: "تغییر انتخاب‌های ثبت‌شده", strategyChangeEvents: "رویدادهای تغییر راهبرد"
+    };
+    return options.map(item => {
+      const data = metrics[item.id];
+      if (!data) return '<div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px">داده‌ای برای این شاخص در گزارش فعلی موجود نیست.</div>';
+      const rows = Object.entries(data).filter(([key,value]) => key !== "interpretation" && value !== null && value !== undefined);
+      return `<div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px">
+        <b style="display:block;margin-bottom:10px">${this.escape(item.label)}</b>
+        ${rows.map(([key,value]) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #202633;font-size:12px"><span style="opacity:.7">${this.escape(labels[key] || key)}</span><b>${this.escape(String(value))}</b></div>`).join("")}
+        <div style="font-size:11px;opacity:.6;margin-top:10px;line-height:1.8">${this.escape(data.interpretation || item.description)}</div>
+      </div>`;
+    }).join("");
   }
 
   sectionTitle(title) {
