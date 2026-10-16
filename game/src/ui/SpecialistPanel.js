@@ -1,6 +1,7 @@
 import { SpecialistReport } from "../psychology/SpecialistReport.js";
 import { createTrainingPlan, addTrainingAssignment, setTrainingAssignmentLevel } from "../training/TrainingAssignment.js";
 import { TRAINING_TARGETS } from "../training/TrainingTargets.js";
+import { CLINICAL_CHALLENGE_PROTOCOLS } from "../psychology/ClinicalChallengeProtocols.js";
 
 export class SpecialistPanel {
   constructor(session) {
@@ -10,6 +11,7 @@ export class SpecialistPanel {
     this.pendingAssignments = [];
     this.report = null;
     this.selectedClinicalFactors = new Set(["impulsivityAndActionPacing", "attentionAndClueReview", "repetitiveCheckingAndUncertainty", "stressAndRecovery", "avoidanceAndThreatResponse", "decisionFlexibility"]);
+    this.selectedChallengeProtocols = new Set(CLINICAL_CHALLENGE_PROTOCOLS.map(item => item.id));
   }
 
   open() {
@@ -57,6 +59,7 @@ export class SpecialistPanel {
     const body = root.querySelector("#pg-specialist-body");
     body.innerHTML = this.renderDashboard(recommendations);
     this.bindClinicalFactorSelectors();
+    this.bindClinicalChallengeSelectors();
     this.bindTrainingButtons();
     this.bindTrainingLevelSelectors();
     this.bindApproveButton();
@@ -116,6 +119,23 @@ export class SpecialistPanel {
       </section>
 
       <section style="margin-bottom:16px">
+      <section style="margin-bottom:16px">
+        ${this.sectionTitle("طراحی چالش‌های رفتاری")}
+        <div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px">
+          <div style="font-size:12px;opacity:.75;line-height:1.9;margin-bottom:12px">پروتکل‌های زیر طرح آزمایش را مشخص می‌کنند. اجرای واقعی نیازمند اتصال رویدادهای اتاق بازی به ثبت فاز پایه، چالش و بازیابی است. این نتایج ابزار تشخیص بالینی نیستند.</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
+            ${CLINICAL_CHALLENGE_PROTOCOLS.map(item => `
+              <label style="display:flex;gap:9px;align-items:flex-start;padding:12px;border:1px solid #293445;border-radius:8px;cursor:pointer">
+                <input type="checkbox" data-clinical-protocol="${item.id}" ${this.selectedChallengeProtocols.has(item.id) ? "checked" : ""} style="margin-top:3px;accent-color:#8bb8ff">
+                <span><b style="display:block;font-size:13px">${this.escape(item.title)}</b><span style="display:block;font-size:11px;opacity:.7;margin-top:5px;line-height:1.8">${this.escape(item.purpose)}</span><span style="display:block;font-size:10px;opacity:.55;margin-top:5px">فازها: ${this.escape(item.phases.join(" ← "))}</span></span>
+              </label>
+            `).join("")}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button id="pg-clinical-protocol-all" type="button">انتخاب همهٔ پروتکل‌ها</button><button id="pg-clinical-protocol-none" type="button">پاک‌کردن انتخاب‌ها</button></div>
+          <div id="pg-clinical-protocol-note" style="font-size:12px;line-height:1.9;opacity:.7;margin-top:12px"></div>
+        </div>
+      </section>
+
         ${this.sectionTitle("مسیر و وضعیت اتاق‌ها")}
         <div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px">
           <div style="margin-bottom:10px">مسیر ثبت‌شده: <b>${this.escape((r.path || []).join(" ← ") || "ثبت نشده")}</b></div>
@@ -162,6 +182,28 @@ export class SpecialistPanel {
     `;
   }
 
+
+
+  bindClinicalChallengeSelectors() {
+    if (!this.root) return;
+    const refresh = () => {
+      this.selectedChallengeProtocols = new Set([...this.root.querySelectorAll("[data-clinical-protocol]:checked")].map(input => input.getAttribute("data-clinical-protocol")));
+      const note = this.root.querySelector("#pg-clinical-protocol-note");
+      if (note) note.textContent = this.selectedChallengeProtocols.size
+        ? this.selectedChallengeProtocols.size + " پروتکل انتخاب شده است. قبل از اجرا رضایت و امکان رد کردن مرحله فراهم شود؛ تحلیل فقط پس از ثبت رویدادهای واقعی ممکن است."
+        : "هیچ پروتکلی انتخاب نشده است.";
+    };
+    this.root.querySelectorAll("[data-clinical-protocol]").forEach(input => { input.onchange = refresh; });
+    this.root.querySelector("#pg-clinical-protocol-all")?.addEventListener("click", () => {
+      this.root.querySelectorAll("[data-clinical-protocol]").forEach(input => { input.checked = true; });
+      refresh();
+    });
+    this.root.querySelector("#pg-clinical-protocol-none")?.addEventListener("click", () => {
+      this.root.querySelectorAll("[data-clinical-protocol]").forEach(input => { input.checked = false; });
+      refresh();
+    });
+    refresh();
+  }
 
   clinicalFactorOptions() {
     return [
