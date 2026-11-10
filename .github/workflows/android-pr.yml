@@ -42,12 +42,10 @@ jobs:
       - name: Install project dependencies
         run: npm install
 
-      - name: Test behavior, story, and specialist report
+      - name: Test assessment engine, rooms, and API
         run: |
-          npm run test:behavior
-          npm run test:story
-          npm run test:report
           npm run test:assessment
+          npm run test:api
 
       - name: Install Capacitor Android tools
         run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
