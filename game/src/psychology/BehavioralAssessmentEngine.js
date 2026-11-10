@@ -45,7 +45,7 @@ export class BehavioralAssessmentEngine {
         evidenceInspected: scoredEvents.some(event => event.evidenceInspected === true),
         choiceSwitches: scoredEvents.reduce((sum, event) => sum + (Number(event.choiceSwitches) || 0), 0),
         confidence,
-        confidenceBasis: "حجم نمونه رویدادهای امتیازدهی‌شده؛ نه اعتبارسنجی روان‌سنجی",
+        confidenceBasis: "Number of scored task events; not psychometric validation",
         evidence: scoredEvents.map(event => ({
           eventIndex: Number.isFinite(Number(event.eventIndex)) ? Number(event.eventIndex) : null,
           type: event.type,
@@ -75,8 +75,8 @@ export class BehavioralAssessmentEngine {
         scoredEventCount: count,
         confidence: this.confidenceFor(count),
         interpretation: score === null
-          ? "برای این بُعد داده امتیازدهی‌شده ثبت نشده است."
-          : "این عدد فقط خلاصه عملکرد ثبت‌شده در تکلیف‌های مرتبط است و صفت پایدار شخصیت را اندازه‌گیری نمی‌کند."
+          ? "No scored task data was recorded for this dimension."
+          : "This value summarizes recorded performance in related tasks; it does not measure a stable personality trait."
       };
     }
 
@@ -104,7 +104,7 @@ export class BehavioralAssessmentEngine {
       taskCompletionScoreRange: observedScores.length
         ? { min: Math.min(...observedScores), max: Math.max(...observedScores) }
         : null,
-      interpretation: "الگوی مرور سرنخ و بازبینی انتخاب‌ها در همین ۱۲ تکلیف؛ نه شاخص شخصیت یا تشخیص بالینی."
+      interpretation: "Clue-review and choice-revision patterns across these 12 tasks only; not personality indicators or clinical findings."
     };
 
     return {
@@ -120,10 +120,10 @@ export class BehavioralAssessmentEngine {
       dimensions,
       crossRoomPatterns,
       limitations: [
-        "امتیازها فقط زمانی محاسبه می‌شوند که اتاق، رویداد و assessmentScore معتبر و مشخص ثبت شده باشند.",
-        "امتیاز تکلیف، تشخیص روان‌پزشکی یا اندازه‌گیری قطعی شخصیت نیست.",
-        "میزان اطمینان فقط بر پایه تعداد رویدادهای امتیازدهی‌شده است و جای اعتبارسنجی علمی را نمی‌گیرد.",
-        "نبود داده به معنی نبود آن ویژگی یا رفتار نیست."
+        "Scores are calculated only when a valid room, event, and assessmentScore are recorded.",
+        "Task scores are not psychiatric diagnoses or definitive personality measurements.",
+        "Confidence is based only on the number of scored events and does not replace scientific validation.",
+        "Missing data does not mean a behavior or characteristic is absent."
       ]
     };
   }

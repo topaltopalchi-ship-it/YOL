@@ -19,7 +19,7 @@ export class AssessmentRoom {
     this.tracker.log("ASSESSMENT_SCENARIO_PRESENTED",{roomId:this.roomId,assessmentRoomId:this.assessmentRoomId,prompt:this.scenario.prompt});
     this.companion?.say?.(this.scenario.prompt,0,"calm");
     const hint=globalThis.document?.getElementById?.("pg-hint");
-    if(hint){hint.textContent=this.scenario.prompt+" — سرنخ را بررسی کن و یکی از گزینه‌ها را انتخاب کن.";hint.style.display="block";}
+    if(hint){hint.textContent=this.scenario.prompt+" — Review the clue and choose an option.";hint.style.display="block";}
   }
   material(color,roughness=.72){return new THREE.MeshStandardMaterial({color,roughness,metalness:.08});}
   add(id,object){object.userData.objectId=id;this.objects[id]=object;this.scene.add(object);return object;}
@@ -36,16 +36,16 @@ export class AssessmentRoom {
     if(this.completed)return;
     if(id==="ASSESSMENT_EVIDENCE"){this.evidenceInspected=true;this.tracker.log("ASSESSMENT_EVIDENCE_INSPECTED",{roomId:this.roomId,assessmentRoomId:this.assessmentRoomId});this.companion?.say?.(this.scenario.evidencePrompt,0,"calm");
       const hint=globalThis.document?.getElementById?.("pg-hint");
-      if(hint)hint.textContent=this.scenario.evidencePrompt+" — حالا می‌توانی تصمیم بگیری.";
+      if(hint)hint.textContent=this.scenario.evidencePrompt+" — You can now make your decision.";
       return;}
     if(!/^ASSESSMENT_CHOICE_[ABC]$/.test(id))return;
     if(this.choice&&this.choice!==id)this.choiceSwitches++;
     if(!this.firstChoiceAt)this.firstChoiceAt=performance.now();
     this.choice=id;
     this.tracker.log("ASSESSMENT_CHOICE_SELECTED",{roomId:this.roomId,assessmentRoomId:this.assessmentRoomId,choice:id,choiceIndex:id.slice(-1),choiceSwitches:this.choiceSwitches,reactionTimeMs:Number.isFinite(reactionTimeMs)?reactionTimeMs:null});
-    this.companion?.say?.("انتخابت ثبت شد. اگر آماده‌ای، از در خروج عبور کن.",0,"calm");
+    this.companion?.say?.("Your choice has been recorded. Exit the room when you are ready.",0,"calm");
     const hint=globalThis.document?.getElementById?.("pg-hint");
-    if(hint)hint.textContent="انتخابت ثبت شد؛ برای پایان این اتاق، در خروج را انتخاب کن.";
+    if(hint)hint.textContent="Your choice is recorded. Select the exit to complete this room.";
   }
   finish(){
     if(this.completed||!this.choice)return false;
@@ -53,7 +53,7 @@ export class AssessmentRoom {
     const durationMs=Math.max(0,Math.round(performance.now()-this.startedAt));
     // A procedural completion indicator only; it does not rate the chosen option.
     const taskCompletionScore=this.evidenceInspected?100:70;
-    this.tracker.log(this.scenario.eventType,{roomId:this.roomId,assessmentRoomId:this.assessmentRoomId,assessmentScore:taskCompletionScore,scoreMeaning:"TASK_COMPLETION_ONLY",choice:this.choice,choiceIndex:this.choice.slice(-1),choiceSwitches:this.choiceSwitches,evidenceInspected:this.evidenceInspected,decisionLatencyMs:this.firstChoiceAt?Math.max(0,Math.round(this.firstChoiceAt-this.startedAt)):null,durationMs,observation:this.evidenceInspected?"سرنخ بررسی شد و تصمیم ثبت شد.":"تصمیم ثبت شد؛ سرنخ اختیاری بررسی نشد."});
+    this.tracker.log(this.scenario.eventType,{roomId:this.roomId,assessmentRoomId:this.assessmentRoomId,assessmentScore:taskCompletionScore,scoreMeaning:"TASK_COMPLETION_ONLY",choice:this.choice,choiceIndex:this.choice.slice(-1),choiceSwitches:this.choiceSwitches,evidenceInspected:this.evidenceInspected,decisionLatencyMs:this.firstChoiceAt?Math.max(0,Math.round(this.firstChoiceAt-this.startedAt)):null,durationMs,observation:this.evidenceInspected?"Clue reviewed and decision recorded.":"Decision recorded; the optional clue was not reviewed."});
     this.tracker.log("ROOM_COMPLETED",{roomId:this.roomId,assessmentRoomId:this.assessmentRoomId,durationMs});
     window.dispatchEvent(new CustomEvent("psychgame-assessment-room-complete",{detail:{roomId:this.roomId,assessmentRoomId:this.assessmentRoomId}}));
     return true;
