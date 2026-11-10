@@ -47,6 +47,7 @@ jobs:
           npm run test:behavior
           npm run test:story
           npm run test:report
+          npm run test:assessment
 
       - name: Install Capacitor Android tools
         run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
