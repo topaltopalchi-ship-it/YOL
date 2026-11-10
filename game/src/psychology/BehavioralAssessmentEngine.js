@@ -21,7 +21,10 @@ export class BehavioralAssessmentEngine {
         event?.assessmentRoomId === scenario.id || event?.roomId === scenario.id
       );
       const scoredEvents = roomEvents.filter(event => {
-        const score = Number(event?.assessmentScore);
+        const rawScore = event?.assessmentScore;
+        const score = typeof rawScore === "number"
+          ? rawScore
+          : (typeof rawScore === "string" && rawScore.trim() !== "" ? Number(rawScore) : NaN);
         return event?.type === scenario.eventType &&
           Number.isFinite(score) && score >= 0 && score <= 100;
       });

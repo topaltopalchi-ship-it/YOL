@@ -12,8 +12,9 @@ const events = [
   { eventIndex: 2, type: "ASSESSMENT_ETHICAL_CHOICE", roomId: "ASSESSMENT_09", assessmentScore: 60 },
   { eventIndex: 3, type: "ASSESSMENT_ETHICAL_CHOICE", roomId: "ASSESSMENT_09", assessmentScore: 70 },
   { eventIndex: 4, type: "ASSESSMENT_ETHICAL_CHOICE", roomId: "ASSESSMENT_09", assessmentScore: 1000 },
-  { eventIndex: 5, type: "UNRELATED_EVENT", roomId: "ASSESSMENT_09", assessmentScore: 99 },
-  { eventIndex: 6, type: "ASSESSMENT_RISK_CHOICE", roomId: "ASSESSMENT_11", assessmentScore: 40 }
+  { eventIndex: 5, type: "ASSESSMENT_ETHICAL_CHOICE", roomId: "ASSESSMENT_09", assessmentScore: null },
+  { eventIndex: 6, type: "UNRELATED_EVENT", roomId: "ASSESSMENT_09", assessmentScore: 99 },
+  { eventIndex: 7, type: "ASSESSMENT_RISK_CHOICE", roomId: "ASSESSMENT_11", assessmentScore: 40 }
 ];
 const result = new BehavioralAssessmentEngine(events).analyze();
 assert.equal(result.scoredEventCount, 4);
