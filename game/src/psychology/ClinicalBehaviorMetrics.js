@@ -19,7 +19,7 @@ export class ClinicalBehaviorMetrics {
     const fastActions = events.filter(e => decision(e) && hasTime(e) && number(e, "reactionTimeMs") < 1200);
     const timedDecisions = events.filter(e => decision(e) && hasTime(e));
     const repeatedEvents = events.filter(check);
-    const failures = count(e => type(e) === "FAILURE" || type(e).endsWith("_FAILURE"));
+    const failures = count(e => type(e) === "FAILURE" || (type(e).endsWith("_FAILURE") && !type(e).includes("RETRY")));
     const retries = count(e => /RETRY/.test(type(e)));
     const backtracks = count(e => /PATH_RETURN|BACKTRACK|RETREAT/.test(type(e)) || Number(e?.retreatCount) > 0);
     const missed = count(e => /CLUE_MISSED|MISSED_CLUE/.test(type(e)));

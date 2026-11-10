@@ -257,6 +257,7 @@ export class InteractionSystem {
       source: options.source || "KEYBOARD_OR_CENTER"
     });
 
+    if (this.room?.isBehavioralAssessment) { this.handleAssessmentRoom(objectId, reactionTimeMs); return; }
     if (this.roomNumber === 2) { this.handleRoom2(objectId); return; }
     if (this.roomNumber === 3) { this.handleRoom3(objectId); return; }
     if (this.roomNumber === 4) { this.handleRoom4(objectId); return; }
@@ -684,5 +685,21 @@ InteractionSystem.prototype.handleTrainingGeneric = function(objectId) {
   if (objectId === "TRAINING_EXIT") {
     this.room?.finish?.();
     if (this.room?.completed) this.completed = true;
+  }
+};
+
+
+InteractionSystem.prototype.handleAssessmentRoom = function(objectId, reactionTimeMs = null) {
+  if (this.completed || this.room?.completed) return;
+  if (objectId === "ASSESSMENT_EVIDENCE" ||
+      objectId === "ASSESSMENT_CHOICE_A" ||
+      objectId === "ASSESSMENT_CHOICE_B" ||
+      objectId === "ASSESSMENT_CHOICE_C") {
+    this.room?.choose?.(objectId, reactionTimeMs);
+    return;
+  }
+  if (objectId === "ASSESSMENT_EXIT") {
+    const completed = this.room?.finish?.();
+    if (completed) this.completed = true;
   }
 };

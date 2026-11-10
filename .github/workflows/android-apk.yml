@@ -145,7 +145,7 @@ jobs:
           name: YOL-Android-debug-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
 
       - name: Upload signed release APK
         if: env.HAS_SIGNING_KEY == 'true'
@@ -154,4 +154,4 @@ jobs:
           name: YOL-Android-signed-release-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
