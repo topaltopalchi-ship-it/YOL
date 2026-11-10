@@ -1,0 +1,30 @@
+{
+  "name": "psychgame",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:android": "CAPACITOR_BUILD=true vite build",
+    "preview": "vite preview",
+    "server": "node server/index.js",
+    "test:api": "node tests/server-smoke.js",
+    "test:browser": "playwright test",
+    "test:smoke": "npm run test:api && npm run test:browser",
+    "test:assessment": "node tests/ClinicalBehaviorMetrics.test.js && node tests/BehavioralAssessmentEngine.test.js && node tests/AssessmentRoom.test.js",
+    "test:behavior": "node tests/ClinicalBehaviorMetrics.test.js && node tests/BehavioralAssessmentEngine.test.js",
+    "test:story": "node tests/AssessmentRoom.test.js",
+    "test:report": "node tests/SpecialistReport.test.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "vite": "^7.0.0",
+    "@playwright/test": "^1.56.0"
+  }
+}
