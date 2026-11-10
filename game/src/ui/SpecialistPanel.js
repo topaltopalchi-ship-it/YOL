@@ -148,6 +148,18 @@ export class SpecialistPanel {
     `;
   }
 
+  crossRoomSummary(data) {
+    if (!data) return "";
+    const percent = value => value === null || value === undefined ? "—" : this.escape(String(value) + "%");
+    return `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:10px 0 14px">
+        <div style="padding:10px;background:#151f2b;border-radius:8px">مرور سرنخ‌ها: <b>${percent(data.evidenceReviewRatePercent)}</b></div>
+        <div style="padding:10px;background:#151f2b;border-radius:8px">بازبینی انتخاب: <b>${percent(data.choiceRevisionRatePercent)}</b></div>
+        <div style="padding:10px;background:#151f2b;border-radius:8px">تغییر انتخاب: <b>${this.escape(String(data.totalChoiceSwitches || 0))}</b></div>
+      </div>
+      <div style="font-size:11px;opacity:.6;margin-bottom:8px">${this.escape(data.interpretation || "")}</div>`;
+  }
+
   assessmentSummary(data) {
     if (!data) return `<div style="padding:14px;background:#101620;border-radius:10px;opacity:.7">داده ارزیابی ۱۲ اتاق جدید در این جلسه موجود نیست.</div>`;
     const confidence = value => ({ HIGH: "بالا", MODERATE: "متوسط", LOW: "پایین", NOT_AVAILABLE: "ناموجود" }[value] || "نامشخص");
@@ -156,6 +168,7 @@ export class SpecialistPanel {
       <div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px">
         <div style="margin-bottom:10px">اتاق‌های دارای داده: <b>${data.observedRoomCount || 0} از ۱۲</b> · رویدادهای امتیازدهی‌شده: <b>${data.scoredEventCount || 0}</b></div>
         <div style="font-size:11px;opacity:.7;margin-bottom:10px">امتیاز ۰ تا ۱۰۰ فقط میزان تکمیل روال را نشان می‌دهد (بررسی سرنخ و ثبت تصمیم)؛ ارزش اخلاقی انتخاب یا ویژگی شخصیتی را نمره‌گذاری نمی‌کند.</div>
+        ${this.crossRoomSummary(data.crossRoomPatterns)}
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px">
           ${dimensions.map(item => `
             <div style="padding:10px;border:1px solid #283342;border-radius:8px">

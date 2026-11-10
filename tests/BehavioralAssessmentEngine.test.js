@@ -25,5 +25,8 @@ assert.equal(result.rooms.ASSESSMENT_11.score, 40);
 assert.equal(result.dimensions.integrity.score, 70);
 assert.equal(result.dimensions.risk_assessment.score, 40);
 assert.equal(result.dimensions.collaboration.score, null);
+assert.equal(result.crossRoomPatterns.observedRooms, 2);
+assert.equal(result.crossRoomPatterns.evidenceReviewedRooms, 1);
+assert.equal(result.crossRoomPatterns.totalChoiceSwitches, 2);
 assert.ok(result.limitations.some(item => item.includes("تشخیص")));
 console.log("BehavioralAssessmentEngine tests passed.");

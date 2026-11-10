@@ -32,6 +32,7 @@ assert.equal(report.dataQuality.expectedRooms.length, 20);
 assert.equal(report.completedRooms.length, 20);
 assert.equal(report.behavioralAssessment.expectedRoomCount, 12);
 assert.equal(report.behavioralAssessment.observedRoomCount, 12);
+assert.equal(report.behavioralAssessment.crossRoomPatterns.observedRooms, 12);
 assert.equal(report.behavioralAssessment.dimensions.integrity.score, 100);
 assert.equal(report.behavioralAssessment.dimensions.integrated_decision.score, 100);
 console.log("SpecialistReport 20-room tests passed.");

@@ -42,6 +42,8 @@ export class BehavioralAssessmentEngine {
         status: scores.length ? "OBSERVED" : "NOT_OBSERVED",
         score,
         scoredEventCount: scores.length,
+        evidenceInspected: scoredEvents.some(event => event.evidenceInspected === true),
+        choiceSwitches: scoredEvents.reduce((sum, event) => sum + (Number(event.choiceSwitches) || 0), 0),
         confidence,
         confidenceBasis: "حجم نمونه رویدادهای امتیازدهی‌شده؛ نه اعتبارسنجی روان‌سنجی",
         evidence: scoredEvents.map(event => ({
@@ -81,6 +83,30 @@ export class BehavioralAssessmentEngine {
     const observedRooms = Object.values(rooms).filter(room => room.status === "OBSERVED").map(room => room.title);
     const missingRooms = Object.values(rooms).filter(room => room.status === "NOT_OBSERVED").map(room => room.title);
 
+    const observedResults = Object.values(rooms).filter(room => room.status === "OBSERVED");
+    const evidenceReviewedRooms = observedResults.filter(room => room.evidenceInspected).length;
+    const choiceRevisionRooms = observedResults.filter(room => room.choiceSwitches > 0).length;
+    const observedScores = observedResults.map(room => room.score);
+    const crossRoomPatterns = {
+      observedRooms: observedResults.length,
+      completionRatePercent: this.scenarios.length
+        ? Math.round(observedResults.length / this.scenarios.length * 100)
+        : null,
+      evidenceReviewedRooms,
+      evidenceReviewRatePercent: observedResults.length
+        ? Math.round(evidenceReviewedRooms / observedResults.length * 100)
+        : null,
+      choiceRevisionRooms,
+      choiceRevisionRatePercent: observedResults.length
+        ? Math.round(choiceRevisionRooms / observedResults.length * 100)
+        : null,
+      totalChoiceSwitches: observedResults.reduce((sum, room) => sum + room.choiceSwitches, 0),
+      taskCompletionScoreRange: observedScores.length
+        ? { min: Math.min(...observedScores), max: Math.max(...observedScores) }
+        : null,
+      interpretation: "الگوی مرور سرنخ و بازبینی انتخاب‌ها در همین ۱۲ تکلیف؛ نه شاخص شخصیت یا تشخیص بالینی."
+    };
+
     return {
       schemaVersion: 1,
       purpose: "TASK_BEHAVIOR_DESCRIPTION_ONLY",
@@ -92,6 +118,7 @@ export class BehavioralAssessmentEngine {
       missingRooms,
       rooms,
       dimensions,
+      crossRoomPatterns,
       limitations: [
         "امتیازها فقط زمانی محاسبه می‌شوند که اتاق، رویداد و assessmentScore معتبر و مشخص ثبت شده باشند.",
         "امتیاز تکلیف، تشخیص روان‌پزشکی یا اندازه‌گیری قطعی شخصیت نیست.",
