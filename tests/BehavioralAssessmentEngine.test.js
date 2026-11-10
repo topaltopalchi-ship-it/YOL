@@ -8,8 +8,8 @@ assert.equal(empty.dimensions.integrity.score, null);
 assert.equal(empty.rooms.ASSESSMENT_09.status, "NOT_OBSERVED");
 
 const events = [
-  { eventIndex: 1, type: "ASSESSMENT_ETHICAL_CHOICE", roomId: "ASSESSMENT_09", assessmentScore: 80, observation: "choice and stated reason recorded" },
-  { eventIndex: 2, type: "ASSESSMENT_ETHICAL_CHOICE", roomId: "ASSESSMENT_09", assessmentScore: 60 },
+  { eventIndex: 1, type: "ASSESSMENT_ETHICAL_CHOICE", roomId: "ASSESSMENT_09", assessmentScore: 80, evidenceInspected: true, choiceSwitches: 1, observation: "clue reviewed and decision recorded" },
+  { eventIndex: 2, type: "ASSESSMENT_ETHICAL_CHOICE", roomId: "ASSESSMENT_09", assessmentScore: 60, choiceSwitches: 1 },
   { eventIndex: 3, type: "ASSESSMENT_ETHICAL_CHOICE", roomId: "ASSESSMENT_09", assessmentScore: 70 },
   { eventIndex: 4, type: "ASSESSMENT_ETHICAL_CHOICE", roomId: "ASSESSMENT_09", assessmentScore: 1000 },
   { eventIndex: 5, type: "ASSESSMENT_ETHICAL_CHOICE", roomId: "ASSESSMENT_09", assessmentScore: null },
@@ -28,5 +28,5 @@ assert.equal(result.dimensions.collaboration.score, null);
 assert.equal(result.crossRoomPatterns.observedRooms, 2);
 assert.equal(result.crossRoomPatterns.evidenceReviewedRooms, 1);
 assert.equal(result.crossRoomPatterns.totalChoiceSwitches, 2);
-assert.ok(result.limitations.some(item => item.includes("تشخیص")));
+assert.ok(result.limitations.some(item => item.toLowerCase().includes("diagnos")));
 console.log("BehavioralAssessmentEngine tests passed.");

@@ -45,6 +45,7 @@ jobs:
       - name: Test assessment engine, rooms, and API
         run: |
           npm run test:assessment
+          npm run test:report
           npm run test:api
 
       - name: Install Capacitor Android tools

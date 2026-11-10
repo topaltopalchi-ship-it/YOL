@@ -181,7 +181,7 @@ jobs:
           name: YOL-${{ matrix.edition == 'public' && 'Public' || 'Clinic' }}-Release-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 1
 
       - name: Build signed public/clinic AAB
         env:
@@ -223,7 +223,7 @@ jobs:
           name: YOL-${{ matrix.edition == 'public' && 'Public' || 'Clinic' }}-Release-BIN
           path: bazaar-bin/app-release.bin
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 1
 
       - name: Upload Play Store AAB
         uses: actions/upload-artifact@v4
@@ -231,7 +231,7 @@ jobs:
           name: YOL-${{ matrix.edition == 'public' && 'Public' || 'Clinic' }}-Release-AAB
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 1
 
       - name: Remove temporary keystore
         if: always()
