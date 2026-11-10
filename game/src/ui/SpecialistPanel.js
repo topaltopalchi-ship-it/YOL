@@ -99,7 +99,7 @@ export class SpecialistPanel {
       <section style="margin-bottom:16px">
         ${this.sectionTitle("Room Progress")}
         <div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px">
-          <div style="margin-bottom:10px">Recorded Path: <b>${this.escape((r.path || []).join(" ← ") || "ثبت نشده")}</b></div>
+          <div style="margin-bottom:10px">Recorded Path: <b>${this.escape((r.path || []).join(" ← ") || "Not recorded")}</b></div>
           <div style="display:flex;flex-wrap:wrap;gap:7px">
             ${Array.from({length:20},(_,i)=>{
               const id=`ROOM_${String(i+1).padStart(2,"0")}`;
@@ -166,8 +166,8 @@ export class SpecialistPanel {
     const dimensions = Object.values(data.dimensions || {});
     return `
       <div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px">
-        <div style="margin-bottom:10px">Rooms with Data: <b>${data.observedRoomCount || 0} of 12</b> · Eventsی امتیازدهی‌شده: <b>${data.scoredEventCount || 0}</b></div>
-        <div style="font-size:11px;opacity:.7;margin-bottom:10px">امتیاز ۰ تا ۱۰۰ فقط میزان Complete روال را نشان می‌دهد (بررسی سرنخ و ثبت تصمیم)؛ ارزش اخلاقی Add یا ویژگی شخصیتی را نمره‌گذاری نمی‌کند.</div>
+        <div style="margin-bottom:10px">Rooms with Data: <b>${data.observedRoomCount || 0} of 12</b> · Scored events: <b>${data.scoredEventCount || 0}</b></div>
+        <div style="font-size:11px;opacity:.7;margin-bottom:10px">The 0–100 score reflects task completion only (clue review and decision recording). It does not rate the morality of a choice or a personality trait.</div>
         ${this.crossRoomSummary(data.crossRoomPatterns)}
         ${this.dimensionChart(dimensions)}\n        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px">
           ${dimensions.map(item => `
@@ -329,7 +329,7 @@ export class SpecialistPanel {
     const assignments = [...(this.trainingPlan?.assignments || []), ...this.pendingAssignments];
 
     if (!assignments.length) {
-      return `<div style="padding:14px;background:#101620;border-radius:10px;opacity:.6">هنوز هدفی توسط متخصص Add نشده است.</div>`;
+      return `<div style="padding:14px;background:#101620;border-radius:10px;opacity:.6">No training targets have been selected yet.</div>`;
     }
 
     return assignments.map(item => `
@@ -367,10 +367,10 @@ export class SpecialistPanel {
   formatDuration(ms) {
     if (!Number.isFinite(ms)) return "—";
     const seconds = Math.max(0, Math.round(ms / 1000));
-    if (seconds < 60) return `${seconds} ثانیه`;
+    if (seconds < 60) return `${seconds} sec`;
     const minutes = Math.floor(seconds / 60);
     const rest = seconds % 60;
-    return `${minutes} دقیقه ${rest ? rest + " ثانیه" : ""}`.trim();
+    return `${minutes} min ${rest ? rest + " sec" : ""}`.trim();
   }
 
   translateValue(value) {
@@ -378,12 +378,12 @@ export class SpecialistPanel {
       HIGH: "High",
       MODERATE: "Moderate",
       LOW: "Low",
-      OBSERVED: "مشاهده شد",
-      NOT_OBSERVED: "مشاهده نشد",
-      SHORT: "کوتاه",
-      LONG: "طولانی"
+      OBSERVED: "Observed",
+      NOT_OBSERVED: "Not observed",
+      SHORT: "Short",
+      LONG: "Long"
     };
-    return map[value] || (value == null || value === "" ? "مشاهده‌نشده" : String(value));
+    return map[value] || (value == null || value === "" ? "Not observed" : String(value));
   }
 
   escape(value) {
