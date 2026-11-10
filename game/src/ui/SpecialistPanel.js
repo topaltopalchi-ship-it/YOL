@@ -78,7 +78,7 @@ export class SpecialistPanel {
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:16px">
         ${this.statCard("کد بازیکن", r.playerCode || "—")}
         ${this.statCard("رویدادها", r.eventCount ?? 0)}
-        ${this.statCard("اتاق‌های تکمیل‌شده", completed + " / 8")}
+        ${this.statCard("اتاق‌های تکمیل‌شده", completed + " / 20")}
         ${this.statCard("مدت جلسه", duration)}
         ${this.statCard("تعداد تصمیم‌ها", r.decisionCount ?? 0)}
         ${this.statCard("اولین تصمیم", firstDecision)}
@@ -101,7 +101,7 @@ export class SpecialistPanel {
         <div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px">
           <div style="margin-bottom:10px">مسیر ثبت‌شده: <b>${this.escape((r.path || []).join(" ← ") || "ثبت نشده")}</b></div>
           <div style="display:flex;flex-wrap:wrap;gap:7px">
-            ${Array.from({length:8},(_,i)=>{
+            ${Array.from({length:20},(_,i)=>{
               const id=`ROOM_${String(i+1).padStart(2,"0")}`;
               const done=(r.completedRooms||[]).includes(id);
               return `<span style="padding:6px 9px;border-radius:7px;background:${done ? "#173d2c" : "#242b36"};font-size:12px">${id} · ${done ? "تکمیل" : "ثبت‌نشده/ناقص"}</span>`;
@@ -116,6 +116,11 @@ export class SpecialistPanel {
           ${(r.specialistReportFa?.برداشت_متخصص || ["داده کافی برای برداشت توصیفی وجود ندارد."]).map(x=>`<div style="margin:7px 0">• ${this.escape(x)}</div>`).join("")}
           <div style="margin-top:12px;font-size:11px;opacity:.55">${this.escape(r.specialistReportFa?.methodology || "این گزارش تشخیص بالینی نیست.")}</div>
         </div>
+      </section>
+
+      <section style="margin-bottom:16px">
+        ${this.sectionTitle("نتایج ارزیابی اتاق‌های ۰۹ تا ۲۰")}
+        ${this.assessmentSummary(r.behavioralAssessment)}
       </section>
 
       <section style="margin-bottom:16px">
@@ -141,6 +146,25 @@ export class SpecialistPanel {
         </div>
       </section>
     `;
+  }
+
+  assessmentSummary(data) {
+    if (!data) return `<div style="padding:14px;background:#101620;border-radius:10px;opacity:.7">داده ارزیابی ۱۲ اتاق جدید در این جلسه موجود نیست.</div>`;
+    const confidence = value => ({ HIGH: "بالا", MODERATE: "متوسط", LOW: "پایین", NOT_AVAILABLE: "ناموجود" }[value] || "نامشخص");
+    const dimensions = Object.values(data.dimensions || {});
+    return `
+      <div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px">
+        <div style="margin-bottom:10px">اتاق‌های دارای داده: <b>${data.observedRoomCount || 0} از ۱۲</b> · رویدادهای امتیازدهی‌شده: <b>${data.scoredEventCount || 0}</b></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px">
+          ${dimensions.map(item => `
+            <div style="padding:10px;border:1px solid #283342;border-radius:8px">
+              <div style="font-weight:bold">${this.escape(item.label || "بُعد")}</div>
+              <div style="font-size:20px;margin:5px 0">${item.score === null || item.score === undefined ? "—" : this.escape(String(item.score) + " / 100")}</div>
+              <div style="font-size:11px;opacity:.65">اطمینان بر اساس نمونه: ${confidence(item.confidence)} · ${item.scoredEventCount || 0} رویداد</div>
+            </div>`).join("")}
+        </div>
+        <div style="font-size:11px;opacity:.6;margin-top:12px;line-height:1.8">${(data.limitations || []).map(x => this.escape(x)).join("<br>")}</div>
+      </div>`;
   }
 
   sectionTitle(title) {

@@ -255,18 +255,23 @@ window.addEventListener("psychgame-target", (event) => {
   const objectId = event.detail?.objectId;
   const keyMatch = String(objectId || "").match(/^ROOM_KEY_\d{2}_(\d+)$/);
   const evidenceMatch = String(objectId || "").match(/^ROOM_EVIDENCE_(\d{2})_(\d+)$/);
+  const assessmentLabel = objectId === "ASSESSMENT_EVIDENCE"
+    ? "سرنخ سناریو — بررسی کن"
+    : /^ASSESSMENT_CHOICE_[ABC]$/.test(String(objectId || ""))
+      ? activeRoom?.scenario?.choices?.[String(objectId).slice(-1).charCodeAt(0) - 65]
+      : objectId === "ASSESSMENT_EXIT" ? "در خروج — ثبت تصمیم" : null;
   const label = keyMatch
     ? `کلید شماره ${keyMatch[1]} — بردار`
     : evidenceMatch
       ? `سرنخ ${evidenceMatch[2]} — بررسی و مقایسه کن`
       : /^KEY_CLUE_/.test(String(objectId || ""))
         ? "یادداشت رمزآلود — بخوان"
-        : targetLabels[objectId];
+        : assessmentLabel || targetLabels[objectId];
   targetPrompt.textContent = label || "برای تعامل، به یک شیء نگاه کنید";
   targetPrompt.style.display = label ? "block" : "none";
   const interactButton = document.getElementById("pg-touch-interact");
   if (interactButton) {
-    interactButton.textContent = objectId ? ("تعامل: " + (targetNames[objectId] || "شیء")) : "تعامل";
+    interactButton.textContent = objectId ? ("تعامل: " + (assessmentLabel || targetNames[objectId] || "شیء")) : "تعامل";
     interactButton.style.opacity = objectId ? "1" : ".55";
   }
 });
