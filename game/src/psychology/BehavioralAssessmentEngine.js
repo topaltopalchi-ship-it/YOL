@@ -1,0 +1,107 @@
+import { BehavioralAssessmentConfig } from "../config/BehavioralAssessmentConfig.js";
+
+/**
+ * Summarizes explicitly scored assessment-task observations.
+ * Scores are task-performance indicators, not personality or clinical scores.
+ */
+export class BehavioralAssessmentEngine {
+  constructor(events = []) {
+    this.events = Array.isArray(events) ? events : [];
+    this.scenarios = BehavioralAssessmentConfig.assessmentRooms || [];
+    this.dimensions = BehavioralAssessmentConfig.assessmentDimensions || {};
+  }
+
+  analyze() {
+    const rooms = {};
+    const dimensionSamples = new Map();
+    let scoredEventCount = 0;
+
+    for (const scenario of this.scenarios) {
+      const roomEvents = this.events.filter(event =>
+        event?.assessmentRoomId === scenario.id || event?.roomId === scenario.id
+      );
+      const scoredEvents = roomEvents.filter(event => {
+        const score = Number(event?.assessmentScore);
+        return event?.type === scenario.eventType &&
+          Number.isFinite(score) && score >= 0 && score <= 100;
+      });
+      const scores = scoredEvents.map(event => Number(event.assessmentScore));
+      const score = scores.length
+        ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length)
+        : null;
+      const confidence = this.confidenceFor(scores.length);
+      scoredEventCount += scores.length;
+
+      rooms[scenario.id] = {
+        roomNumber: scenario.roomNumber,
+        title: scenario.title,
+        dimension: scenario.dimension,
+        status: scores.length ? "OBSERVED" : "NOT_OBSERVED",
+        score,
+        scoredEventCount: scores.length,
+        confidence,
+        confidenceBasis: "حجم نمونه رویدادهای امتیازدهی‌شده؛ نه اعتبارسنجی روان‌سنجی",
+        evidence: scoredEvents.map(event => ({
+          eventIndex: Number.isFinite(Number(event.eventIndex)) ? Number(event.eventIndex) : null,
+          type: event.type,
+          score: Number(event.assessmentScore),
+          observation: typeof event.observation === "string" ? event.observation.slice(0, 240) : null
+        }))
+      };
+
+      if (scores.length) {
+        if (!dimensionSamples.has(scenario.dimension)) dimensionSamples.set(scenario.dimension, []);
+        dimensionSamples.get(scenario.dimension).push({ roomId: scenario.id, score, count: scores.length });
+      }
+    }
+
+    const dimensions = {};
+    for (const [key, meta] of Object.entries(this.dimensions)) {
+      const samples = dimensionSamples.get(key) || [];
+      const score = samples.length
+        ? Math.round(samples.reduce((sum, item) => sum + item.score, 0) / samples.length)
+        : null;
+      const count = samples.reduce((sum, item) => sum + item.count, 0);
+      dimensions[key] = {
+        label: meta.label,
+        score,
+        status: samples.length ? "OBSERVED" : "NOT_OBSERVED",
+        rooms: samples.map(item => item.roomId),
+        scoredEventCount: count,
+        confidence: this.confidenceFor(count),
+        interpretation: score === null
+          ? "برای این بُعد داده امتیازدهی‌شده ثبت نشده است."
+          : "این عدد فقط خلاصه عملکرد ثبت‌شده در تکلیف‌های مرتبط است و صفت پایدار شخصیت را اندازه‌گیری نمی‌کند."
+      };
+    }
+
+    const observedRooms = Object.values(rooms).filter(room => room.status === "OBSERVED").map(room => room.title);
+    const missingRooms = Object.values(rooms).filter(room => room.status === "NOT_OBSERVED").map(room => room.title);
+
+    return {
+      schemaVersion: 1,
+      purpose: "TASK_BEHAVIOR_DESCRIPTION_ONLY",
+      scoreScale: "0-100 task-performance indicator; not a clinical or personality scale",
+      scoredEventCount,
+      observedRoomCount: observedRooms.length,
+      expectedRoomCount: this.scenarios.length,
+      observedRooms,
+      missingRooms,
+      rooms,
+      dimensions,
+      limitations: [
+        "امتیازها فقط زمانی محاسبه می‌شوند که اتاق، رویداد و assessmentScore معتبر و مشخص ثبت شده باشند.",
+        "امتیاز تکلیف، تشخیص روان‌پزشکی یا اندازه‌گیری قطعی شخصیت نیست.",
+        "میزان اطمینان فقط بر پایه تعداد رویدادهای امتیازدهی‌شده است و جای اعتبارسنجی علمی را نمی‌گیرد.",
+        "نبود داده به معنی نبود آن ویژگی یا رفتار نیست."
+      ]
+    };
+  }
+
+  confidenceFor(sampleCount) {
+    if (sampleCount >= 6) return "HIGH";
+    if (sampleCount >= 3) return "MODERATE";
+    if (sampleCount > 0) return "LOW";
+    return "NOT_AVAILABLE";
+  }
+}

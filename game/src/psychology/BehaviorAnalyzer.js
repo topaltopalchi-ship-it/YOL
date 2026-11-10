@@ -1,4 +1,5 @@
 import { ClinicalBehaviorMetrics } from "./ClinicalBehaviorMetrics.js";
+import { BehavioralAssessmentEngine } from "./BehavioralAssessmentEngine.js";
 export class BehaviorAnalyzer {
   constructor(events = []) {
     this.events = events;
@@ -14,7 +15,8 @@ export class BehaviorAnalyzer {
       helpSeeking: this.calculateHelpSeeking(),
       roomBehavior: this.calculateRoomBehavior(),
       behavioralIndicators: this.calculateBehavioralIndicators(),
-      clinicalBehaviorMetrics: new ClinicalBehaviorMetrics(this.events).analyze()
+      clinicalBehaviorMetrics: new ClinicalBehaviorMetrics(this.events).analyze(),
+      behavioralAssessment: new BehavioralAssessmentEngine(this.events).analyze()
     };
   }
 

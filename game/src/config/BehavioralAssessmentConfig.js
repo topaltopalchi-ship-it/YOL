@@ -30,6 +30,34 @@ export const BehavioralAssessmentConfig = Object.freeze({
     social_dependency: { label: "وابستگی اجتماعی", signals: ["help_seeking","companion_reliance","decision_alignment"] },
     cognitive_flexibility: { label: "انعطاف شناختی", signals: ["strategy_switching","learning_from_feedback","reversal_after_new_evidence"] }
   }),
+  assessmentRooms: Object.freeze([
+    { id: "ASSESSMENT_09", roomNumber: 9, title: "انتخاب اخلاقی", dimension: "integrity", eventType: "ASSESSMENT_ETHICAL_CHOICE", signals: ["choice_consistency", "reasoning_recorded"] },
+    { id: "ASSESSMENT_10", roomNumber: 10, title: "تصمیم‌گیری تحت فشار", dimension: "pressure_decision", eventType: "ASSESSMENT_PRESSURE_DECISION", signals: ["decision_quality", "information_use"] },
+    { id: "ASSESSMENT_11", roomNumber: 11, title: "انتخاب مسیر و ریسک", dimension: "risk_assessment", eventType: "ASSESSMENT_RISK_CHOICE", signals: ["risk_level", "benefit_considered"] },
+    { id: "ASSESSMENT_12", roomNumber: 12, title: "همکاری با دیگران", dimension: "collaboration", eventType: "ASSESSMENT_COLLABORATION_CHOICE", signals: ["help_offer", "shared_decision"] },
+    { id: "ASSESSMENT_13", roomNumber: 13, title: "مواجهه با خود", dimension: "self_awareness", eventType: "ASSESSMENT_SELF_REFLECTION", signals: ["reflection_completed", "feedback_acknowledged"] },
+    { id: "ASSESSMENT_14", roomNumber: 14, title: "حل مسئله پیچیده", dimension: "analytical_problem_solving", eventType: "ASSESSMENT_PROBLEM_SOLVING", signals: ["steps_used", "evidence_used"] },
+    { id: "ASSESSMENT_15", roomNumber: 15, title: "کنترل تکانه", dimension: "impulse_control", eventType: "ASSESSMENT_DELAYED_REWARD", signals: ["pause_before_action", "choice_after_pause"] },
+    { id: "ASSESSMENT_16", roomNumber: 16, title: "مواجهه با ابهام", dimension: "ambiguity_tolerance", eventType: "ASSESSMENT_AMBIGUITY_DECISION", signals: ["uncertainty_acknowledged", "decision_under_ambiguity"] },
+    { id: "ASSESSMENT_17", roomNumber: 17, title: "مواجهه با شکست", dimension: "resilience", eventType: "ASSESSMENT_FAILURE_RESPONSE", signals: ["retry_choice", "strategy_adaptation"] },
+    { id: "ASSESSMENT_18", roomNumber: 18, title: "مذاکره و تعارض", dimension: "conflict_resolution", eventType: "ASSESSMENT_NEGOTIATION", signals: ["perspective_considered", "resolution_choice"] },
+    { id: "ASSESSMENT_19", roomNumber: 19, title: "خلاقیت و نوآوری", dimension: "creativity", eventType: "ASSESSMENT_CREATIVE_SOLUTION", signals: ["distinct_solutions", "novel_solution_used"] },
+    { id: "ASSESSMENT_20", roomNumber: 20, title: "تصمیم نهایی ترکیبی", dimension: "integrated_decision", eventType: "ASSESSMENT_FINAL_DECISION", signals: ["cross_room_evidence_used", "final_choice_consistency"] }
+  ]),
+  assessmentDimensions: Object.freeze({
+    integrity: { label: "انتخاب اخلاقی" },
+    pressure_decision: { label: "تصمیم‌گیری در فشار" },
+    risk_assessment: { label: "ارزیابی ریسک" },
+    collaboration: { label: "همکاری" },
+    self_awareness: { label: "خودبازبینی" },
+    analytical_problem_solving: { label: "حل مسئله تحلیلی" },
+    impulse_control: { label: "مکث پیش از اقدام" },
+    ambiguity_tolerance: { label: "تصمیم در ابهام" },
+    resilience: { label: "واکنش به ناکامی" },
+    conflict_resolution: { label: "حل تعارض" },
+    creativity: { label: "راه‌حل‌های خلاقانه" },
+    integrated_decision: { label: "یکپارچگی تصمیم نهایی" }
+  }),
   rooms: Object.freeze({
     ROOM_01: ["impulsivity","rule_following","reward_sensitivity","frustration_tolerance","attention"],
     ROOM_02: ["excitement","hesitation","confidence","cognitive_flexibility"],
