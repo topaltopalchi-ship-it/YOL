@@ -364,7 +364,7 @@ function startAssessmentRoom(roomNumber, previousRoom = null) {
   const title = document.getElementById("pg-title");
   if (title) title.textContent = `YOL · اتاق ${String(safeRoomNumber).padStart(2, "0")} — ${activeRoom.scenario.title}`;
   const hint = document.getElementById("pg-hint");
-  if (hint) hint.textContent = "سرنخ را بررسی کن، یکی از گزینه‌ها را انتخاب کن و سپس از در خروج عبور کن.";
+  if (hint) { hint.textContent = activeRoom.scenario.prompt + " — سرنخ را بررسی کن، یکی از گزینه‌ها را انتخاب کن و سپس از در خروج عبور کن."; hint.style.display = "block"; }
   return true;
 }
 

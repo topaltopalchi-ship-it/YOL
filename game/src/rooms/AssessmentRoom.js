@@ -18,6 +18,8 @@ export class AssessmentRoom {
     this.tracker.log("ROOM_ENTER",{roomId:this.roomId,assessmentRoomId:this.assessmentRoomId,roomName:this.scenario.title,previousRoom:context.previousRoom||null});
     this.tracker.log("ASSESSMENT_SCENARIO_PRESENTED",{roomId:this.roomId,assessmentRoomId:this.assessmentRoomId,prompt:this.scenario.prompt});
     this.companion?.say?.(this.scenario.prompt,0,"calm");
+    const hint=globalThis.document?.getElementById?.("pg-hint");
+    if(hint){hint.textContent=this.scenario.prompt+" — سرنخ را بررسی کن و یکی از گزینه‌ها را انتخاب کن.";hint.style.display="block";}
   }
   material(color,roughness=.72){return new THREE.MeshStandardMaterial({color,roughness,metalness:.08});}
   add(id,object){object.userData.objectId=id;this.objects[id]=object;this.scene.add(object);return object;}
@@ -32,13 +34,18 @@ export class AssessmentRoom {
   }
   choose(id,reactionTimeMs=null){
     if(this.completed)return;
-    if(id==="ASSESSMENT_EVIDENCE"){this.evidenceInspected=true;this.tracker.log("ASSESSMENT_EVIDENCE_INSPECTED",{roomId:this.roomId,assessmentRoomId:this.assessmentRoomId});this.companion?.say?.(this.scenario.evidencePrompt,0,"calm");return;}
+    if(id==="ASSESSMENT_EVIDENCE"){this.evidenceInspected=true;this.tracker.log("ASSESSMENT_EVIDENCE_INSPECTED",{roomId:this.roomId,assessmentRoomId:this.assessmentRoomId});this.companion?.say?.(this.scenario.evidencePrompt,0,"calm");
+      const hint=globalThis.document?.getElementById?.("pg-hint");
+      if(hint)hint.textContent=this.scenario.evidencePrompt+" — حالا می‌توانی تصمیم بگیری.";
+      return;}
     if(!/^ASSESSMENT_CHOICE_[ABC]$/.test(id))return;
     if(this.choice&&this.choice!==id)this.choiceSwitches++;
     if(!this.firstChoiceAt)this.firstChoiceAt=performance.now();
     this.choice=id;
     this.tracker.log("ASSESSMENT_CHOICE_SELECTED",{roomId:this.roomId,assessmentRoomId:this.assessmentRoomId,choice:id,choiceIndex:id.slice(-1),choiceSwitches:this.choiceSwitches,reactionTimeMs:Number.isFinite(reactionTimeMs)?reactionTimeMs:null});
     this.companion?.say?.("انتخابت ثبت شد. اگر آماده‌ای، از در خروج عبور کن.",0,"calm");
+    const hint=globalThis.document?.getElementById?.("pg-hint");
+    if(hint)hint.textContent="انتخابت ثبت شد؛ برای پایان این اتاق، در خروج را انتخاب کن.";
   }
   finish(){
     if(this.completed||!this.choice)return false;
