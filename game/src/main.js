@@ -26,6 +26,7 @@ import { Room19 } from "./rooms/Room19.js";
 import { Room20 } from "./rooms/Room20.js";
 import { getTrainingRoomForTarget } from "./training/TrainingTargets.js";
 import { attachRoomKey } from "./rooms/RoomKeyChallenge.js";
+import { AssessmentRoom } from "./rooms/AssessmentRoom.js";
 
 const browserSmoke = new URLSearchParams(window.location.search).has("browserSmoke");
 const game = document.getElementById("game");
@@ -346,6 +347,27 @@ function startRoom06(context={previousRoom:"ROOM_05"}) { if (gameFinished || int
 function startRoom07(context={previousRoom:"ROOM_06"}) { if (gameFinished || interaction.roomNumber !== 6 || interaction.room !== activeRoom || !activeRoom.completed) return; clearRoomGeometry(); interaction.clearTargets?.(); activeRoom=new Room07(scene,tracker); activeRoom.start({...context,companion}); armRoomKey(7); interaction.setRoom(activeRoom,7); audioManager.setRoom(7); setRoomMovementBounds(7); document.getElementById("pg-title").textContent="YOL · اتاق ۰۷ — اعتماد"; companion?.say("اتاق هفتمه... اینجا باید تصمیم بگیری به کی اعتماد کنی.", 0, "tense"); }
 function startRoom08(context={previousRoom:"ROOM_07"}) { if (gameFinished || interaction.roomNumber !== 7 || interaction.room !== activeRoom || !activeRoom.completed) return; clearRoomGeometry(); interaction.clearTargets?.(); activeRoom=new Room08(scene,tracker); activeRoom.start({...context, ...behavioralHistory, companion}); armRoomKey(8); interaction.setRoom(activeRoom,8); audioManager.setRoom(8); setRoomMovementBounds(8); document.getElementById("pg-title").textContent="YOL · اتاق ۰۸ — حقیقت"; companion?.say("اتاق آخره... اینجا انتخاب‌هات دوباره برمی‌گردن سراغت.", 0, "tense"); }
 
+function startAssessmentRoom(roomNumber, previousRoom = null) {
+  const safeRoomNumber = Number(roomNumber);
+  if (safeRoomNumber < 9 || safeRoomNumber > 20) return false;
+  clearRoomGeometry();
+  interaction.clearTargets?.();
+  activeRoom = new AssessmentRoom(scene, tracker, safeRoomNumber, companion);
+  activeRoom.start({ previousRoom });
+  interaction.setRoom(activeRoom, safeRoomNumber);
+  audioManager.setRoom(safeRoomNumber);
+  camera.position.set(0, 1.7, 3.5);
+  player.rotation.set(0, 0, 0);
+  camera.rotation.copy(player.rotation);
+  player.setBounds({ minX: -5.5, maxX: 5.5, minZ: -5.5, maxZ: 5.5 });
+  mainLight.intensity = 48;
+  const title = document.getElementById("pg-title");
+  if (title) title.textContent = `YOL · اتاق ${String(safeRoomNumber).padStart(2, "0")} — ${activeRoom.scenario.title}`;
+  const hint = document.getElementById("pg-hint");
+  if (hint) hint.textContent = "سرنخ را بررسی کن، یکی از گزینه‌ها را انتخاب کن و سپس از در خروج عبور کن.";
+  return true;
+}
+
 function startTreasureRoom() {
   clearRoomGeometry(); interaction.clearTargets?.();
   const objects=[];
@@ -464,6 +486,20 @@ function showCompletionNotice(training = false) {
   close.type = "button"; close.textContent = "متوجه شدم";
   Object.assign(close.style, { padding:"11px 22px", border:"1px solid #526071", borderRadius:"10px", background:"#182330", color:"#fff", font:"inherit", cursor:"pointer" });
   close.addEventListener("click", () => overlay.remove());
+  const availablePlan = loadTrainingPlan();
+  if (availablePlan?.status === "APPROVED" && availablePlan?.assignments?.length) {
+    const trainingButton = document.createElement("button");
+    trainingButton.type = "button";
+    trainingButton.textContent = "شروع تمرین تخصصی اختیاری";
+    Object.assign(trainingButton.style, { padding:"12px 14px", border:"1px solid #668a78", borderRadius:"10px", background:"#182b25", color:"#fff", font:"inherit", fontWeight:"700", cursor:"pointer" });
+    trainingButton.addEventListener("click", () => {
+      overlay.remove();
+      gameFinished = false;
+      trainingFinished = false;
+      continueTraining("ASSESSMENT_20");
+    });
+    actions.append(trainingButton);
+  }
   if (accepted && import.meta.env.VITE_YOL_EDITION !== "public") {
 
     const specialistButton = document.createElement("button");
@@ -500,8 +536,27 @@ window.addEventListener("psychgame-training-room-complete", (event) => {
   if (roomId === "ROOM_20" && event.detail.final) { trainingFinished = true; gameFinished = true; session.saveSession({ completed: true }); session.uploadCompletedSession(); clearRoomTransitionTimers(); interaction.currentTarget = null; interaction.finishLook(); const titleEl = document.getElementById("pg-title"); const hintEl = document.getElementById("pg-hint"); const targetEl = document.getElementById("pg-target"); const interactButton = document.getElementById("pg-touch-interact"); if (titleEl) titleEl.textContent = "YOL · پایان تمرین"; if (hintEl) hintEl.textContent = "مرحله تمرینی تمام شد."; if (targetEl) targetEl.style.display = "none"; if (interactButton) interactButton.style.display = "none"; audioManager.playPulse("dark"); showCompletionNotice(true); }
 });
 
-window.addEventListener("psychgame-game-complete",(event)=>{ if(event.detail?.roomId!=="ROOM_08" || gameFinished)return; if(interaction.roomNumber !== 8 || interaction.room !== activeRoom || !activeRoom.completed)return; const plan=loadTrainingPlan(); if(plan?.assignments?.length){ clearRoomTransitionTimers(); interaction.currentTarget=null; interaction.finishLook(); continueTraining("ROOM_08"); return; } interaction.currentTarget=null; interaction.finishLook(); scheduleRoomTransition(()=>startTreasureRoom(),900); });
-window.addEventListener("psychgame-treasure-complete",()=>{ if(interaction.roomNumber!==9 || activeRoom?.getInteractableObjects==null || gameFinished)return; tracker.log("TREASURE_ROOM_COMPLETED",{roomId:"ROOM_09",reward:"18 jewels"}); finishGameWithoutTraining(); });
+window.addEventListener("psychgame-game-complete", (event) => {
+  if (event.detail?.roomId !== "ROOM_08" || gameFinished) return;
+  if (interaction.roomNumber !== 8 || interaction.room !== activeRoom || !activeRoom.completed) return;
+  interaction.currentTarget = null;
+  interaction.finishLook();
+  scheduleRoomTransition(() => startAssessmentRoom(9, "ROOM_08"), 900);
+});
+
+window.addEventListener("psychgame-assessment-room-complete", (event) => {
+  if (gameFinished || !activeRoom?.isBehavioralAssessment || !activeRoom.completed) return;
+  const roomNumber = Number(String(event.detail?.roomId || "").replace("ROOM_", ""));
+  if (roomNumber !== interaction.roomNumber || interaction.room !== activeRoom) return;
+  interaction.currentTarget = null;
+  interaction.finishLook();
+  if (roomNumber < 20) {
+    scheduleRoomTransition(() => startAssessmentRoom(roomNumber + 1, event.detail.roomId), 650);
+  } else {
+    tracker.log("ASSESSMENT_PHASE_COMPLETED", { roomId: "ROOM_20", assessmentRoomsCompleted: 12 });
+    finishGameWithoutTraining();
+  }
+});
 window.addEventListener("psychgame-audio-pulse",(event)=>{ audioManager.playPulse(event.detail?.type || "dark"); });
 window.addEventListener("psychgame-room-complete",(event)=>{
   if (gameFinished) return;

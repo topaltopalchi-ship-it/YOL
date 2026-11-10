@@ -155,6 +155,7 @@ export class SpecialistPanel {
     return `
       <div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px">
         <div style="margin-bottom:10px">اتاق‌های دارای داده: <b>${data.observedRoomCount || 0} از ۱۲</b> · رویدادهای امتیازدهی‌شده: <b>${data.scoredEventCount || 0}</b></div>
+        <div style="font-size:11px;opacity:.7;margin-bottom:10px">امتیاز ۰ تا ۱۰۰ فقط میزان تکمیل روال را نشان می‌دهد (بررسی سرنخ و ثبت تصمیم)؛ ارزش اخلاقی انتخاب یا ویژگی شخصیتی را نمره‌گذاری نمی‌کند.</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px">
           ${dimensions.map(item => `
             <div style="padding:10px;border:1px solid #283342;border-radius:8px">

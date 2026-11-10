@@ -3,6 +3,7 @@ import { AssessmentRoom } from "../game/src/rooms/AssessmentRoom.js";
 import { BehavioralAssessmentConfig } from "../game/src/config/BehavioralAssessmentConfig.js";
 
 const logged = [];
+globalThis.CustomEvent = globalThis.CustomEvent || class { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } };
 globalThis.window = { dispatchEvent(event) { this.lastEvent = event; return true; } };
 assert.equal(BehavioralAssessmentConfig.assessmentRooms.length, 12);
 
