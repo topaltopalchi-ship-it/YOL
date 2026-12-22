@@ -18,6 +18,7 @@ assert.match(source, /exactly one ordered assessment/);
 assert.doesNotMatch(source, /process\.env\.OPENAI_API_KEY/);
 assert.match(source, /clinical-safety-privacy/);
 assert.match(source, /generativelanguage\.googleapis\.com/);
+assert.doesNotMatch(source, /temperature\s*:/);
 assert.match(source, /official Google Gemini OpenAI-compatible endpoint/);
 assert.match(source, /Room(?:0[1-9]|1[0-9]|20)/);
 assert.match(source, /git", \["apply", "--check"/);
