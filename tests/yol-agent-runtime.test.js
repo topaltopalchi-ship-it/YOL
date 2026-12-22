@@ -36,7 +36,7 @@ assert.match(source, /safety\.approved/);
 assert.match(source, /not a diagnosis or evidence of clinical validity/i);
 assert.match(workflow, /workflow_dispatch:/);
 assert.match(workflow, /resume_run_id/);
-assert.match(workflow, /actions\\/download-artifact@v4/);
+assert.ok(workflow.includes("actions/download-artifact@v4"));
 assert.match(workflow, /default: review/);
 assert.match(workflow, /YOL_AGENT_API_KEY: \$\{\{ secrets\.YOL_AGENT_API_KEY \}\}/);
 assert.match(workflow, /YOL_AGENT_MODEL: \$\{\{ vars\.YOL_AGENT_MODEL \}\}/);
