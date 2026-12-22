@@ -56,8 +56,8 @@ async function ask(messages) {
           (!providerError.message && providerDiagnostic !== "{}" ? " [provider response: " + providerDiagnostic + "]" : "")
         );
         if (response.status === 429) {
-          const quotaDetails = JSON.stringify(providerError);
-          if (/per.?day|requestsperday|requests_per_day|daily quota|rpd|quota.{0,40}day|day.{0,40}quota/i.test(quotaDetails + " " + detail)) {
+          const quotaEvidence = (detail + " " + JSON.stringify(body)).slice(0, 12000);
+          if (/GenerateRequestsPerDayPerProjectPerModel-FreeTier|generate_content_free_tier_requests|requests.?per.?day|requests_per_day|per day limit exceeded|daily request quota|daily quota|free.?tier.{0,80}quota|quota.{0,80}free.?tier|rpd/i.test(quotaEvidence)) {
             throw new Error("Gemini daily request quota appears exhausted; stop this run and wait for the quota reset. " + detail + " " + providerDiagnostic);
           }
         }
