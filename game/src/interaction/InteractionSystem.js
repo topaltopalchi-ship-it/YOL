@@ -256,13 +256,6 @@ export class InteractionSystem {
       source: options.source || "KEYBOARD_OR_CENTER"
     });
 
-    if (this.roomNumber === 2) { this.handleRoom2(objectId); return; }
-    if (this.roomNumber === 3) { this.handleRoom3(objectId); return; }
-    if (this.roomNumber === 4) { this.handleRoom4(objectId); return; }
-    if (this.roomNumber === 5) { this.handleRoom5(objectId); return; }
-    if (this.roomNumber === 6) { this.handleRoom6(objectId); return; }
-    if (this.roomNumber === 7) { this.handleRoom7(objectId); return; }
-    if (this.roomNumber === 8) { this.handleRoom8(objectId); return; }
     if (this.roomNumber >= 1 && this.roomNumber <= 20) {
       if (objectId === "ASSESSMENT_RECHECK") this.room?.recordRecheck?.();
       else if (String(objectId).startsWith("ASSESSMENT_OPTION_")) this.room?.choose?.(objectId);
