@@ -5,7 +5,7 @@ const source = await readFile(new URL("../scripts/yol-agents/orchestrator.js", i
 const workflow = await readFile(new URL("../.github/workflows/yol-agent-runner.yml", import.meta.url), "utf8");
 const setup = await readFile(new URL("../docs/YOL-MULTI-AGENT-SETUP.md", import.meta.url), "utf8");
 
-assert.match(source, /Promise\.all\(roles\.map/);
+assert.doesNotMatch(source, /Promise\.all\(roles\.map/);\nassert.match(source, /for \\(const role of roles\\)/);\nassert.match(source, /retry-after/);\nassert.match(source, /daily request quota appears exhausted/);
 assert.match(source, /YOL_AGENT_API_KEY/);
 assert.match(source, /YOL_AGENT_MODE/);
 assert.match(source, /MODE === "implement"/);
