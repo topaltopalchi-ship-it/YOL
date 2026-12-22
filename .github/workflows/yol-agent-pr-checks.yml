@@ -1,0 +1,36 @@
+name: YOL Agent Runner PR Checks
+
+on:
+  push:
+    branches:
+      - fix/yol-agent-runner-review-mode
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/yol-agent-runner.yml"
+      - ".github/workflows/yol-agent-pr-checks.yml"
+      - "scripts/yol-agents/**"
+      - "tests/yol-agent-runtime.test.js"
+      - "package.json"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-agent-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Test agent runtime guardrails
+        run: npm run test:yol-agent-runtime
+      - name: Build application
+        run: npm run build
