@@ -6,8 +6,9 @@ The game observes natural gameplay behavior rather than presenting psychological
 
 ## Current release
 
-- **Rooms 01-08:** active observation phase.
-- **Rooms 09-20:** reserved for a future specialist-assigned training phase and are not part of the current release flow.
+- **Product direction:** all 20 rooms are intended to form one continuous assessment and observation journey.
+- **Rooms 01-08:** current observation foundation.
+- **Rooms 09-20:** currently contain legacy training-oriented implementations and are being redesigned as assessment-only rooms; they are not yet a validated assessment sequence.
 - Player-facing gameplay does not display psychological interpretation or diagnostic conclusions.
 
 ## What is observed
@@ -29,7 +30,7 @@ These signals are stored as gameplay events and can be aggregated for specialist
 
 ### Expanded observation domains (not diagnoses)
 
-The current analyzer also summarizes descriptive gameplay signals in these domains:
+The current analyzer summarizes descriptive gameplay signals in these domains (the scope of the final 20-room assessment remains under redesign):
 
 - attention and activity-related behavior (missed clues, inspections, idle events, action timing)
 - responses to difficult tasks (failures, blocked exits, retries, longer decisions)
@@ -46,7 +47,7 @@ game/
     rooms/          # Room implementations
     psychology/     # Behavioral tracking and analysis
     session/        # Session persistence and upload
-    training/       # Future specialist-assigned training foundation
+    training/       # Legacy training code pending removal/replacement by assessment modules
     config/         # Runtime feature/config flags
 
 server/             # Small Node.js session ingestion API
@@ -130,15 +131,13 @@ Session uploads are limited to 2 MB and stored locally in `server/data/sessions.
 
 The ingestion endpoint validates the session identifier, player code, and event collection before persistence. Completed records are protected from being overwritten by later progress uploads.
 
-## Behavioral and training boundaries
+## Assessment-only product direction
 
-The observation phase and future training phase are intentionally separated:
+YOL is being developed solely as an assessment-support platform. All 20 rooms must contribute to structured observation, task performance measurement, or collection of information relevant to specialist assessment. There will be no treatment pathway, therapeutic exercises, exposure assignments, behavioral coaching, recovery plans, or training recommendations in the product.
 
-- Rooms 01-08 collect observations only.
-- Training targets and adaptive training state are designed for Rooms 09-20.
-- Training assignments require specialist control.
-- Training logic changes difficulty/state; it does not diagnose the player.
-- Specialist review remains required before training recommendations are treated as assignments.
+Rooms 09-20 currently contain legacy training-oriented code. That code must be replaced with assessment tasks before those rooms can be considered part of the assessment journey. Existing training data and events must not be re-labelled as clinical assessment evidence without redesign and validation.
+
+Each room must define its assessment purpose, observable inputs, event schema, scoring/summary method (if evidence supports one), confounders, and limitations. Reports must distinguish directly observed gameplay behavior from clinical interpretation. No room may independently diagnose a disorder or imply a validated disorder probability.
 
 ## Testing
 
