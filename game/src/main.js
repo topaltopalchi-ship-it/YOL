@@ -121,11 +121,14 @@ function clearRoomTransitionTimers() {
   roomTransitionOverlay.style.opacity = "0";
 }
 
-startAssessmentRoom(1, null);
-interaction.setCompanion(companion);
-
 session.setConsent(false);
-tracker.log("GAME_START", { playerCode: session.getPlayerCode() });
+
+function beginAssessmentAfterConsent() {
+  if (activeRoom || gameFinished) return;
+  startAssessmentRoom(1, null);
+  interaction.setCompanion(companion);
+  if (session.hasConsent()) tracker.log("GAME_START", { playerCode: session.getPlayerCode() });
+}
 
 let audioUnlocked = false;
 function unlockGameAudio() {
@@ -187,6 +190,7 @@ function showConsentGate() {
     session.setConsent(accepted);
     overlay.remove();
     if (accepted) tracker.log("CONSENT_GRANTED");
+    beginAssessmentAfterConsent();
     window.dispatchEvent(new CustomEvent("psychgame-consent-changed", { detail: { accepted } }));
   };
   overlay.querySelector("#pg-consent-accept")?.addEventListener("click", () => close(true));
@@ -194,6 +198,7 @@ function showConsentGate() {
 }
 
 showConsentGate();
+if (!PsychGameConfig.dataCollectionEnabled) beginAssessmentAfterConsent();
 
 const targetLabels = {
   RED_BUTTON: "دکمه قرمز — فشار بده",
