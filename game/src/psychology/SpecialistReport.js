@@ -167,6 +167,18 @@ export class SpecialistReport {
       completedRooms,
       missingRooms,
       dataQuality,
+      roomObservations: expectedRooms.map(roomId => ({
+        roomId,
+        observed: Boolean(rooms[roomId]),
+        completed: completedRooms.includes(roomId),
+        eventCount: rooms[roomId]?.events ?? 0,
+        interactions: rooms[roomId]?.interactions ?? 0,
+        decisions: rooms[roomId]?.decisions ?? 0,
+        inspections: rooms[roomId]?.inspections ?? 0,
+        failures: rooms[roomId]?.failures ?? 0,
+        durationMs: rooms[roomId]?.durationMs ?? null,
+        assessment: assessmentRoomSummary[roomId] ?? null
+      })),
       assessmentRooms: assessmentRoomSummary,
       observedBehavior: "Rooms 09–20 currently use a shared visual cue-selection prototype. Response counts, choice distribution, cue-match responses, and response latency are descriptive task observations only; the proposed investigation areas are not yet independently measured or clinically validated."
     };
