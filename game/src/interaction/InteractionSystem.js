@@ -287,9 +287,21 @@ export class InteractionSystem {
   }
 
   collectRoomKey(objectId, challengeCompleted = false, challengeResult = null) {
-    const match = String(objectId).match(/^ROOM_KEY_(\\d{2})_(\\d+)$/);
+    const match = String(objectId).match(/^ROOM_KEY_(\d{2})_(\d+)$/);
     const keyNumber = match ? Number(match[2]) : 1;
     if (!challengeCompleted) {
+      const expectedKey = this.roomKeysFound + 1;
+      if (keyNumber !== expectedKey) {
+        this.tracker.log("ROOM_KEY_ORDER_BLOCKED", {
+          roomId:`ROOM_${String(this.roomNumber).padStart(2,"0")}`,
+          attemptedKey:keyNumber,
+          expectedKey
+        });
+        this.companion?.say(keyNumber > expectedKey
+          ? `اول باید کلید شماره ${expectedKey} رو پیدا کنی.`
+          : "این کلید رو قبلاً برداشتی؛ دنبال کلید بعدی بگرد.");
+        return;
+      }
       const opened = this.goldenKeyChallenge?.open(this.roomNumber, keyNumber, objectId);
       if (!opened) {
         this.tracker.log("ROOM_GOLDEN_KEY_CHALLENGE_UNAVAILABLE", {
