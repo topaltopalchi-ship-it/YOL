@@ -119,7 +119,10 @@ export class SessionManager {
   }
 
   getSessionData() {
-    return {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile(),trainingRecommendations:this.getTrainingRecommendations(),trainingPlan:this.getTrainingPlan(),trainingPlanApproved:this.isTrainingPlanApproved(),trainingResult:this.getTrainingResult(),trainingProgress:this.getTrainingProgress(),trainingConsistency:this.getTrainingConsistency()};
+    const data = {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile(),trainingRecommendations:this.getTrainingRecommendations(),trainingPlan:this.getTrainingPlan(),trainingPlanApproved:this.isTrainingPlanApproved(),trainingResult:this.getTrainingResult(),trainingProgress:this.getTrainingProgress(),trainingConsistency:this.getTrainingConsistency()};
+    // Persist a clinician-readable English report snapshot with the session record.
+    data.reportEnglish = SpecialistReport.build(data).reportEnglish;
+    return data;
   }
 
   getReport(){return SpecialistReport.build(this.getSessionData());}
