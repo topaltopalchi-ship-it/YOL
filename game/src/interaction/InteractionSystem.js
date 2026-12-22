@@ -35,8 +35,7 @@ export class InteractionSystem {
     });
     window.addEventListener("psychgame-game-complete", () => {
       // Main.js is the authoritative owner of the final-game state.
-      // Do not set this.gameFinished here: when a Training Plan exists,
-      // Main.js must be able to receive this event and enter Training.
+      // Main.js owns the final assessment state and transition.
       this.currentTarget = null;
       this.finishLook();
       window.dispatchEvent(new CustomEvent("psychgame-target", { detail: { objectId: null } }));
