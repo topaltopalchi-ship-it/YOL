@@ -105,15 +105,28 @@ try {
   assert.match(preflight.headers.get("access-control-allow-methods") || "", /POST/);
   assert.match(preflight.headers.get("access-control-allow-headers") || "", /Authorization/);
 
-  const report = {
+  const report = SpecialistReport.build({
     sessionId: "smoke-session",
     playerCode: "PLAYER-SMOKE",
-    events: [],
-    eventCount: 0,
-    sessionDurationMs: 0,
-    completedRooms: [],
-    path: []
-  };
+    sessionStart: new Date().toISOString(),
+    events: [
+      { eventIndex: 0, type: "ROOM_ENTER", roomId: "ROOM_01", elapsedMs: 100 },
+      { eventIndex: 1, type: "RED_BUTTON_PRESS", roomId: "ROOM_01", elapsedMs: 1200 }
+    ],
+    analysis: {
+      exploration: "LOW",
+      riskTaking: "MODERATE",
+      persistence: "LOW",
+      strategyChange: "NOT_OBSERVED",
+      decisionLatency: "NOT_OBSERVED",
+      helpSeeking: "NOT_OBSERVED",
+      roomBehavior: {}
+    }
+  });
+  assert.equal(report.sessionId, "smoke-session");
+  assert.equal(report.playerCode, "PLAYER-SMOKE");
+  assert.equal(report.events.length, 2);
+  assert.ok(Array.isArray(report.completedRooms));
 
   const invalid = await request("/api/sessions", {
     method: "POST",
