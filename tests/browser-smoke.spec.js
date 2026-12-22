@@ -109,8 +109,15 @@ test("explicit consent gate is shown before telemetry starts", async ({ page }) 
   await expect(page.locator("#pg-consent-decline")).toBeVisible();
   const before = await page.evaluate(() => window.psychGame?.getPlayerCode?.());
   expect(before).toBeTruthy();
+  expect(await page.evaluate(() => window.psychGame?.getAssessmentState?.())).toBeNull();
   await page.locator("#pg-consent-decline").click();
   await expect(page.locator("#pg-consent")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.psychGame?.getAssessmentState?.()?.roomNumber)).toBe(1);
+  const unconsentedSession = await page.evaluate(() => {
+    const code = window.psychGame?.getPlayerCode?.();
+    return code ? localStorage.getItem(`psychgame_${code}`) : null;
+  });
+  expect(unconsentedSession).toBeNull();
 });
 
 test("desktop browser smoke test", async ({ page }) => {
