@@ -120,8 +120,8 @@ export class AssessmentRoom {
       roomId: this.roomId,
       roomName: this.spec.title,
       investigationArea: this.spec.investigationArea,
-      taskType: "VISUAL_CUE_SELECTION",
-      taskVersion: "1.0.0",
+      taskType: this.getTaskType(),
+      taskVersion: "1.4.0",
       previousRoom: context.previousRoom || (this.roomNumber === 9 ? "ROOM_08" : `ROOM_${String(this.roomNumber - 1).padStart(2, "0")}`)
     });
     this.beginTrial();
@@ -134,7 +134,7 @@ export class AssessmentRoom {
     this.stimulusVisible = this.stimulusDelayMs === 0;
     this.trialStartedAt = this.stimulusVisible ? this.trialInitiatedAt : 0;
     this.cue.visible = this.stimulusVisible;
-    this.noGo = (this.roomNumber === 15 && this.trialIndex % 3 === 2) || (this.roomNumber === 9 && this.trialIndex % 4 === 3);
+    this.noGo = ([1, 9].includes(this.roomNumber) && this.trialIndex % 4 === 3) || (this.roomNumber === 15 && this.trialIndex % 3 === 2);
     this.noGoDeadline = this.noGo ? this.trialStartedAt + 1400 : 0;
     this.noGoRecorded = false;
     this.secondaryPhase = 0;
@@ -147,21 +147,33 @@ export class AssessmentRoom {
     this.nextSecondaryFlashAt = this.roomNumber === 18 ? this.trialInitiatedAt + 180 : 0;
     if (this.distractorCue && this.roomNumber === 18) this.distractorCue.visible = false;
     this.rule = (this.roomNumber === 19 || this.roomNumber === 20) && this.trialIndex >= 3 ? "REVERSED_MATCH" : "MATCH_CUE";
-    const preferenceOnly = this.roomNumber === 16 || this.roomNumber === 17;
-    const ambiguous = this.roomNumber === 12;
+    const preferenceOnly = [7, 8, 16, 17].includes(this.roomNumber);
+    const ambiguous = this.roomNumber === 6 || this.roomNumber === 12;
+    const memoryTask = this.roomNumber === 3;
     const consistencySequence = [0, 1, 2, 0, 1, 2, 0, 1, 2, 0];
-    this.expectedOption = preferenceOnly || ambiguous || this.noGo
+    this.routeCosts = this.roomNumber === 4 ? [[4,2,5],[3,5,2],[2,4,3],[5,3,4],[3,2,4],[4,5,2]][this.trialIndex] : null;
+    this.expectedOption = preferenceOnly || ambiguous || this.noGo || memoryTask
       ? null
+      : this.roomNumber === 4 ? this.routeCosts.indexOf(Math.min(...this.routeCosts))
       : this.roomNumber === 13 ? 1
       : this.roomNumber === 10 ? consistencySequence[this.trialIndex]
       : (this.trialIndex * 2 + this.roomNumber) % 3;
     const cueIndex = this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption;
-    const cueColor = this.noGo ? 0x252b32 : ambiguous ? 0x89919a : preferenceOnly ? 0x89919a : COLORS[cueIndex];
+    const cueColor = this.noGo ? 0x252b32 : (ambiguous || preferenceOnly || memoryTask) ? 0x89919a : COLORS[cueIndex];
     this.cue.material.color.setHex(cueColor);
     this.cue.material.emissive.setHex(cueColor);
+    if (memoryTask) {
+      this.memorySequence = Array.from({ length: this.trialIndex + 2 }, (_, index) => (index * 2 + this.trialIndex) % 3);
+      this.memoryResponseIndex = 0;
+      this.memoryPhase = "presenting";
+      this.memoryIndex = 0;
+      this.memoryFlashOn = false;
+      this.memoryNextAt = this.trialInitiatedAt + 350;
+      this.cue.visible = false;
+    }
     this.tracker.log("ASSESSMENT_TRIAL_STARTED", {
       roomId: this.roomId, trialIndex: this.trialIndex + 1, trialCount: this.trialCount,
-      taskVersion: "1.3.0", taskType: this.roomNumber === 9 ? "SUSTAINED_ATTENTION" : this.roomNumber === 10 ? "DECISION_CONSISTENCY" : this.roomNumber === 11 ? "DISTRACTOR_RESISTANCE" : this.roomNumber === 12 ? "AMBIGUOUS_CHOICE" : this.roomNumber === 13 ? "REPETITIVE_RESPONSE_OBSERVATION" : this.roomNumber === 14 ? "RESPONSE_LATENCY" : this.roomNumber === 15 ? "GO_NO_GO" : this.roomNumber === 16 ? "APPROACH_AVOIDANCE_CHOICE" : this.roomNumber === 17 ? "DELAY_CHOICE" : this.roomNumber === 18 ? "DIVIDED_ATTENTION" : this.roomNumber === 19 ? "COGNITIVE_FLEXIBILITY" : "INTEGRATED_RELIABILITY_CHECK", rule: this.noGo ? "NO_GO" : this.rule,
+      taskVersion: "1.4.0", taskType: this.getTaskType(), rule: this.noGo ? "NO_GO" : this.rule,
       cueIndex: Number.isInteger(cueIndex) ? cueIndex : null,
       responseScored: !preferenceOnly && !ambiguous && !this.noGo,
       stimulusDelayMs: this.stimulusDelayMs,
@@ -184,6 +196,20 @@ export class AssessmentRoom {
       else if (ambiguous) hint.textContent = "نشانه مبهم است؛ اگر اطلاعات کافی نیست، گزینه «نامشخص» را انتخاب کن.";
       else if (preferenceOnly) hint.textContent = "پاسخ درست یا غلطی وجود ندارد؛ ترجیح خود را ثبت کن.";
       else if (this.rule === "REVERSED_MATCH") hint.textContent = "قاعده تغییر کرده است: ترتیب رنگ‌ها آبی، نارنجی، سبز است؛ رنگ بعدی پس از نشانه را انتخاب کن.";
+      else if (this.roomNumber === 3) hint.textContent = "دنباله رنگ‌ها را مشاهده کن؛ پس از پایان نمایش، همان ترتیب را بازسازی کن.";
+      else if (this.roomNumber === 4) hint.textContent = `هزینه مسیرها: چپ ${this.routeCosts[0]}، وسط ${this.routeCosts[1]}، راست ${this.routeCosts[2]}؛ مسیر کم‌هزینه‌تر را انتخاب کن.`;
+      else if (this.roomNumber === 7) {
+        const scenarios = [
+          "موقعیت: همکار در پیام کوتاهی می‌نویسد «بعداً صحبت کنیم».",
+          "موقعیت: دوستی دیر پاسخ داده و دلیل آن مشخص نیست.",
+          "موقعیت: فردی در گفتگو برای چند لحظه سکوت می‌کند.",
+          "موقعیت: همکارت با لحنی کوتاه می‌گوید «متوجه شدم».",
+          "موقعیت: دوستی برنامه‌ای را بدون توضیح تغییر می‌دهد.",
+          "موقعیت: فردی هنگام گفتگو کمتر از معمول تماس چشمی دارد."
+        ];
+        hint.textContent = scenarios[this.trialIndex] + " چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت. هیچ پاسخ درست یا غلطی وجود ندارد.";
+      }
+      else if (this.roomNumber === 8) hint.textContent = ["در این جلسه میزان خستگی خود را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","سطح فشار روانی احساس‌شده در حال حاضر را چگونه توصیف می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","کیفیت خواب اخیرت را چگونه ارزیابی می‌کنی؟ چپ: ضعیف؛ وسط: متوسط؛ راست: خوب."][this.trialIndex];
       else hint.textContent = this.spec.prompt;
     }
     const target = document.getElementById("pg-target");
