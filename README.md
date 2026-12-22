@@ -138,13 +138,13 @@ The room-by-room design specification is maintained in [docs/YOL-20-ROOM-ASSESSM
 
 YOL is being developed solely as an assessment-support platform. All 20 rooms must contribute to structured observation, task performance measurement, or collection of information relevant to specialist assessment. There will be no treatment pathway, therapeutic exercises, exposure assignments, behavioral coaching, recovery plans, or training recommendations in the product.
 
-Legacy training room classes and the training engine modules have been removed from this branch. Rooms 09-20 now use a shared visual cue-selection prototype and are connected to the 20-room route. This is not yet a set of twelve domain-specific instruments: the proposed investigation areas must not be interpreted as measured clinical constructs until room-specific tasks are implemented and independently validated. Historical training records are not assessment evidence.
+Legacy training room classes and the training engine modules have been removed from this branch. All 20 rooms now use the assessment-only route and a shared runtime with task-specific engineering prototypes: response inhibition, selective/sustained attention, working memory, spatial planning, repeated information checking, ambiguity processing, social-cue interpretation, self-reported context, distractor resistance, response latency, neutral choice patterns, delay choice, divided attention, rule switching, and an integrated consistency check. These are prototype tasks, not standardized or clinically validated instruments. Their labels must not be interpreted as established measurements of disorders or clinical constructs. Historical training records are not assessment evidence.
 
 Each room must define its assessment purpose, observable inputs, event schema, scoring/summary method (if evidence supports one), confounders, and limitations. Reports must distinguish directly observed gameplay behavior from clinical interpretation. No room may independently diagnose a disorder or imply a validated disorder probability.
 
 ## Testing
 
-Browser smoke tests use Playwright and cover the core progression through the currently released rooms.
+Browser smoke tests use Playwright. The assessment runtime test exercises all 20 room task flows and the English specialist report.
 
 Run them locally with:
 
@@ -161,5 +161,7 @@ Gameplay events may contain sensitive behavioral information. Production deploym
 PsychGame is an assessment-support tool. Its behavioral observations should be interpreted by a qualified professional and must not be presented as an automated clinical diagnosis.
 
 
-## Local-only storage
-The current YOL build does not use any cloud database. Behavioral session records are saved on-device only after the player gives consent. Use only test data; local browser storage is not a secure medical-record system. Reports provide behavioral observations and are not a clinical diagnosis.
+## Storage and specialist access
+The game saves a local session copy and uploads only when the participant has explicitly consented and remote upload is enabled. The Node.js API currently persists sessions and patient records as JSON files; it is not a managed clinical database. The specialist page supports a remote connection using the API base URL and the server-side `ADMIN_TOKEN`, entered at login and held in page memory only. Never put `ADMIN_TOKEN` in a `VITE_*` variable or ship it with the game.
+
+This remote bearer-token flow is an access-control layer for a controlled prototype, not a complete multi-user clinical identity system. Before real clinical deployment, replace the shared admin token with individual clinician accounts, role-based access, short-lived sessions, audit logs, encrypted database/storage, backup and deletion workflows, and a tested retention policy. Until those controls and independent clinical validation are complete, use test data only.
