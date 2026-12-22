@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoomGoldenKeyChallenge } from "../rooms/RoomGoldenKeyChallenge.js";
 
 export class InteractionSystem {
   constructor(camera, tracker, scene = null, mainLight = null) {
@@ -22,6 +23,7 @@ export class InteractionSystem {
     this.roomEntryAt = performance.now();
     this.keyClueCount = 0;
     this.exitBlockCount = 0;
+    this.goldenKeyChallenge = new RoomGoldenKeyChallenge(this.tracker, (id, result) => this.collectRoomKey(id, true, result));
     this.completed = false;
     this.gameFinished = false;
     this.room8CompletionTimer = null;
@@ -62,7 +64,7 @@ export class InteractionSystem {
     if (Array.isArray(keyChallenge?.evidence)) keyChallenge.evidence.forEach(item => this.register(item, item.userData.objectId));
   }
 
-  clearTargets() { if (this.room8CompletionTimer) clearTimeout(this.room8CompletionTimer); if (this.room3CompletionTimer) clearTimeout(this.room3CompletionTimer); this.room8CompletionTimer = null; this.room3CompletionTimer = null; this.finishLook(); this.lastLookedObject = null; this.lookStartTime = null; this.interactables = []; this.currentTarget = null; this.exitDoor = null; this.keyFound = false; this.roomKeysFound = 0; this.completed = false; this.buttonPressed = false; this.buttonAttempts = 0; this.buttonFirstSeenTime = null; this.room8GameCompleteDispatched = false; this.interactionCounts = {}; this.roomEntryAt = performance.now(); this.keyClueCount = 0; this.exitBlockCount = 0; }
+  clearTargets() { this.goldenKeyChallenge?.destroy(); if (this.room8CompletionTimer) clearTimeout(this.room8CompletionTimer); if (this.room3CompletionTimer) clearTimeout(this.room3CompletionTimer); this.room8CompletionTimer = null; this.room3CompletionTimer = null; this.finishLook(); this.lastLookedObject = null; this.lookStartTime = null; this.interactables = []; this.currentTarget = null; this.exitDoor = null; this.keyFound = false; this.roomKeysFound = 0; this.completed = false; this.buttonPressed = false; this.buttonAttempts = 0; this.buttonFirstSeenTime = null; this.room8GameCompleteDispatched = false; this.interactionCounts = {}; this.roomEntryAt = performance.now(); this.keyClueCount = 0; this.exitBlockCount = 0; }
 
   register(object, objectId) {
     object.userData.interactable = true;
@@ -284,9 +286,18 @@ export class InteractionSystem {
     }
   }
 
-  collectRoomKey(objectId) {
-    const match = String(objectId).match(/^ROOM_KEY_\d{2}_(\d+)$/);
-    const keyNumber = match ? Number(match[1]) : 1;
+  collectRoomKey(objectId, challengeCompleted = false, challengeResult = null) {
+    const match = String(objectId).match(/^ROOM_KEY_(\\d{2})_(\\d+)$/);
+    const keyNumber = match ? Number(match[2]) : 1;
+    if (!challengeCompleted) {
+      const opened = this.goldenKeyChallenge?.open(this.roomNumber, keyNumber, objectId);
+      if (!opened) {
+        this.tracker.log("ROOM_GOLDEN_KEY_CHALLENGE_UNAVAILABLE", {
+          roomId:`ROOM_${String(this.roomNumber).padStart(2,"0")}`, objectId, keyNumber
+        });
+      }
+      return;
+    }
     const expected = this.roomKeysFound + 1;
     if (keyNumber !== expected) {
       this.tracker.log("ROOM_KEY_ORDER_BLOCKED", {
@@ -304,7 +315,9 @@ export class InteractionSystem {
     this.tracker.log("KEY_FOUND", {
       objectId, keyNumber, keysFound:this.roomKeysFound, keysRequired:3,
       roomId:`ROOM_${String(this.roomNumber).padStart(2,"0")}`,
-      source:"ORDERED_ROOM_KEY"
+      source:"ORDERED_ROOM_KEY",
+      challengeId:challengeResult?.challengeId ?? null,
+      challengeCorrect:typeof challengeResult?.correct === "boolean" ? challengeResult.correct : null
     });
     const key = this.interactables.find(object => object?.userData?.objectId === objectId);
     if (key) {
