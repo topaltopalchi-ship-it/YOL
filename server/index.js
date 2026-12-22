@@ -1,4 +1,5 @@
 import http from "node:http";
+import { timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +17,9 @@ const NODE_ENV = String(process.env.NODE_ENV || "development").toLowerCase();
 if (NODE_ENV === "production") {
   if (!AUTHOR_TOKEN) throw new Error("AUTHOR_TOKEN must be configured in production");
   if (!ADMIN_TOKEN) throw new Error("ADMIN_TOKEN must be configured in production");
+  if (AUTHOR_TOKEN.length < 32) throw new Error("AUTHOR_TOKEN must be at least 32 characters in production");
+  if (ADMIN_TOKEN.length < 32) throw new Error("ADMIN_TOKEN must be at least 32 characters in production");
+  if (AUTHOR_TOKEN === ADMIN_TOKEN) throw new Error("AUTHOR_TOKEN and ADMIN_TOKEN must be different in production");
   if (!CORS_ORIGIN || CORS_ORIGIN === "*") throw new Error("CORS_ORIGIN must be an exact origin in production");
 }
 
@@ -60,20 +64,32 @@ function isValidSessionReport(report) {
   );
 }
 
+function hasBearerToken(req, expectedToken) {
+  if (!expectedToken) return false;
+  const header = String(req.headers.authorization || "");
+  if (!header.startsWith("Bearer ")) return false;
+  const supplied = Buffer.from(header.slice(7), "utf8");
+  const expected = Buffer.from(expectedToken, "utf8");
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
 function ingestAuthorized(req) {
-  if (!AUTHOR_TOKEN) return true;
-  return req.headers.authorization === "Bearer " + AUTHOR_TOKEN;
+  if (!AUTHOR_TOKEN) return NODE_ENV !== "production";
+  return hasBearerToken(req, AUTHOR_TOKEN);
 }
 
 function adminAuthorized(req) {
-  if (!ADMIN_TOKEN) return false;
-  return req.headers.authorization === "Bearer " + ADMIN_TOKEN;
+  return hasBearerToken(req, ADMIN_TOKEN);
 }
 
 function send(res, status, body) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
     "Access-Control-Allow-Origin": CORS_ORIGIN,
+    "Vary": "Origin",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
   });
