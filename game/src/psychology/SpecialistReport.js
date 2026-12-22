@@ -128,21 +128,26 @@ export class SpecialistReport {
       const roomId = `ROOM_${String(roomNumber).padStart(2, "0")}`;
       const roomEvents = events.filter(event => inferRoomId(event) === roomId);
       const responses = roomEvents.filter(event => event.type === "ASSESSMENT_RESPONSE");
+      const outcomes = roomEvents.filter(event => event.type === "ASSESSMENT_RESPONSE" || event.type === "ASSESSMENT_NO_RESPONSE");
       const entry = roomEvents.find(event => event.type === "ROOM_ENTER");
       const completed = roomEvents.some(event => event.type === "ROOM_COMPLETED");
-      const latencies = responses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
-      const optionCounts = { A: 0, B: 0, C: 0 };
+      const latencies = outcomes.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+      const optionCounts = { A: 0, B: 0, C: 0, UNKNOWN: 0 };
       for (const response of responses) {
-        const key = ["A", "B", "C"][Number(response.selectedOption)];
+        const key = ["A", "B", "C", "UNKNOWN"][Number(response.selectedOption)];
         if (key) optionCounts[key] += 1;
       }
       assessmentRoomSummary[roomId] = {
         title: entry?.roomName ?? null,
         investigationArea: entry?.investigationArea ?? null,
-        taskType: responses[0]?.taskType ?? null,
+        taskTypes: [...new Set(outcomes.map(event => event.taskType).filter(Boolean))],
         taskVersion: entry?.taskVersion ?? null,
+        trialOutcomes: outcomes.length,
         responseCount: responses.length,
-        correctResponses: responses.filter(event => event.correct === true).length,
+        withheldResponses: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length,
+        correctResponses: outcomes.filter(event => event.correct === true).length,
+        incorrectResponses: outcomes.filter(event => event.correct === false).length,
+        unscoredResponses: outcomes.filter(event => event.correct === null || event.correct === undefined).length,
         meanResponseLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null,
         optionCounts,
         completionStatus: completed ? "completed" : roomEvents.length ? "incomplete" : "not_observed"
