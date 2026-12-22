@@ -123,7 +123,7 @@ async function main() {
     { role: "system", content: "You are the YOL coordinating director. Synthesize the six specialist reviews into an evidence-bounded report. Return valid JSON only with keys executive_summary, architecture_findings, room_by_room_assessment (exactly 20 entries, Room01 through Room20), scientific_limitations, safety_blockers, prioritized_roadmap, release_readiness. Distinguish observed code facts from hypotheses and recommendations. Do not diagnose or claim clinical validity." },
     { role: "user", content: "TASK:\n" + TASK + "\nSPECIALIST REPORTS:\n" + JSON.stringify(reviews) }
   ]));
-  const expectedRoomIds = ROOM_FILES.map(file => file.match(/Room(\\d+)\\.js$/)[1]);
+  const expectedRoomIds = ROOM_FILES.map(file => file.match(/Room(\d+)\.js$/)[1]);
   const actualRoomIds = Array.isArray(manager.room_by_room_assessment)
     ? manager.room_by_room_assessment.map(item => String(item.room_id || "").replace(/^Room/i, ""))
     : [];
