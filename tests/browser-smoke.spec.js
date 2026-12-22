@@ -189,3 +189,13 @@ test("all twenty assessment rooms run in order and produce the final completion 
   expect(snapshot.completedRooms).toHaveLength(20);
   expect(snapshot.events.some(event => String(event.type).startsWith("TRAINING_"))).toBe(false);
 });
+
+
+test("clinician dashboard clearly labels shared-token access as a prototype", async ({ page }) => {
+  await page.goto("./clinician.html", { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveTitle(/YOL/);
+  await expect(page.locator("body")).toContainText("کلید مشترک مدیر سرور");
+  await expect(page.locator("body")).toContainText("حساب مستقل");
+  await expect(page.locator("body")).toContainText("نام کاربری و رمز عبور پایین فقط قفل محلی آزمایشی هستند");
+  await expect(page.locator("#login")).toContainText("اتصال سروری / ورود محلی آزمایشی");
+});
