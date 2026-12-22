@@ -194,7 +194,7 @@ export class SpecialistReport {
     };
 
     const specialistReportEn = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       language: "en",
       title: "YOL Specialist Assessment Report",
       purpose: "Structured description of observed task behavior for clinician review.",
