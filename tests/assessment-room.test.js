@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
 import { AssessmentRoom, ASSESSMENT_ROOM_SPECS } from "../game/src/rooms/AssessmentRoom.js";
 import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 
@@ -47,4 +49,11 @@ assert.equal(report.specialistReportEn.roomObservations.length, 20);
 assert.equal(report.assessmentRoomSummary.ROOM_09.responseCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_20.completionStatus, "completed");
 assert.match(report.specialistReportEn.interpretationBoundary, /not a diagnosis/i);
+
+const clinicianHtml = fs.readFileSync(new URL("../game/clinician.html", import.meta.url), "utf8");
+const clinicianScript = clinicianHtml.match(/<script>([\\s\\S]*?)<\\/script>/i);
+assert.ok(clinicianScript, "clinician page must contain its application script");
+new vm.Script(clinicianScript[1], { filename: "game/clinician.html" });
+assert.match(clinicianHtml, /YOL Specialist Assessment Report/);
+assert.doesNotMatch(clinicianHtml, /trainingPlan|trainingResult/);
 console.log("YOL assessment room runtime tests passed");
