@@ -273,7 +273,21 @@ window.psychGame = {
       interaction.currentTarget = target;
       interaction.interact({ source: "BROWSER_SMOKE" });
       return true;
-    }
+    },
+    getAssessmentState: () => activeRoom instanceof AssessmentRoom ? {
+      roomNumber: activeRoom.roomNumber,
+      trialIndex: activeRoom.trialIndex,
+      trialCount: activeRoom.trialCount,
+      noGo: activeRoom.noGo,
+      stimulusVisible: activeRoom.stimulusVisible,
+      memoryPhase: activeRoom.memoryPhase,
+      memorySequence: [...(activeRoom.memorySequence || [])],
+      memoryResponseIndex: activeRoom.memoryResponseIndex,
+      secondaryPhase: activeRoom.secondaryPhase,
+      secondaryFlashSequenceDone: activeRoom.secondaryFlashSequenceDone,
+      secondaryExpectedCount: activeRoom.secondaryExpectedCount,
+      completed: activeRoom.completed
+    } : null
   } : {})
 };
 
