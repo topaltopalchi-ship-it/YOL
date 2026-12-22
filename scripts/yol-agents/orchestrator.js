@@ -27,7 +27,7 @@ async function ask(messages) {
       const response = await fetch(API_URL, {
         method: "POST",
         headers: { authorization: "Bearer " + API_KEY, "content-type": "application/json" },
-        body: JSON.stringify({ model: MODEL, temperature: 0.1, messages }),
+        body: JSON.stringify({ model: MODEL, messages }),
         signal: AbortSignal.timeout(90000)
       });
       const body = await response.json().catch(() => ({}));
