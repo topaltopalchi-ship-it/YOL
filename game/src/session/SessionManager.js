@@ -16,6 +16,7 @@ export class SessionManager {
     this.trainingPlanKey = `psychgame_training_${this.playerCode}`;
     this.lastRemoteUpload = 0;
     this.completedUploadStarted = false;
+    this.remoteUploadPromise = null;
     this.tracker.onEvent = () => this.saveSession();
     window.addEventListener("pagehide", () => this.saveSession());
     window.addEventListener("psychgame-training-phase-completed", () => this.saveSession({ completed: true }));
@@ -149,6 +150,62 @@ export class SessionManager {
     }
   }
   resetTrainingUploadState(){this.completedUploadStarted=false;this.lastRemoteUpload=0;}
-  uploadCompletedSession(){if(!PsychGameConfig.dataCollectionEnabled || !this.playerConsent)return Promise.resolve({skipped:true,reason:"consent-not-granted"});this.saveSession({completed:true});this.completedUploadStarted=true;return Promise.resolve({saved:true,localOnly:true});}
+  async uploadCompletedSession() {
+    if (!PsychGameConfig.dataCollectionEnabled || !this.playerConsent) {
+      return { skipped: true, reason: "consent-not-granted" };
+    }
+
+    this.saveSession({ completed: true });
+
+    if (!PsychGameConfig.dataUploadEnabled) {
+      return { saved: true, localOnly: true, reason: "remote-upload-disabled" };
+    }
+    if (!PsychGameConfig.apiUrl) {
+      return { saved: true, localOnly: true, reason: "api-url-not-configured" };
+    }
+    if (this.completedUploadStarted) {
+      return { saved: true, uploaded: true, duplicate: true };
+    }
+    if (this.remoteUploadPromise) return this.remoteUploadPromise;
+
+    this.remoteUploadPromise = (async () => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      try {
+        const headers = { "Content-Type": "application/json" };
+        if (PsychGameConfig.authorToken) {
+          headers.Authorization = `Bearer ${PsychGameConfig.authorToken}`;
+        }
+        const response = await fetch(`${PsychGameConfig.apiUrl}/api/sessions`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ report: this.getReport(), completed: true }),
+          credentials: "omit",
+          signal: controller.signal
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const error = new Error(payload.error || `Session upload failed (HTTP ${response.status})`);
+          error.status = response.status;
+          throw error;
+        }
+        this.completedUploadStarted = true;
+        return { saved: true, uploaded: true, id: payload.id || this.getSessionId() };
+      } catch (error) {
+        console.warn("[YOL] Completed session upload failed; local copy was preserved.", error);
+        return {
+          saved: true,
+          uploaded: false,
+          reason: error?.name === "AbortError" ? "upload-timeout" : "upload-failed",
+          status: Number(error?.status) || null
+        };
+      } finally {
+        clearTimeout(timeout);
+        this.remoteUploadPromise = null;
+      }
+    })();
+
+    return this.remoteUploadPromise;
+  }
   exportSession(){return JSON.stringify(this.getReport(),null,2);}
 }
