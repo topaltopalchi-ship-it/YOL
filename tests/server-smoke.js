@@ -65,8 +65,10 @@ async function request(url, options = {}) {
 
 try {
   await assertProductionGuard({ AUTHOR_TOKEN: "", CORS_ORIGIN: "http://test.local" }, "AUTHOR_TOKEN must be configured in production");
-  await assertProductionGuard({ AUTHOR_TOKEN: "production-test-token", ADMIN_TOKEN: "", CORS_ORIGIN: "http://test.local" }, "ADMIN_TOKEN must be configured in production");
-  await assertProductionGuard({ AUTHOR_TOKEN: "production-test-token", ADMIN_TOKEN: "admin-test-token", CORS_ORIGIN: "*" }, "CORS_ORIGIN must be an exact origin in production");
+  await assertProductionGuard({ AUTHOR_TOKEN: "A".repeat(40), ADMIN_TOKEN: "", CORS_ORIGIN: "http://test.local" }, "ADMIN_TOKEN must be configured in production");
+  await assertProductionGuard({ AUTHOR_TOKEN: "short-token", ADMIN_TOKEN: "B".repeat(40), CORS_ORIGIN: "http://test.local" }, "AUTHOR_TOKEN must be at least 32 characters in production");
+  await assertProductionGuard({ AUTHOR_TOKEN: "A".repeat(40), ADMIN_TOKEN: "A".repeat(40), CORS_ORIGIN: "http://test.local" }, "AUTHOR_TOKEN and ADMIN_TOKEN must be different in production");
+  await assertProductionGuard({ AUTHOR_TOKEN: "A".repeat(40), ADMIN_TOKEN: "B".repeat(40), CORS_ORIGIN: "*" }, "CORS_ORIGIN must be an exact origin in production");
 
   const qualityReport = SpecialistReport.build({
     sessionId: "quality-smoke",
@@ -88,6 +90,8 @@ try {
 
   const healthCors = health.headers.get("access-control-allow-origin");
   assert.equal(healthCors, "http://test.local");
+  assert.equal(health.headers.get("cache-control"), "no-store");
+  assert.equal(health.headers.get("x-content-type-options"), "nosniff");
 
   const unauthorized = await request("/api/sessions");
   assert.equal(unauthorized.status, 401);
