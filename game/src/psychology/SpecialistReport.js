@@ -124,7 +124,7 @@ export class SpecialistReport {
         : "پوشش رویدادهای اتاق‌های ۰۱ تا ۰۸ در این جلسه ثبت شده است."
     };
     const assessmentRoomSummary = {};
-    for (let roomNumber = 9; roomNumber <= 20; roomNumber += 1) {
+    for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       const roomId = `ROOM_${String(roomNumber).padStart(2, "0")}`;
       const roomEvents = events.filter(event => inferRoomId(event) === roomId);
       const responses = roomEvents.filter(event => event.type === "ASSESSMENT_RESPONSE");
@@ -189,11 +189,11 @@ export class SpecialistReport {
         assessment: assessmentRoomSummary[roomId] ?? null
       })),
       assessmentRooms: assessmentRoomSummary,
-      observedBehavior: "Rooms 09–20 currently use a shared visual cue-selection prototype. Response counts, choice distribution, cue-match responses, and response latency are descriptive task observations only; the proposed investigation areas are not yet independently measured or clinically validated.",
+      observedBehavior: "Rooms 01–20 use a shared assessment runtime with task-specific prototypes for response inhibition, attention, working memory, spatial planning, repeated information checking, ambiguity processing, social-cue interpretation, self-reported context, response latency, choice patterns, divided attention and rule switching. Counts, accuracy and latency are descriptive observations only; these prototypes are not clinically validated instruments.",
       scopeLimitations: [
-        "Rooms 01–08 still use legacy narrative gameplay and are not yet dedicated domain-specific assessment instruments.",
-        "Rooms 09–20 use a shared visual cue-selection prototype; their investigation-area labels do not establish measurement of those clinical constructs.",
-        "No room output is a diagnosis or a validated disorder probability."
+        "All 20 rooms now follow an assessment-only route; the shared runtime is an engineering prototype, not a standardized clinical battery.",
+        "Task labels describe the activity presented and do not establish measurement of a disorder or clinical construct.",
+        "No room output is a diagnosis or a validated disorder probability; professional review and independently validated instruments are required."
       ]
     };
 
