@@ -102,6 +102,8 @@ async function completeAssessmentRoom(page, roomNumber) {
 
 test("explicit consent gate is shown before telemetry starts", async ({ page }) => {
   await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.locator("#pg-entry-start").click();
+  await expect(page.locator("#pg-entry")).toHaveClass(/hide/);
   await expect(page.locator("#pg-consent")).toBeVisible();
   await expect(page.locator("#pg-consent-accept")).toBeVisible();
   await expect(page.locator("#pg-consent-decline")).toBeVisible();
@@ -115,6 +117,8 @@ test("desktop browser smoke test", async ({ page }) => {
   const errors = [];
   page.on("pageerror", error => errors.push(String(error)));
   await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.locator("#pg-entry-start").click();
+  await expect(page.locator("#pg-entry")).toHaveClass(/hide/);
   await page.locator("#pg-consent-accept").click();
   await expect(page.locator("canvas")).toBeVisible();
   await expect(page.locator("#pg-title")).toContainText("Assessment 01");
@@ -132,6 +136,8 @@ test("mobile touch UI smoke test", async ({ browser }) => {
   const errors = [];
   page.on("pageerror", error => errors.push(String(error)));
   await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.locator("#pg-entry-start").click();
+  await expect(page.locator("#pg-entry")).toHaveClass(/hide/);
   await page.locator("#pg-consent-accept").click();
   await expect(page.locator("canvas")).toBeVisible();
   await expect(page.locator("#pg-joystick")).toBeVisible();
@@ -151,6 +157,8 @@ test("all twenty assessment rooms run in order and produce the final completion 
   page.on("crash", () => crashes.push("PAGE_CRASH"));
 
   await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.locator("#pg-entry-start").click();
+  await expect(page.locator("#pg-entry")).toHaveClass(/hide/);
   await page.locator("#pg-consent-accept").click();
   await expect(page.locator("#pg-title")).toContainText("Assessment 01");
 
