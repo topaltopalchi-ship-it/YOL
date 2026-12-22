@@ -23,4 +23,4 @@ GitHub requires a `workflow_dispatch` workflow file on the default branch before
 
 ## Safety
 
-The output supports professional review; it does not diagnose or establish clinical validity. Do not submit identifiable patient information. Generated patches are restricted to Room01–Room20, additive agent-generated room modules, and generated tests. Human review remains mandatory.
+The output supports professional review; it does not diagnose or establish clinical validity. Do not submit identifiable patient information. Generated patches are restricted to Room01–Room20, additive agent-generated room modules, and generated tests. Human review remains mandatory. Gemini validation trigger
