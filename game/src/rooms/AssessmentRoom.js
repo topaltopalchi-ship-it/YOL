@@ -14,7 +14,7 @@ export const ASSESSMENT_ROOM_SPECS = Object.freeze({
   15: { investigationArea: "response_inhibition", title: "Response Inhibition", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
   16: { investigationArea: "approach_avoidance_choice", title: "Neutral Route Choice", prompt: "گزینه سمت چپ مسیر کوتاه، گزینه وسط مسیر متوسط و گزینه سمت راست مسیر طولانی است. مسیر ترجیحی خود را انتخاب کن؛ هیچ گزینه‌ای بهتر یا بدتر نیست." },
   17: { investigationArea: "delay_choice", title: "Hypothetical Delay Choice", prompt: "از چپ به راست: مقدار کمتر اکنون، مقدار متوسط پس از انتظار کوتاه، یا مقدار بیشتر پس از انتظار طولانی. انتخاب فرضی است و پاداش واقعی وجود ندارد." },
-  18: { investigationArea: "divided_attention", title: "Divided Attention", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
+  18: { investigationArea: "divided_attention", title: "Divided Attention", prompt: "هم‌زمان نشانه مرکزی را دنبال کن و تعداد چشمک‌های نشانه کناری را به خاطر بسپار؛ ابتدا رنگ مرکزی و سپس تعداد چشمک‌ها را گزارش کن." },
   19: { investigationArea: "cognitive_flexibility", title: "Rule Switching", prompt: "قاعده انتخاب ممکن است تغییر کند؛ در هر نوبت به دستور فعلی توجه کن." },
   20: { investigationArea: "integrated_consistency_check", title: "Integrated Consistency Check", prompt: "چند قاعده آشنا با ترتیب تازه ارائه می‌شوند؛ هر بار قاعده جاری را دنبال کن." }
 });
@@ -76,7 +76,7 @@ export class AssessmentRoom {
     this.cue = new THREE.Mesh(new THREE.SphereGeometry(.48, 24, 16), new THREE.MeshStandardMaterial({ color: COLORS[0], emissive: COLORS[0], emissiveIntensity: .28 }));
     this.cue.position.set(0, 2.8, -2.2);
     this.scene.add(this.cue);
-    if (this.roomNumber === 11) {
+    if (this.roomNumber === 11 || this.roomNumber === 18) {
       this.distractorCue = new THREE.Mesh(new THREE.SphereGeometry(.34, 20, 12), new THREE.MeshStandardMaterial({ color: COLORS[1], emissive: COLORS[1], emissiveIntensity: .2 }));
       this.distractorCue.position.set(-2.2, 2.8, -2.0);
       this.scene.add(this.distractorCue);
@@ -117,6 +117,15 @@ export class AssessmentRoom {
     this.noGo = (this.roomNumber === 15 && this.trialIndex % 3 === 2) || (this.roomNumber === 9 && this.trialIndex % 4 === 3);
     this.noGoDeadline = this.noGo ? this.trialStartedAt + 1400 : 0;
     this.noGoRecorded = false;
+    this.secondaryPhase = 0;
+    this.primaryResponse = null;
+    this.secondaryExpectedCount = this.roomNumber === 18 ? (this.trialIndex % 3) + 1 : null;
+    this.secondaryFlashesRemaining = this.secondaryExpectedCount || 0;
+    this.secondaryFlashesShown = 0;
+    this.secondaryFlashOn = false;
+    this.secondaryFlashSequenceDone = this.roomNumber !== 18;
+    this.nextSecondaryFlashAt = this.roomNumber === 18 ? this.trialInitiatedAt + 180 : 0;
+    if (this.distractorCue && this.roomNumber === 18) this.distractorCue.visible = false;
     this.rule = (this.roomNumber === 19 || this.roomNumber === 20) && this.trialIndex >= 3 ? "REVERSED_MATCH" : "MATCH_CUE";
     const preferenceOnly = this.roomNumber === 16 || this.roomNumber === 17;
     const ambiguous = this.roomNumber === 12;
@@ -138,10 +147,16 @@ export class AssessmentRoom {
       stimulusDelayMs: this.stimulusDelayMs,
       distractorIndex: this.roomNumber === 11 ? (cueIndex + 1) % 3 : null
     });
-    if (this.distractorCue) {
+    if (this.distractorCue && this.roomNumber === 11) {
       const distractorIndex = (cueIndex + 1) % 3;
       this.distractorCue.material.color.setHex(COLORS[distractorIndex]);
       this.distractorCue.material.emissive.setHex(COLORS[distractorIndex]);
+      this.distractorCue.visible = true;
+    }
+    if (this.distractorCue && this.roomNumber === 18) {
+      this.distractorCue.material.color.setHex(0xf0c46a);
+      this.distractorCue.material.emissive.setHex(0xf0c46a);
+      this.distractorCue.visible = false;
     }
     const hint = document.getElementById("pg-hint");
     if (hint) {
@@ -160,6 +175,10 @@ export class AssessmentRoom {
 
   choose(objectId) {
     if (this.completed || !OPTION_IDS.includes(objectId) || this.trialIndex >= this.trialCount) return;
+    if (this.roomNumber === 18) {
+      this.chooseDividedAttention(objectId);
+      return;
+    }
     if (!this.stimulusVisible) {
       this.tracker.log("ASSESSMENT_PREMATURE_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_LATENCY", taskVersion: "1.2.0" });
       return;
@@ -189,8 +208,50 @@ export class AssessmentRoom {
       roomId: this.roomId,
       investigationArea: this.spec.investigationArea,
       taskType: this.noGo ? (this.roomNumber === 9 ? "SUSTAINED_ATTENTION" : "GO_NO_GO") : ambiguous ? "AMBIGUOUS_CHOICE" : preferenceOnly ? (this.roomNumber === 16 ? "APPROACH_AVOIDANCE_CHOICE" : "DELAY_CHOICE") : this.roomNumber === 10 ? "DECISION_CONSISTENCY" : this.roomNumber === 11 ? "DISTRACTOR_RESISTANCE" : this.roomNumber === 13 ? "REPETITIVE_RESPONSE_OBSERVATION" : this.roomNumber === 14 ? "RESPONSE_LATENCY" : this.roomNumber === 18 ? "DIVIDED_ATTENTION" : this.roomNumber === 20 ? "INTEGRATED_RELIABILITY_CHECK" : this.rule === "REVERSED_MATCH" ? "COGNITIVE_FLEXIBILITY" : "VISUAL_CUE_SELECTION",
-      taskVersion: "1.2.0",
+      taskVersion: "1.3.0",
       ...response
+    });
+    this.trialIndex += 1;
+    if (this.trialIndex < this.trialCount) this.beginTrial();
+    else this.finishTrials();
+  }
+
+  chooseDividedAttention(objectId) {
+    if (!this.stimulusVisible) {
+      this.tracker.log("ASSESSMENT_PREMATURE_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "DIVIDED_ATTENTION", taskVersion: "1.3.0" });
+      return;
+    }
+    const selectedOption = OPTION_IDS.indexOf(objectId);
+    const responseLatencyMs = Math.max(0, Math.round(performance.now() - this.trialStartedAt));
+    if (this.secondaryPhase === 0) {
+      this.primaryResponse = { selectedOption, correct: selectedOption === this.expectedOption, responseLatencyMs };
+      this.responses.push({ trialIndex: this.trialIndex + 1, phase: "primary", ...this.primaryResponse });
+      this.tracker.log("ASSESSMENT_RESPONSE", {
+        roomId: this.roomId, investigationArea: this.spec.investigationArea,
+        taskType: "DIVIDED_ATTENTION_PRIMARY", taskVersion: "1.3.0",
+        trialIndex: this.trialIndex + 1, selectedOption, expectedOption: this.expectedOption,
+        correct: selectedOption === this.expectedOption, responseLatencyMs
+      });
+      this.secondaryPhase = 1;
+      const hint = document.getElementById("pg-hint");
+      if (hint) hint.textContent = this.secondaryFlashSequenceDone
+        ? "حالا تعداد چشمک‌های نشانه کناری را انتخاب کن: یک، دو یا سه."
+        : "پاسخ اول ثبت شد؛ چشمک‌های نشانه کناری را تا پایان دنبال کن.";
+      return;
+    }
+    if (!this.secondaryFlashSequenceDone) {
+      this.tracker.log("ASSESSMENT_PREMATURE_SECONDARY_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "DIVIDED_ATTENTION_SECONDARY", taskVersion: "1.3.0" });
+      return;
+    }
+    if (selectedOption > 2) return;
+    const reportedCount = selectedOption + 1;
+    const correct = reportedCount === this.secondaryExpectedCount;
+    this.responses.push({ trialIndex: this.trialIndex + 1, phase: "secondary", selectedOption, expectedOption: this.secondaryExpectedCount - 1, correct, responseLatencyMs, responseType: "secondary_count_report" });
+    this.tracker.log("ASSESSMENT_RESPONSE", {
+      roomId: this.roomId, investigationArea: this.spec.investigationArea,
+      taskType: "DIVIDED_ATTENTION_SECONDARY", taskVersion: "1.3.0",
+      trialIndex: this.trialIndex + 1, selectedOption, expectedOption: this.secondaryExpectedCount - 1,
+      reportedCount, correct, responseLatencyMs, responseType: "secondary_count_report"
     });
     this.trialIndex += 1;
     if (this.trialIndex < this.trialCount) this.beginTrial();
@@ -238,6 +299,25 @@ export class AssessmentRoom {
       this.cue.visible = true;
       this.tracker.log("ASSESSMENT_STIMULUS_PRESENTED", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_LATENCY", taskVersion: "1.2.0", stimulusDelayMs: this.stimulusDelayMs });
       return;
+    }
+    if (this.roomNumber === 18 && !this.secondaryFlashSequenceDone && now >= this.nextSecondaryFlashAt) {
+      if (!this.secondaryFlashOn) {
+        this.distractorCue.visible = true;
+        this.secondaryFlashOn = true;
+        this.secondaryFlashesShown += 1;
+        this.nextSecondaryFlashAt = now + 130;
+      } else {
+        this.distractorCue.visible = false;
+        this.secondaryFlashOn = false;
+        this.secondaryFlashesRemaining -= 1;
+        if (this.secondaryFlashesRemaining <= 0) {
+          this.secondaryFlashSequenceDone = true;
+          if (this.secondaryPhase === 1) {
+            const hint = document.getElementById("pg-hint");
+            if (hint) hint.textContent = "حالا تعداد چشمک‌های نشانه کناری را انتخاب کن: یک، دو یا سه.";
+          }
+        } else this.nextSecondaryFlashAt = now + 170;
+      }
     }
     if (!this.noGo || this.noGoRecorded || now < this.noGoDeadline) return;
     this.noGoRecorded = true;
