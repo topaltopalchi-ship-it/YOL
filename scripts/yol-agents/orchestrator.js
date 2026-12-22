@@ -55,7 +55,9 @@ async function ask(messages) {
     }
     if (attempt < 4) {
       const retryAfter = response?.headers?.get("retry-after");
-      const retryAfterSeconds = retryAfter && /^\\d+(?:\\.\\d+)?$/.test(retryAfter) ? Number(retryAfter) : 0;
+      const retryAfterSeconds = retryAfter
+        ? (/^\d+(?:\.\d+)?$/.test(retryAfter) ? Number(retryAfter) : Math.max(0, (Date.parse(retryAfter) - Date.now()) / 1000))
+        : 0;
       const providerDelay = body.error?.details?.find?.(item => item.retryDelay)?.retryDelay;
       const providerMatch = typeof providerDelay === "string" ? providerDelay.match(/^(\\d+(?:\\.\\d+)?)(s|ms)?$/i) : null;
       const providerMs = providerMatch ? Number(providerMatch[1]) * (providerMatch[2]?.toLowerCase() === "ms" ? 1 : 1000) : 0;
