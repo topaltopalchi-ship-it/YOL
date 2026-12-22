@@ -12,8 +12,8 @@ export const ASSESSMENT_ROOM_SPECS = Object.freeze({
   13: { investigationArea: "repetitive_response_observation", title: "Response Pattern Observation", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
   14: { investigationArea: "response_latency", title: "Response Latency", prompt: "منتظر ظاهر شدن نشانه بمان و سپس گزینه هم‌رنگ را انتخاب کن." },
   15: { investigationArea: "response_inhibition", title: "Response Inhibition", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
-  16: { investigationArea: "approach_avoidance_choice", title: "Neutral Route Choice", prompt: "میان مسیر کوتاه، متوسط و طولانی انتخاب کن؛ همه گزینه‌ها خنثی و بدون پیامد هستند." },
-  17: { investigationArea: "delay_choice", title: "Hypothetical Delay Choice", prompt: "میان دریافت مقدار کمتر اکنون، مقدار متوسط با کمی انتظار، یا مقدار بیشتر با انتظار طولانی‌تر انتخاب کن. این انتخاب فرضی است." },
+  16: { investigationArea: "approach_avoidance_choice", title: "Neutral Route Choice", prompt: "گزینه سمت چپ مسیر کوتاه، گزینه وسط مسیر متوسط و گزینه سمت راست مسیر طولانی است. مسیر ترجیحی خود را انتخاب کن؛ هیچ گزینه‌ای بهتر یا بدتر نیست." },
+  17: { investigationArea: "delay_choice", title: "Hypothetical Delay Choice", prompt: "از چپ به راست: مقدار کمتر اکنون، مقدار متوسط پس از انتظار کوتاه، یا مقدار بیشتر پس از انتظار طولانی. انتخاب فرضی است و پاداش واقعی وجود ندارد." },
   18: { investigationArea: "divided_attention", title: "Divided Attention", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
   19: { investigationArea: "cognitive_flexibility", title: "Rule Switching", prompt: "قاعده انتخاب ممکن است تغییر کند؛ در هر نوبت به دستور فعلی توجه کن." },
   20: { investigationArea: "integrated_consistency_check", title: "Integrated Consistency Check", prompt: "چند قاعده آشنا با ترتیب تازه ارائه می‌شوند؛ هر بار قاعده جاری را دنبال کن." }
@@ -117,7 +117,7 @@ export class AssessmentRoom {
     this.noGo = (this.roomNumber === 15 && this.trialIndex % 3 === 2) || (this.roomNumber === 9 && this.trialIndex % 4 === 3);
     this.noGoDeadline = this.noGo ? this.trialStartedAt + 1400 : 0;
     this.noGoRecorded = false;
-    this.rule = this.roomNumber === 19 && this.trialIndex >= 3 ? "REVERSED_MATCH" : "MATCH_CUE";
+    this.rule = (this.roomNumber === 19 || this.roomNumber === 20) && this.trialIndex >= 3 ? "REVERSED_MATCH" : "MATCH_CUE";
     const preferenceOnly = this.roomNumber === 16 || this.roomNumber === 17;
     const ambiguous = this.roomNumber === 12;
     const consistencySequence = [0, 1, 2, 0, 1, 2, 0, 1, 2, 0];
