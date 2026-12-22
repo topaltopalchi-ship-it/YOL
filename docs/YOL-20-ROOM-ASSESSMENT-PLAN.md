@@ -83,7 +83,7 @@ The `investigationArea` labels identify the intended future design focus only. T
 
 ## Current implementation status — room-specific prototype progress
 
-The shared runtime now includes distinct mechanics for sustained-attention target-present/target-absent trials (Room 09), repeated-stimulus consistency (Room 10), a visual distractor (Room 11), ambiguous-cue/unknown responses (Room 12), repeated fixed-rule responses (Room 13), delayed stimulus onset and premature-response logging (Room 14), go/no-go withholding (Room 15), unscored neutral route preference (Room 16), hypothetical delay choice (Room 17), rule switching (Room 19), and a repeated rule-switching consistency check (Room 20). Room 18 still requires a genuine dual-task implementation. Rooms 01–08 remain legacy narrative tasks and need conversion to the proposed assessment tasks. These mechanics are engineering prototypes, not clinically validated measures.
+The shared runtime now includes distinct engineering prototypes for sustained-attention target-present/target-absent trials (Room 09), repeated-stimulus consistency (Room 10), a visual distractor (Room 11), ambiguous-cue/unknown responses (Room 12), repeated fixed-rule responses (Room 13), delayed stimulus onset and premature-response logging (Room 14), go/no-go withholding (Room 15), unscored neutral route preference (Room 16), hypothetical delay choice (Room 17), a two-part central cue/peripheral flash-count task (Room 18), rule switching (Room 19), and a repeated rule-switching consistency check (Room 20). Rooms 01–08 remain legacy narrative tasks and need conversion to the proposed assessment tasks. These mechanics are engineering prototypes, not clinically validated measures.
 
 ## Current implementation audit
 
