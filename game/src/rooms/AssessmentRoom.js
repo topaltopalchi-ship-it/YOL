@@ -5,6 +5,14 @@ import * as THREE from "three";
  * It records task-level observations only. It is not a validated clinical test.
  */
 export const ASSESSMENT_ROOM_SPECS = Object.freeze({
+  1:  { investigationArea: "response_selection_inhibition", title: "Response Selection and Inhibition", prompt: "به نشانه هدف پاسخ بده و در نوبت‌های بدون هدف هیچ گزینه‌ای را انتخاب نکن." },
+  2:  { investigationArea: "selective_attention", title: "Selective Attention", prompt: "فقط نشانه مرکزی را دنبال کن؛ نشانه کناری مزاحم و نامرتبط است." },
+  3:  { investigationArea: "working_memory", title: "Working Memory", prompt: "دنباله رنگ‌ها را به خاطر بسپار و سپس آن را به همان ترتیب بازسازی کن." },
+  4:  { investigationArea: "spatial_planning", title: "Spatial Planning", prompt: "هزینه سه مسیر را مقایسه کن و مسیر کم‌هزینه‌تر را انتخاب کن." },
+  5:  { investigationArea: "repeated_checking", title: "Repeated Information Checking", prompt: "اطلاعات ثابت است؛ تعداد دفعات بازبینی پیش از انتخاب ثبت می‌شود." },
+  6:  { investigationArea: "uncertainty_processing", title: "Ambiguous Information Processing", prompt: "نشانه مبهم است؛ اگر اطلاعات کافی نیست، گزینه «نامشخص» را انتخاب کن." },
+  7:  { investigationArea: "social_cue_interpretation", title: "Social Cue Interpretation", prompt: "چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت. پاسخ درست یا غلطی وجود ندارد." },
+  8:  { investigationArea: "self_reported_context", title: "Self-Reported Context", prompt: "این بخش اختیاری است؛ وضعیت خود را گزارش کن. پاسخ‌ها خوداظهاری‌اند و مشاهده عینی محسوب نمی‌شوند." },
   9:  { investigationArea: "sustained_attention", title: "Sustained Attention", prompt: "در جریان پیوسته نشانه‌ها، هر بار که محرک هدف ظاهر شد گزینه هم‌رنگ را انتخاب کن؛ در نوبت‌های بدون هدف پاسخ نده." },
   10: { investigationArea: "decision_consistency", title: "Decision Consistency", prompt: "به نشانه‌های تکرارشونده توجه کن و در هر بار ارائه، انتخاب متناسب با همان نشانه را ثبت کن." },
   11: { investigationArea: "distractor_resistance", title: "Distractor Resistance", prompt: "فقط نشانه مرکزی را دنبال کن؛ نشانه کناری اطلاعات مربوط به پاسخ این نوبت نیست." },
@@ -37,11 +45,18 @@ export class AssessmentRoom {
     this.trialStartedAt = 0;
     this.responses = [];
     this.expectedOption = 0;
-    this.trialCount = this.roomNumber === 9 ? 12 : this.roomNumber === 10 ? 10 : 6;
+    this.trialCount = this.roomNumber === 1 || this.roomNumber === 9 ? 12 : this.roomNumber === 2 || this.roomNumber === 10 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
     this.trialInitiatedAt = 0;
     this.stimulusDelayMs = 0;
     this.stimulusVisible = true;
     this.distractorCue = null;
+    this.reviewButton = null;
+    this.memorySequence = [];
+    this.memoryResponseIndex = 0;
+    this.memoryPhase = "idle";
+    this.memoryIndex = 0;
+    this.memoryFlashOn = false;
+    this.memoryNextAt = 0;
     this.rule = "MATCH_CUE";
     this.noGo = false;
     this.noGoDeadline = 0;
@@ -76,7 +91,7 @@ export class AssessmentRoom {
     this.cue = new THREE.Mesh(new THREE.SphereGeometry(.48, 24, 16), new THREE.MeshStandardMaterial({ color: COLORS[0], emissive: COLORS[0], emissiveIntensity: .28 }));
     this.cue.position.set(0, 2.8, -2.2);
     this.scene.add(this.cue);
-    if (this.roomNumber === 11 || this.roomNumber === 18) {
+    if ([2, 11, 18].includes(this.roomNumber)) {
       this.distractorCue = new THREE.Mesh(new THREE.SphereGeometry(.34, 20, 12), new THREE.MeshStandardMaterial({ color: COLORS[1], emissive: COLORS[1], emissiveIntensity: .2 }));
       this.distractorCue.position.set(-2.2, 2.8, -2.0);
       this.scene.add(this.distractorCue);
@@ -95,6 +110,11 @@ export class AssessmentRoom {
     const exit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.8, .35), new THREE.MeshStandardMaterial({ color: 0x34404d }));
     exit.position.set(0, 1.5, 6.7);
     this.add("ASSESSMENT_CONTINUE", exit);
+    if (this.roomNumber === 5) {
+      this.reviewButton = new THREE.Mesh(new THREE.BoxGeometry(1.2, .65, .3), new THREE.MeshStandardMaterial({ color: 0x8b9aaa }));
+      this.reviewButton.position.set(0, .7, 2.2);
+      this.add("ASSESSMENT_RECHECK", this.reviewButton);
+    }
 
     this.tracker.log("ROOM_ENTER", {
       roomId: this.roomId,
