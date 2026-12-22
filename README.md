@@ -7,7 +7,7 @@ The game observes natural gameplay behavior rather than presenting psychological
 ## Current release
 
 - **Product direction:** all 20 rooms are intended to form one continuous assessment and observation journey.
-- **Rooms 01-08:** current observation foundation.
+- **Rooms 01-08:** legacy narrative gameplay remains and still needs conversion into dedicated assessment tasks.
 - **Rooms 09-20:** now run through a shared assessment-only visual cue-selection prototype; room-specific domain tasks and validation are still pending.
 - Player-facing gameplay does not display psychological interpretation or diagnostic conclusions.
 
