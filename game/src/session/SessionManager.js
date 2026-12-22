@@ -129,7 +129,7 @@ export class SessionManager {
     try {
       const data = this.getSessionData();
       localStorage.setItem(this.storageKey, JSON.stringify(data));
-      // Keep a small history on this device only; no remote upload is performed.
+      // Keep a small history on this device even when remote upload is enabled.
       try {
         const historyKey = "yol_local_sessions_v1";
         let history = [];
