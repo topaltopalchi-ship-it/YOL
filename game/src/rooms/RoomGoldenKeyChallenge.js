@@ -53,6 +53,17 @@ export class RoomGoldenKeyChallenge {
     Object.assign(options.style,{display:"grid",gap:"10px"});
     const feedback = document.createElement("p");
     feedback.style.cssText = "font-size:13px;line-height:1.8;margin:14px 0 0;min-height:24px";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "فعلاً انصراف";
+    cancel.style.cssText = "width:100%;padding:10px;border:1px solid #43536a;border-radius:10px;background:transparent;color:#d3dbe5;font-size:13px;margin-top:8px";
+    cancel.addEventListener("click", () => {
+      this.overlay?.remove();
+      this.overlay = null;
+      this.active = false;
+      this.tracker.log("ROOM_GOLDEN_KEY_CHALLENGE_CANCELLED", { roomId, objectId, challengeId:challenge.id, keyNumber, attempt });
+    });
+
     const close = document.createElement("button");
     close.type = "button";
     close.textContent = "ثبت پاسخ و برداشتن کلید";
@@ -98,7 +109,7 @@ export class RoomGoldenKeyChallenge {
       this.onComplete?.(objectId, { roomId, challengeId:challenge.id, keyNumber, correct });
     });
 
-    panel.append(title, skill, prompt, options, feedback, close);
+    panel.append(title, skill, prompt, options, feedback, close, cancel);
     overlay.appendChild(panel);
     document.body.appendChild(overlay);
     this.overlay = overlay;
