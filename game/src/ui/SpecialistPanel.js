@@ -62,6 +62,7 @@ export class SpecialistPanel {
         <h3 style="margin-top:0">${this.escape(english.title || "YOL Specialist Assessment Report")}</h3>
         <p>${this.escape(english.purpose || "Structured description of observed task behavior.")}</p>
         <p style="color:#f3c77a;line-height:1.7">${this.escape(english.interpretationBoundary || "Not a diagnosis; clinical review is required.")}</p>
+        <ul style="line-height:1.7;color:#cbd5e1">${(english.scopeLimitations || []).map(item => `<li>${this.escape(item)}</li>`).join("")}</ul>
         <div>Patient code: <b>${this.escape(report.playerCode || "—")}</b></div>
         <div>Session ID: <b>${this.escape(report.sessionId || "—")}</b></div>
         <div>Events: <b>${this.escape(report.eventCount ?? 0)}</b></div>
