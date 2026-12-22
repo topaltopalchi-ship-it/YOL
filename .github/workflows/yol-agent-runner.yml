@@ -1,6 +1,9 @@
 name: YOL Multi-Agent Runner
 
 on:
+  push:
+    branches:
+      - fix/yol-agent-runner-20-rooms
   workflow_dispatch:
     inputs:
       mode:
@@ -26,7 +29,7 @@ concurrency:
 jobs:
   run-agents:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,7 +39,17 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Test agent runtime guardrails
         run: npm run test:yol-agent-runtime
-      - name: Run YOL multi-agent team
+      - name: Run YOL multi-agent team in review-only mode on the validation branch
+        if: github.event_name == 'push'
+        env:
+          YOL_AGENT_MODE: review
+          YOL_AGENT_TASK: "Review the complete YOL architecture and all 20 adult assessment rooms (18-65). Deliver an individual report for every room, six specialist reports, a coordinating manager report, scientific and psychometric limitations, safety/privacy findings, gameplay recommendations, test recommendations, and a phased beta roadmap. Review-only: do not generate or apply code changes."
+          YOL_AGENT_API_KEY: ${{ secrets.YOL_AGENT_API_KEY }}
+          YOL_AGENT_MODEL: ${{ vars.YOL_AGENT_MODEL }}
+          YOL_AGENT_API_URL: ${{ vars.YOL_AGENT_API_URL }}
+        run: node scripts/yol-agents/orchestrator.js
+      - name: Run YOL multi-agent team from manual inputs
+        if: github.event_name == 'workflow_dispatch'
         env:
           YOL_AGENT_MODE: ${{ inputs.mode }}
           YOL_AGENT_TASK: ${{ inputs.task }}
