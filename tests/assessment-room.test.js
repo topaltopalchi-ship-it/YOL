@@ -3,6 +3,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import { AssessmentRoom, ASSESSMENT_ROOM_SPECS } from "../game/src/rooms/AssessmentRoom.js";
 import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
+import { BehaviorAnalyzer } from "../game/src/psychology/BehaviorAnalyzer.js";
 import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";
 
 const roomNumbers = Object.keys(ASSESSMENT_ROOM_SPECS).map(Number).sort((a, b) => a - b);
@@ -83,6 +84,13 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").len
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").every(event => event.correct === true), true);
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
+
+const behaviorSummary = new BehaviorAnalyzer(logged).analyze();
+assert.equal(behaviorSummary.roomCoverage.expectedRoomCount, 20);
+assert.equal(behaviorSummary.roomCoverage.completedRoomCount, 20);
+assert.equal(behaviorSummary.taskPerformance.trialOutcomeCount, 151);
+assert.equal("clinicalScreeningSupport" in behaviorSummary, false);
+assert.equal("impulsivity" in behaviorSummary, false);
 
 const report = SpecialistReport.build({
   playerCode: "PLAYER-ASSESSMENT",
