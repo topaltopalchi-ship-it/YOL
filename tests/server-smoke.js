@@ -267,15 +267,6 @@ try {
 
   assert.equal(tooManyEvents.status, 400);
 
-  let rateLimited;
-  for (let index = 0; index < 130; index += 1) {
-    rateLimited = await request("/api/sessions", {
-      headers: { Authorization: "Bearer admin-token" }
-    });
-    if (rateLimited.status === 429) break;
-  }
-  assert.equal(rateLimited?.status, 429);
-
   const oversized = await request("/api/sessions", {
     method: "POST",
     headers: {
@@ -292,6 +283,15 @@ try {
     })
   });
   assert.equal(oversized.status, 413);
+
+  let rateLimited;
+  for (let index = 0; index < 130; index += 1) {
+    rateLimited = await request("/api/sessions", {
+      headers: { Authorization: "Bearer admin-token" }
+    });
+    if (rateLimited.status === 429) break;
+  }
+  assert.equal(rateLimited?.status, 429);
 
   console.log("PsychGame API smoke test passed");
 } finally {
