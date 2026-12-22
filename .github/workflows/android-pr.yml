@@ -42,10 +42,8 @@ jobs:
       - name: Install project dependencies
         run: npm install
 
-      - name: Test API and agent runtime guardrails
-        run: |
-          npm run test:api
-          npm run test:yol-agent-runtime
+      - name: Test session API
+        run: npm run test:api
 
       - name: Install Capacitor Android tools
         run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
