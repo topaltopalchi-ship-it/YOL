@@ -156,7 +156,7 @@ The CI workflow also builds the application and runs the browser smoke suite on 
 
 ## Privacy and interpretation
 
-Gameplay events may contain sensitive behavioral information. Production deployments should use HTTPS, exact-origin CORS, server-side access control, storage protection, retention policies, and explicit consent procedures. The browser-exposed `VITE_AUTHOR_TOKEN` is not a secret and must not be treated as production credentialing.
+Gameplay events may contain sensitive behavioral information. Production deployments should use HTTPS, exact-origin CORS, server-side access control, storage protection, retention policies, and explicit consent procedures. The API requires separate `AUTHOR_TOKEN` and `ADMIN_TOKEN` values of at least 32 characters in production; the two values must differ. The browser-exposed `VITE_AUTHOR_TOKEN` is not a secret and must not be treated as production credentialing. `ADMIN_TOKEN` must remain server-side and must never be placed in a `VITE_*` variable.
 
 PsychGame is an assessment-support tool. Its behavioral observations should be interpreted by a qualified professional and must not be presented as an automated clinical diagnosis.
 
