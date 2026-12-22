@@ -76,6 +76,11 @@ async function saveJson(name, value) {
 }
 async function loadCompletedReviews() {
   try {
+    const state = JSON.parse(await readFile(path.join(OUTPUT, "run-state.json"), "utf8"));
+    if (state.task !== TASK || state.mode !== MODE) {
+      console.warn("[YOL Agent] Ignoring checkpoint from a different task or mode.");
+      return [];
+    }
     const saved = JSON.parse(await readFile(path.join(OUTPUT, "specialist-reviews.json"), "utf8"));
     return Array.isArray(saved) ? saved.filter(item => roles.some(role => role.name === item.role)) : [];
   } catch { return []; }
