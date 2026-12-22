@@ -54,8 +54,7 @@ const audioManager = new AudioManager();
 const companion = { say() {}, observe() {}, createUI() {}, installVoiceUnlock() {}, destroy() {} };
 const player = new PlayerController(camera);
 const interaction = new InteractionSystem(camera, tracker, scene, mainLight);
-const room01 = new Room01(scene, tracker);
-let activeRoom = room01;
+let activeRoom = null;
 const behavioralHistory = { hallBehavior:{}, mirrorBehavior:{}, recordingBehavior:{}, trustBehavior:{} };
 let gameFinished = false;
 let assessmentFinished = false;
@@ -132,11 +131,7 @@ function clearRoomTransitionTimers() {
   roomTransitionOverlay.style.opacity = "0";
 }
 
-room01.start();
-armRoomKey(1);
-setRoomMovementBounds(1);
-interaction.setRoom(room01, 1);
-audioManager.setRoom(1);
+startAssessmentRoom(1, null);
 interaction.setCompanion(companion);
 
 session.setConsent(false);
@@ -334,7 +329,7 @@ animate();
 window.addEventListener("resize", () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
 
 function startAssessmentRoom(roomNumber, previousRoom = null) {
-  if (gameFinished || assessmentFinished || roomNumber < 9 || roomNumber > 20) return false;
+  if (gameFinished || assessmentFinished || roomNumber < 1 || roomNumber > 20) return false;
   clearRoomGeometry();
   interaction.clearTargets?.();
   activeRoom = new AssessmentRoom(scene, tracker, roomNumber);
@@ -403,7 +398,7 @@ function finishAssessment() {
 
 window.addEventListener("psychgame-assessment-room-complete", (event) => {
   const roomNumber = Number(String(event.detail?.roomId || "").replace("ROOM_", ""));
-  if (roomNumber < 9 || roomNumber > 20 || interaction.roomNumber !== roomNumber ||
+  if (roomNumber < 1 || roomNumber > 20 || interaction.roomNumber !== roomNumber ||
       interaction.room !== activeRoom || !activeRoom?.completed) return;
   if (roomNumber < 20) {
     scheduleRoomTransition(() => startAssessmentRoom(roomNumber + 1, event.detail.roomId), 500);
@@ -414,7 +409,7 @@ window.addEventListener("psychgame-assessment-room-complete", (event) => {
 });
 
 window.addEventListener("psychgame-game-complete", (event) => {
-  if (event.detail?.roomId !== "ROOM_08" || gameFinished) return;
+  if (event.detail?.roomId !== "ROOM_08" || gameFinished || assessmentFinished) return;
   if (interaction.roomNumber !== 8 || interaction.room !== activeRoom || !activeRoom.completed) return;
   interaction.currentTarget = null;
   interaction.finishLook();
