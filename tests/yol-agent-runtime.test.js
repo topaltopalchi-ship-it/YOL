@@ -8,7 +8,7 @@ assert.match(source, /Promise\.all\(roles\.map/);
 assert.match(source, /YOL_AGENT_API_KEY/);
 assert.match(source, /YOL_AGENT_MODE/);
 assert.match(source, /MODE === "implement"/);
-assert.match(source, /process\\.env\\.YOL_AGENT_MODE \\|\\| "review"/);
+assert.match(source, /process\.env\.YOL_AGENT_MODE \|\| "review"/);
 assert.match(source, /ROOM_FILES/);
 assert.match(source, /git", \["apply", "--check"/);
 assert.match(source, /safety\.approved/);
