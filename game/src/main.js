@@ -398,7 +398,7 @@ function finishAssessment() {
   gameFinished = true; session.saveSession({ completed: true }); session.uploadCompletedSession(); clearRoomTransitionTimers(); interaction.currentTarget = null; interaction.finishLook();
   const titleEl = document.getElementById("pg-title"); const hintEl = document.getElementById("pg-hint"); const targetEl = document.getElementById("pg-target"); const interactButton = document.getElementById("pg-touch-interact");
   if (titleEl) titleEl.textContent = "YOL · پایان"; if (hintEl) hintEl.textContent = "ارزیابی ۲۰ بخشی به پایان رسید."; if (targetEl) targetEl.style.display = "none"; if (interactButton) interactButton.style.display = "none"; audioManager.playPulse("dark");
-  showCompletionNotice(false);
+  showCompletionNotice();
 }
 
 window.addEventListener("psychgame-assessment-room-complete", (event) => {
