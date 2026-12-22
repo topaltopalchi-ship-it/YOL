@@ -20,7 +20,20 @@ const roles = [
   { name: "clinical-safety-privacy", system: "Review clinical overclaiming, psychological distress, accessibility, privacy, consent, data minimization, session isolation, security, and safety. Flag critical blockers and require qualified human oversight." }
 ];
 
+let nextAllowedRequestAt = 0;
+const MIN_REQUEST_INTERVAL_MS = Math.max(0, Number(process.env.YOL_AGENT_MIN_REQUEST_INTERVAL_MS || 65000));
+
+async function waitForRequestSlot() {
+  const waitMs = Math.max(0, nextAllowedRequestAt - Date.now());
+  if (waitMs > 0) {
+    console.warn("[YOL Agent] Applying provider pacing; waiting " + Math.ceil(waitMs / 1000) + " seconds before the next model request.");
+    await new Promise(resolve => setTimeout(resolve, waitMs));
+  }
+  nextAllowedRequestAt = Date.now() + MIN_REQUEST_INTERVAL_MS;
+}
+
 async function ask(messages) {
+  await waitForRequestSlot();
   let lastError;
   for (let attempt = 0; attempt < 5; attempt++) {
     let response;
@@ -34,12 +47,18 @@ async function ask(messages) {
       });
       body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const detail = body.error?.message || "request failed";
-        const error = new Error("Model API " + response.status + ": " + detail);
+        const providerError = body.error || body;
+        const detail = providerError.message || "request failed";
+        const providerDiagnostic = JSON.stringify(providerError).slice(0, 1200);
+        const error = new Error(
+          "Model API " + response.status + ": " + detail +
+          (providerError.status ? " [provider status: " + providerError.status + "]" : "") +
+          (!providerError.message && providerDiagnostic !== "{}" ? " [provider response: " + providerDiagnostic + "]" : "")
+        );
         if (response.status === 429) {
-          const quotaDetails = JSON.stringify(body.error?.details || []);
-          if (/per.?day|requestsperday|daily quota|rpd/i.test(quotaDetails + " " + detail)) {
-            throw new Error("Gemini daily request quota appears exhausted; stop this run and wait for the quota reset. " + detail);
+          const quotaDetails = JSON.stringify(providerError);
+          if (/per.?day|requestsperday|requests_per_day|daily quota|rpd|quota.{0,40}day|day.{0,40}quota/i.test(quotaDetails + " " + detail)) {
+            throw new Error("Gemini daily request quota appears exhausted; stop this run and wait for the quota reset. " + detail + " " + providerDiagnostic);
           }
         }
         if (![429, 500, 502, 503, 504].includes(response.status)) throw error;
@@ -61,7 +80,10 @@ async function ask(messages) {
       const providerDelay = body.error?.details?.find?.(item => item.retryDelay)?.retryDelay;
       const providerMatch = typeof providerDelay === "string" ? providerDelay.match(/^(\d+(?:\.\d+)?)(s|ms)?$/i) : null;
       const providerMs = providerMatch ? Number(providerMatch[1]) * (providerMatch[2]?.toLowerCase() === "ms" ? 1 : 1000) : 0;
-      const waitMs = Math.min(120000, Math.max(retryAfterSeconds * 1000, providerMs, 5000 * (2 ** attempt)));
+      const exponentialBackoffMs = response?.status === 429
+        ? 60000 * (2 ** attempt)
+        : 5000 * (2 ** attempt);
+      const waitMs = Math.min(600000, Math.max(retryAfterSeconds * 1000, providerMs, exponentialBackoffMs));
       console.warn("[YOL Agent] Gemini request throttled or temporarily unavailable; retry " + (attempt + 1) + "/4 after " + Math.ceil(waitMs / 1000) + " seconds.");
       await new Promise(resolve => setTimeout(resolve, waitMs));
     }
