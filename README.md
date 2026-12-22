@@ -8,7 +8,7 @@ The game observes natural gameplay behavior rather than presenting psychological
 
 - **Product direction:** all 20 rooms are intended to form one continuous assessment and observation journey.
 - **Rooms 01-08:** current observation foundation.
-- **Rooms 09-20:** currently contain legacy training-oriented implementations and are being redesigned as assessment-only rooms; they are not yet a validated assessment sequence.
+- **Rooms 09-20:** now run through a shared assessment-only visual cue-selection prototype; room-specific domain tasks and validation are still pending.
 - Player-facing gameplay does not display psychological interpretation or diagnostic conclusions.
 
 ## What is observed
@@ -47,7 +47,7 @@ game/
     rooms/          # Room implementations
     psychology/     # Behavioral tracking and analysis
     session/        # Session persistence and upload
-    training/       # Legacy training code pending removal/replacement by assessment modules
+    rooms/AssessmentRoom.js # Shared assessment-only runtime for rooms 09-20
     config/         # Runtime feature/config flags
 
 server/             # Small Node.js session ingestion API
@@ -138,7 +138,7 @@ The room-by-room design specification is maintained in [docs/YOL-20-ROOM-ASSESSM
 
 YOL is being developed solely as an assessment-support platform. All 20 rooms must contribute to structured observation, task performance measurement, or collection of information relevant to specialist assessment. There will be no treatment pathway, therapeutic exercises, exposure assignments, behavioral coaching, recovery plans, or training recommendations in the product.
 
-Rooms 09-20 currently contain legacy training-oriented code. That code must be replaced with assessment tasks before those rooms can be considered part of the assessment journey. Existing training data and events must not be re-labelled as clinical assessment evidence without redesign and validation.
+Legacy training room classes and the training engine modules have been removed from this branch. Rooms 09-20 now use a shared visual cue-selection prototype and are connected to the 20-room route. This is not yet a set of twelve domain-specific instruments: the proposed investigation areas must not be interpreted as measured clinical constructs until room-specific tasks are implemented and independently validated. Historical training records are not assessment evidence.
 
 Each room must define its assessment purpose, observable inputs, event schema, scoring/summary method (if evidence supports one), confounders, and limitations. Reports must distinguish directly observed gameplay behavior from clinical interpretation. No room may independently diagnose a disorder or imply a validated disorder probability.
 
