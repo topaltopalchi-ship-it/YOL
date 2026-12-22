@@ -59,7 +59,7 @@ async function ask(messages) {
         ? (/^\d+(?:\.\d+)?$/.test(retryAfter) ? Number(retryAfter) : Math.max(0, (Date.parse(retryAfter) - Date.now()) / 1000))
         : 0;
       const providerDelay = body.error?.details?.find?.(item => item.retryDelay)?.retryDelay;
-      const providerMatch = typeof providerDelay === "string" ? providerDelay.match(/^(\\d+(?:\\.\\d+)?)(s|ms)?$/i) : null;
+      const providerMatch = typeof providerDelay === "string" ? providerDelay.match(/^(\d+(?:\.\d+)?)(s|ms)?$/i) : null;
       const providerMs = providerMatch ? Number(providerMatch[1]) * (providerMatch[2]?.toLowerCase() === "ms" ? 1 : 1000) : 0;
       const waitMs = Math.min(120000, Math.max(retryAfterSeconds * 1000, providerMs, 5000 * (2 ** attempt)));
       console.warn("[YOL Agent] Gemini request throttled or temporarily unavailable; retry " + (attempt + 1) + "/4 after " + Math.ceil(waitMs / 1000) + " seconds.");
