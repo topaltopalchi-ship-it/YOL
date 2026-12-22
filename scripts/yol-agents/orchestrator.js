@@ -22,17 +22,26 @@ const roles = [
 
 async function ask(messages) {
   let lastError;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    let response;
+    let body = {};
     try {
-      const response = await fetch(API_URL, {
+      response = await fetch(API_URL, {
         method: "POST",
         headers: { authorization: "Bearer " + API_KEY, "content-type": "application/json" },
         body: JSON.stringify({ model: MODEL, messages }),
         signal: AbortSignal.timeout(90000)
       });
-      const body = await response.json().catch(() => ({}));
+      body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const error = new Error("Model API " + response.status + ": " + (body.error?.message || "request failed"));
+        const detail = body.error?.message || "request failed";
+        const error = new Error("Model API " + response.status + ": " + detail);
+        if (response.status === 429) {
+          const quotaDetails = JSON.stringify(body.error?.details || []);
+          if (/per.?day|requestsperday|daily quota|rpd/i.test(quotaDetails + " " + detail)) {
+            throw new Error("Gemini daily request quota appears exhausted; stop this run and wait for the quota reset. " + detail);
+          }
+        }
         if (![429, 500, 502, 503, 504].includes(response.status)) throw error;
         lastError = error;
       } else {
@@ -42,13 +51,20 @@ async function ask(messages) {
       }
     } catch (error) {
       lastError = error;
-      if (/Model API (400|401|403|404)\b/.test(error.message)) throw error;
+      if (/daily request quota appears exhausted|Model API (400|401|403|404)\\b/.test(error.message)) throw error;
     }
-    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1500 * (2 ** attempt)));
+    if (attempt < 4) {
+      const retryAfter = response?.headers?.get("retry-after");
+      const retryAfterSeconds = retryAfter && /^\\d+(?:\\.\\d+)?$/.test(retryAfter) ? Number(retryAfter) : 0;
+      const providerDelay = body.error?.details?.find?.(item => item.retryDelay)?.retryDelay;
+      const providerSeconds = providerDelay ? Number.parseFloat(providerDelay) : 0;
+      const waitMs = Math.min(120000, Math.max(retryAfterSeconds * 1000, providerSeconds * 1000, 5000 * (2 ** attempt)));
+      console.warn("[YOL Agent] Gemini request throttled or temporarily unavailable; retry " + (attempt + 1) + "/4 after " + Math.ceil(waitMs / 1000) + " seconds.");
+      await new Promise(resolve => setTimeout(resolve, waitMs));
+    }
   }
   throw lastError || new Error("Model API request failed after retries");
 }
-
 function parseJson(value) {
   const fence = String.fromCharCode(96).repeat(3);
   const cleaned = value.trim()
@@ -110,14 +126,17 @@ async function main() {
   ].join("\n\n");
 
   await mkdir(OUTPUT, { recursive: true });
-  const reviews = await Promise.all(roles.map(async role => {
+  const reviews = [];
+  for (const role of roles) {
+    console.log("[YOL Agent] Starting specialist review: " + role.name);
     const raw = await ask([
       { role: "system", content: role.system + " Return valid JSON only with keys role, summary, findings (array), risks (array), room_assessments (array with room_id and observations), suggested_tests (array), recommendations (array). Cover every relevant room from Room01 to Room20; explicitly mark rooms with insufficient evidence. No code patch." },
       { role: "user", content: context }
     ]);
     const result = parseJson(raw);
-    return { role: role.name, ...result };
-  }));
+    reviews.push({ role: role.name, ...result });
+    console.log("[YOL Agent] Completed specialist review: " + role.name);
+  }
   await writeFile(path.join(OUTPUT, "specialist-reviews.json"), JSON.stringify(reviews, null, 2));
 
   const manager = parseJson(await ask([
