@@ -63,7 +63,7 @@ test("patient and session rows open when tapped", async ({ page }) => {
   // Tapping the session row should open the report.
   await page.locator('[data-session-index="0"]').click();
   await expect(page.locator("#reportCard")).toBeVisible();
-  await expect(page.locator("#reportCard")).toContainText("گزارش محلی جلسه");
+  await expect(page.locator("#reportCard")).toContainText("YOL Specialist Assessment Report");
 });
 
 
