@@ -141,7 +141,7 @@ export class AssessmentRoom {
     this.cue.material.emissive.setHex(cueColor);
     this.tracker.log("ASSESSMENT_TRIAL_STARTED", {
       roomId: this.roomId, trialIndex: this.trialIndex + 1, trialCount: this.trialCount,
-      taskVersion: "1.2.0", rule: this.noGo ? "NO_GO" : this.rule,
+      taskVersion: "1.3.0", taskType: this.roomNumber === 9 ? "SUSTAINED_ATTENTION" : this.roomNumber === 10 ? "DECISION_CONSISTENCY" : this.roomNumber === 11 ? "DISTRACTOR_RESISTANCE" : this.roomNumber === 12 ? "AMBIGUOUS_CHOICE" : this.roomNumber === 13 ? "REPETITIVE_RESPONSE_OBSERVATION" : this.roomNumber === 14 ? "RESPONSE_LATENCY" : this.roomNumber === 15 ? "GO_NO_GO" : this.roomNumber === 16 ? "APPROACH_AVOIDANCE_CHOICE" : this.roomNumber === 17 ? "DELAY_CHOICE" : this.roomNumber === 18 ? "DIVIDED_ATTENTION" : this.roomNumber === 19 ? "COGNITIVE_FLEXIBILITY" : "INTEGRATED_RELIABILITY_CHECK", rule: this.noGo ? "NO_GO" : this.rule,
       cueIndex: Number.isInteger(cueIndex) ? cueIndex : null,
       responseScored: !preferenceOnly && !ambiguous && !this.noGo,
       stimulusDelayMs: this.stimulusDelayMs,
@@ -207,7 +207,7 @@ export class AssessmentRoom {
     this.tracker.log("ASSESSMENT_RESPONSE", {
       roomId: this.roomId,
       investigationArea: this.spec.investigationArea,
-      taskType: this.noGo ? (this.roomNumber === 9 ? "SUSTAINED_ATTENTION" : "GO_NO_GO") : ambiguous ? "AMBIGUOUS_CHOICE" : preferenceOnly ? (this.roomNumber === 16 ? "APPROACH_AVOIDANCE_CHOICE" : "DELAY_CHOICE") : this.roomNumber === 10 ? "DECISION_CONSISTENCY" : this.roomNumber === 11 ? "DISTRACTOR_RESISTANCE" : this.roomNumber === 13 ? "REPETITIVE_RESPONSE_OBSERVATION" : this.roomNumber === 14 ? "RESPONSE_LATENCY" : this.roomNumber === 18 ? "DIVIDED_ATTENTION" : this.roomNumber === 20 ? "INTEGRATED_RELIABILITY_CHECK" : this.rule === "REVERSED_MATCH" ? "COGNITIVE_FLEXIBILITY" : "VISUAL_CUE_SELECTION",
+      taskType: this.roomNumber === 9 ? "SUSTAINED_ATTENTION" : this.noGo ? "GO_NO_GO" : ambiguous ? "AMBIGUOUS_CHOICE" : preferenceOnly ? (this.roomNumber === 16 ? "APPROACH_AVOIDANCE_CHOICE" : "DELAY_CHOICE") : this.roomNumber === 10 ? "DECISION_CONSISTENCY" : this.roomNumber === 11 ? "DISTRACTOR_RESISTANCE" : this.roomNumber === 13 ? "REPETITIVE_RESPONSE_OBSERVATION" : this.roomNumber === 14 ? "RESPONSE_LATENCY" : this.roomNumber === 18 ? "DIVIDED_ATTENTION" : this.roomNumber === 20 ? "INTEGRATED_RELIABILITY_CHECK" : this.rule === "REVERSED_MATCH" ? "COGNITIVE_FLEXIBILITY" : "VISUAL_CUE_SELECTION",
       taskVersion: "1.3.0",
       ...response
     });
