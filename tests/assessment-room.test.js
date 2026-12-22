@@ -80,6 +80,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_09.responseCount, 9);
 assert.equal(report.assessmentRoomSummary.ROOM_09.trialOutcomes, 12);
 assert.ok(report.assessmentRoomSummary.ROOM_03.taskTypes.includes("WORKING_MEMORY"));
 assert.ok(report.assessmentRoomSummary.ROOM_11.taskTypes.includes("DISTRACTOR_RESISTANCE"));
+assert.ok(report.assessmentRoomSummary.ROOM_12.taskTypes.includes("UNCERTAINTY_PROCESSING"));
 assert.ok(logged.some(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05"));
 assert.ok(report.assessmentRoomSummary.ROOM_14.taskTypes.includes("RESPONSE_LATENCY"));
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_PRIMARY"));
@@ -93,6 +94,9 @@ const clinicianScript = clinicianHtml.match(/<script>([\s\S]*?)<\/script>/i);
 assert.ok(clinicianScript, "clinician page must contain its application script");
 new vm.Script(clinicianScript[1], { filename: "game/clinician.html" });
 assert.match(clinicianHtml, /YOL Specialist Assessment Report/);
+assert.match(clinicianHtml, /id="apiUrl"/);
+assert.match(clinicianScript[1], /async function remoteLogin/);
+assert.match(clinicianScript[1], /async function openRemoteReport/);
 assert.doesNotMatch(clinicianHtml, /trainingPlan|trainingResult/);
 
 const mainSource = fs.readFileSync(new URL("../game/src/main.js", import.meta.url), "utf8");
