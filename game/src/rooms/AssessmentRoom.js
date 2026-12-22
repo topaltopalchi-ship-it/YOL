@@ -63,6 +63,32 @@ export class AssessmentRoom {
     this.noGoRecorded = false;
   }
 
+  getTaskType() {
+    const taskTypes = {
+      1: "RESPONSE_SELECTION_INHIBITION",
+      2: "SELECTIVE_ATTENTION",
+      3: "WORKING_MEMORY",
+      4: "SPATIAL_PLANNING",
+      5: "REPEATED_INFORMATION_CHECKING",
+      6: "AMBIGUOUS_INFORMATION_PROCESSING",
+      7: "SOCIAL_CUE_INTERPRETATION",
+      8: "SELF_REPORTED_CONTEXT",
+      9: "SUSTAINED_ATTENTION",
+      10: "DECISION_CONSISTENCY",
+      11: "DISTRACTOR_RESISTANCE",
+      12: "UNCERTAINTY_PROCESSING",
+      13: "REPETITIVE_RESPONSE_OBSERVATION",
+      14: "RESPONSE_LATENCY",
+      15: "RESPONSE_INHIBITION",
+      16: "APPROACH_AVOIDANCE_CHOICE",
+      17: "DELAY_CHOICE",
+      18: "DIVIDED_ATTENTION",
+      19: "COGNITIVE_FLEXIBILITY",
+      20: "INTEGRATED_RELIABILITY_CHECK"
+    };
+    return taskTypes[this.roomNumber] || "UNSPECIFIED_ASSESSMENT";
+  }
+
   add(id, object) {
     object.userData.objectId = id;
     this.objects[id] = object;
@@ -179,7 +205,7 @@ export class AssessmentRoom {
       stimulusDelayMs: this.stimulusDelayMs,
       distractorIndex: this.roomNumber === 11 ? (cueIndex + 1) % 3 : null
     });
-    if (this.distractorCue && this.roomNumber === 11) {
+    if (this.distractorCue && (this.roomNumber === 11 || this.roomNumber === 2)) {
       const distractorIndex = (cueIndex + 1) % 3;
       this.distractorCue.material.color.setHex(COLORS[distractorIndex]);
       this.distractorCue.material.emissive.setHex(COLORS[distractorIndex]);
@@ -225,14 +251,18 @@ export class AssessmentRoom {
       this.chooseDividedAttention(objectId);
       return;
     }
+    if (this.roomNumber === 3) {
+      this.chooseMemoryResponse(objectId);
+      return;
+    }
     if (!this.stimulusVisible) {
       this.tracker.log("ASSESSMENT_PREMATURE_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_LATENCY", taskVersion: "1.2.0" });
       return;
     }
     const selectedOption = OPTION_IDS.indexOf(objectId);
     const responseLatencyMs = Math.max(0, Math.round(performance.now() - this.trialStartedAt));
-    const preferenceOnly = this.roomNumber === 16 || this.roomNumber === 17;
-    const ambiguous = this.roomNumber === 12;
+    const preferenceOnly = [7, 8, 16, 17].includes(this.roomNumber);
+    const ambiguous = this.roomNumber === 6 || this.roomNumber === 12;
     const correct = this.noGo ? false : (preferenceOnly || ambiguous ? null : selectedOption === this.expectedOption);
     const responseType = this.noGo
       ? "commission_error_on_no_go"
@@ -260,6 +290,34 @@ export class AssessmentRoom {
     this.trialIndex += 1;
     if (this.trialIndex < this.trialCount) this.beginTrial();
     else this.finishTrials();
+  }
+
+  chooseMemoryResponse(objectId) {
+    if (this.memoryPhase !== "recall") {
+      this.tracker.log("ASSESSMENT_PREMATURE_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "WORKING_MEMORY", taskVersion: "1.5.0" });
+      return;
+    }
+    const selectedOption = OPTION_IDS.indexOf(objectId);
+    if (selectedOption > 2) return;
+    const expectedOption = this.memorySequence[this.memoryResponseIndex];
+    const correct = selectedOption === expectedOption;
+    this.tracker.log("ASSESSMENT_RESPONSE", {
+      roomId: this.roomId, investigationArea: this.spec.investigationArea,
+      taskType: "WORKING_MEMORY", taskVersion: "1.5.0",
+      trialIndex: this.trialIndex + 1, sequencePosition: this.memoryResponseIndex + 1,
+      selectedOption, expectedOption, correct, responseType: "sequence_recall",
+      responseLatencyMs: Math.max(0, Math.round(performance.now() - this.memoryRecallStartedAt))
+    });
+    this.memoryResponseIndex += 1;
+    this.responses.push({ trialIndex: this.trialIndex + 1, selectedOption, expectedOption, correct, responseType: "sequence_recall" });
+    if (this.memoryResponseIndex >= this.memorySequence.length) {
+      this.trialIndex += 1;
+      if (this.trialIndex < this.trialCount) this.beginTrial();
+      else this.finishTrials();
+    } else {
+      const hint = document.getElementById("pg-hint");
+      if (hint) hint.textContent = `دنباله را بازسازی کن: پاسخ ${this.memoryResponseIndex + 1} از ${this.memorySequence.length}.`;
+    }
   }
 
   chooseDividedAttention(objectId) {
@@ -326,7 +384,7 @@ export class AssessmentRoom {
     this.tracker.log("ROOM_COMPLETED", {
       roomId: this.roomId, investigationArea: this.spec.investigationArea,
       taskType: this.getTaskType(),
-      taskVersion: "1.4.0", responseCount: this.responses.length,
+      taskVersion: "1.5.0", responseCount: this.responses.length,
       durationMs: Math.round(performance.now() - this.startedAt),
       completionStatus: "completed"
     });
@@ -339,6 +397,26 @@ export class AssessmentRoom {
   update() {
     if (this.completed || this.trialIndex >= this.trialCount) return;
     const now = performance.now();
+    if (this.roomNumber === 3 && this.memoryPhase === "presenting" && now >= this.memoryNextAt) {
+      if (!this.memoryFlashOn) {
+        const color = COLORS[this.memorySequence[this.memoryIndex]];
+        this.cue.material.color.setHex(color);
+        this.cue.material.emissive.setHex(color);
+        this.cue.visible = true;
+        this.memoryFlashOn = true;
+        this.memoryNextAt = now + 420;
+      } else {
+        this.cue.visible = false;
+        this.memoryFlashOn = false;
+        this.memoryIndex += 1;
+        if (this.memoryIndex >= this.memorySequence.length) {
+          this.memoryPhase = "recall";
+          this.memoryRecallStartedAt = now;
+          const hint = document.getElementById("pg-hint");
+          if (hint) hint.textContent = `اکنون دنباله را بازسازی کن: پاسخ ۱ از ${this.memorySequence.length}.`;
+        } else this.memoryNextAt = now + 220;
+      }
+    }
     if (this.roomNumber === 14 && !this.stimulusVisible && now - this.trialInitiatedAt >= this.stimulusDelayMs) {
       this.stimulusVisible = true;
       this.trialStartedAt = now;
