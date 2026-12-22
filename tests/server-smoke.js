@@ -294,15 +294,6 @@ try {
   });
   assert.equal(oversized.status, 413);
 
-  let rateLimited;
-  for (let index = 0; index < 130; index += 1) {
-    rateLimited = await request("/api/sessions", {
-      headers: { Authorization: "Bearer admin-token" }
-    });
-    if (rateLimited.status === 429) break;
-  }
-  assert.equal(rateLimited?.status, 429);
-
   // Corrupt persisted files must fail closed instead of being treated as empty arrays.
   const sessionsFile = path.join(dataDir, "sessions.json");
   const corruptedSessions = "{not valid json";
@@ -339,6 +330,17 @@ try {
   });
   assert.equal(corruptPatientWrite.status, 500);
   assert.equal(fs.readFileSync(patientsFile, "utf8"), corruptedPatients);
+
+  let rateLimited;
+  for (let index = 0; index < 130; index += 1) {
+    rateLimited = await request("/api/sessions", {
+      headers: { Authorization: "Bearer admin-token" }
+    });
+    if (rateLimited.status === 429) break;
+  }
+  assert.equal(rateLimited?.status, 429);
+
+
 
   console.log("PsychGame API smoke test passed");
 } finally {
