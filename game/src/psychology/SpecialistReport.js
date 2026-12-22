@@ -131,7 +131,7 @@ export class SpecialistReport {
       const outcomes = roomEvents.filter(event => event.type === "ASSESSMENT_RESPONSE" || event.type === "ASSESSMENT_NO_RESPONSE");
       const entry = roomEvents.find(event => event.type === "ROOM_ENTER");
       const completed = roomEvents.some(event => event.type === "ROOM_COMPLETED");
-      const latencies = outcomes.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+      const latencies = outcomes.filter(event => event.responseLatencyMs !== null && event.responseLatencyMs !== undefined).map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
       const optionCounts = { A: 0, B: 0, C: 0, UNKNOWN: 0 };
       for (const response of responses) {
         const key = ["A", "B", "C", "UNKNOWN"][Number(response.selectedOption)];
