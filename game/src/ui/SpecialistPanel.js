@@ -45,6 +45,8 @@ export class SpecialistPanel {
     const report = this.report || {};
     const english = report.specialistReportEn || {};
     const quality = report.dataQuality || {};
+    const allRoomRows = (english.roomObservations || []).map(room => `
+      <tr><td>${this.escape(room.roomId)}</td><td>${room.observed ? "Observed" : "Not observed"}</td><td>${room.completed ? "Completed" : "Incomplete"}</td><td>${this.escape(room.eventCount ?? 0)}</td><td>${this.escape(room.durationMs ?? "—")}</td></tr>`).join("");
     const roomRows = Object.entries(report.assessmentRoomSummary || {}).map(([roomId, room]) => `
       <tr>
         <td>${this.escape(roomId)}</td>
@@ -64,6 +66,13 @@ export class SpecialistPanel {
         <div>Session ID: <b>${this.escape(report.sessionId || "—")}</b></div>
         <div>Events: <b>${this.escape(report.eventCount ?? 0)}</b></div>
         <div>Completed rooms: <b>${this.escape((report.completedRooms || []).length)} / 20</b></div>
+      </section>
+      <section style="padding:14px;border:1px solid #334155;border-radius:10px;margin-bottom:14px">
+        <h3 style="margin-top:0">All 20 rooms · Session coverage</h3>
+        <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead><tr><th>Room</th><th>Observed</th><th>Status</th><th>Events</th><th>Duration (ms)</th></tr></thead>
+          <tbody>${allRoomRows || '<tr><td colspan="5">No room data recorded.</td></tr>'}</tbody>
+        </table></div>
       </section>
       <section style="padding:14px;border:1px solid #334155;border-radius:10px;margin-bottom:14px">
         <h3 style="margin-top:0">Rooms 09–20 · Prototype task observations</h3>
