@@ -103,3 +103,101 @@ test("specialist can import an offline YOL session file and open its report", as
   await expect(page.locator("#reportCard")).toBeVisible();
   await expect(page.locator("#reportCard")).toContainText("offline-session-test");
 });
+
+
+test("specialist can connect to the protected API without persisting the admin token", async ({ page }) => {
+  const token = "test-admin-token-012345678901234567890123456789";
+  const seenAuthorization = [];
+  await page.route("https://api.yol.test/api/sessions", async route => {
+    seenAuthorization.push(route.request().headers().authorization);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        sessions: [{
+          id: "REMOTE-SESSION-01",
+          sessionId: "REMOTE-SESSION-01",
+          playerCode: "P-90001",
+          receivedAt: "2026-12-22T10:00:00.000Z",
+          completed: true,
+          eventCount: 12
+        }]
+      })
+    });
+  });
+  await page.route("https://api.yol.test/api/patients", async route => {
+    seenAuthorization.push(route.request().headers().authorization);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ patients: [{ code: "P-90001", name: "Remote Test Patient" }] })
+    });
+  });
+  await page.route("https://api.yol.test/api/sessions/REMOTE-SESSION-01", async route => {
+    seenAuthorization.push(route.request().headers().authorization);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        id: "REMOTE-SESSION-01",
+        playerCode: "P-90001",
+        completed: true,
+        report: {
+          playerCode: "P-90001",
+          sessionId: "REMOTE-SESSION-01",
+          sessionStart: "2026-12-22T10:00:00.000Z",
+          events: [],
+          eventCount: 0,
+          completedRooms: ["ROOM_01"],
+          assessmentRoomSummary: {
+            ROOM_01: {
+              investigationArea: "response_selection_inhibition",
+              responseCount: 4,
+              correctResponses: 3,
+              meanResponseLatencyMs: 520,
+              completionStatus: "completed"
+            }
+          },
+          dataQuality: { observedRooms: ["ROOM_01"], missingRooms: [] },
+          specialistReportEn: {
+            title: "YOL Specialist Assessment Report",
+            purpose: "Structured descriptive observations.",
+            interpretationBoundary: "This report is not a diagnosis.",
+            scopeLimitations: ["Prototype only."],
+            observedBehavior: "Descriptive task results.",
+            roomObservations: [],
+            assessmentRooms: {
+              ROOM_01: {
+                investigationArea: "response_selection_inhibition",
+                responseCount: 4,
+                correctResponses: 3,
+                meanResponseLatencyMs: 520,
+                completionStatus: "completed"
+              }
+            }
+          }
+        }
+      })
+    });
+  });
+
+  await page.goto("clinician.html", { waitUntil: "networkidle" });
+  await page.locator("#apiUrl").fill("https://api.yol.test");
+  await page.locator("#adminToken").fill(token);
+  await page.locator("#login").click();
+
+  await expect(page.locator("#app")).toBeVisible();
+  await expect(page.locator("#results")).toContainText("Remote Test Patient");
+  await page.locator('[data-record-code="P-90001"]').click();
+  await expect(page.locator("#patientCard")).toContainText("REMOTE-SESSION-01");
+  await page.locator('[data-remote-session="REMOTE-SESSION-01"]').click();
+  await expect(page.locator("#reportCard")).toBeVisible();
+  await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-01");
+
+  expect(seenAuthorization.length).toBeGreaterThanOrEqual(3);
+  expect(seenAuthorization.every(value => value === "Bearer " + token)).toBe(true);
+  const persistedToken = await page.evaluate(() =>
+    Object.keys(localStorage).some(key => /admin.?token/i.test(key))
+  );
+  expect(persistedToken).toBe(false);
+});
