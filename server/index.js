@@ -250,7 +250,10 @@ const server = http.createServer((req, res) => {
 
   if (pathname.startsWith("/api/sessions/") && req.method === "GET") {
     if (!adminAuthorized(req)) return send(res, 401, { error: "Unauthorized" });
-    let id;\n    try { id = decodeURIComponent(pathname.slice("/api/sessions/".length)); }\n    catch { return send(res, 400, { error: "Invalid session ID" }); }\n    if (!id || id.includes("/")) return send(res, 400, { error: "Invalid session ID" });
+    let id;
+    try { id = decodeURIComponent(pathname.slice("/api/sessions/".length)); }
+    catch { return send(res, 400, { error: "Invalid session ID" }); }
+    if (!id || id.includes("/")) return send(res, 400, { error: "Invalid session ID" });
     const record = readSessions().find(item => item.id === id);
     return record ? send(res, 200, record) : send(res, 404, { error: "Not found" });
   }
