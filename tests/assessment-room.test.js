@@ -84,7 +84,6 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 8);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").every(event => event.correct === true), true);
 assert.equal(new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion)).size, 1);
-assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.6.0");
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
 
@@ -107,6 +106,7 @@ assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 151);
 assert.equal(report.specialistReportFa.schemaVersion, 2);
 assert.equal(report.decisionCount, 143);
 assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.6.0");
+assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.6.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.responseCount, 9);
 assert.equal(report.assessmentRoomSummary.ROOM_09.responseCount, 9);
 assert.equal(report.assessmentRoomSummary.ROOM_09.trialOutcomes, 12);
