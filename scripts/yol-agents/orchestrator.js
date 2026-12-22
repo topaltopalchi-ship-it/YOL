@@ -170,6 +170,15 @@ async function main() {
   await mkdir(OUTPUT, { recursive: true });
   const reviews = await loadCompletedReviews();
   const completedRoles = new Set(reviews.map(item => item.role));
+  let checkpointedManager = null;
+  try {
+    const previousState = JSON.parse(await readFile(path.join(OUTPUT, "run-state.json"), "utf8"));
+    if (previousState.task === TASK && previousState.mode === MODE) {
+      checkpointedManager = JSON.parse(await readFile(path.join(OUTPUT, "manager-report.json"), "utf8"));
+    }
+  } catch {
+    // No compatible manager checkpoint exists; regenerate it after specialist reviews.
+  }
   await saveJson("run-state.json", { status: "running", task: TASK, mode: MODE, completedSpecialists: [...completedRoles], pendingSpecialists: roles.map(role => role.name).filter(name => !completedRoles.has(name)), updatedAt: new Date().toISOString() });
   for (const role of roles) {
     if (completedRoles.has(role.name)) {
@@ -189,14 +198,13 @@ async function main() {
     console.log("[YOL Agent] Completed and checkpointed specialist review: " + role.name);
   }
 
-  let manager;
-  try {
-    manager = JSON.parse(await readFile(path.join(OUTPUT, "manager-report.json"), "utf8"));
-    console.log("[YOL Agent] Resuming: manager report already checkpointed.");
-  } catch {
+  let manager = checkpointedManager;
+  if (manager) {
+    console.log("[YOL Agent] Resuming: compatible manager report already checkpointed.");
+  } else {
     manager = parseJson(await ask([
-    { role: "system", content: "You are the YOL coordinating director. Synthesize the six specialist reviews into an evidence-bounded report. Return valid JSON only with keys executive_summary, architecture_findings, room_by_room_assessment (exactly 20 entries, Room01 through Room20), scientific_limitations, safety_blockers, prioritized_roadmap, release_readiness. Distinguish observed code facts from hypotheses and recommendations. Do not diagnose or claim clinical validity." },
-    { role: "user", content: "TASK:\n" + TASK + "\nSPECIALIST REPORTS:\n" + JSON.stringify(reviews) }
+      { role: "system", content: "You are the YOL coordinating director. Synthesize the six specialist reviews into an evidence-bounded report. Return valid JSON only with keys executive_summary, architecture_findings, room_by_room_assessment (exactly 20 entries, Room01 through Room20), scientific_limitations, safety_blockers, prioritized_roadmap, release_readiness. Distinguish observed code facts from hypotheses and recommendations. Do not diagnose or claim clinical validity." },
+      { role: "user", content: "TASK:\n" + TASK + "\nSPECIALIST REPORTS:\n" + JSON.stringify(reviews) }
     ]));
   }
   const expectedRoomIds = ROOM_FILES.map(file => file.match(/Room(\d+)\.js$/)[1]);
@@ -259,7 +267,7 @@ main().catch(async error => {
     await saveJson("failure.json", { status: "failed", message: error.message, failedAt: new Date().toISOString() });
     const saved = await loadCompletedReviews();
     const completed = saved.map(item => item.role);
-    await saveJson("run-state.json", { status: "failed", message: error.message, completedSpecialists: completed, pendingSpecialists: roles.map(role => role.name).filter(name => !completed.includes(name)), updatedAt: new Date().toISOString() });
+    await saveJson("run-state.json", { status: "failed", task: TASK, mode: MODE, message: error.message, completedSpecialists: completed, pendingSpecialists: roles.map(role => role.name).filter(name => !completed.includes(name)), updatedAt: new Date().toISOString() });
   } catch (checkpointError) {
     console.error("[YOL Agent] Could not persist failure checkpoint: " + checkpointError.message);
   }
