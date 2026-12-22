@@ -8,7 +8,7 @@ The runner has two explicit modes:
 
 In Settings → Secrets and variables → Actions:
 - Repository secret: `YOL_AGENT_API_KEY` = the Gemini API key created in Google AI Studio.
-- Repository variable: `YOL_AGENT_MODEL` = the exact Gemini model ID shown as available for this API key/project in Google AI Studio. Do not copy a model name from an old example; availability can vary by project and change over time.
+- Repository variable: `YOL_AGENT_MODEL` = the exact Gemini model ID shown as available for this API key/project in Google AI Studio. For the first compatibility test, `gemini-3.8-flash` is a documented stable model; confirm project-level access with a real request. Do not copy a model name from an old example.
 - Repository variable: `YOL_AGENT_API_URL` = `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`.
 
 The runner validates that the API URL is the official Google Gemini OpenAI-compatible endpoint before sending the secret. Never commit or share the API key. Check Google AI Studio usage and rate limits before running; free quotas vary and are not unlimited.
