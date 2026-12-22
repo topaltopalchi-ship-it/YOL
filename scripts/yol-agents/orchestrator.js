@@ -91,7 +91,8 @@ async function main() {
   validateApiUrl();
   if (!TASK) throw new Error("A task is required.");
   if (!["review", "implement"].includes(MODE)) throw new Error("YOL_AGENT_MODE must be review or implement.");
-  if (run("git", ["status", "--short"])) throw new Error("Start with a clean working tree.");
+  run("git", ["diff", "--quiet"]);
+  run("git", ["diff", "--cached", "--quiet"]);
 
   const roomSources = await Promise.all(ROOM_FILES.map(async file => {
     try { return { file, source: await readFile(file, "utf8") }; }
