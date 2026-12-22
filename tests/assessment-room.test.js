@@ -125,11 +125,13 @@ assert.match(clinicianScript[1], /async function openRemoteReport/);
 assert.doesNotMatch(clinicianHtml, /trainingPlan|trainingResult/);
 
 const mainSource = fs.readFileSync(new URL("../game/src/main.js", import.meta.url), "utf8");
+const interactionSource = fs.readFileSync(new URL("../game/src/interaction/InteractionSystem.js", import.meta.url), "utf8");
 const sessionSource = fs.readFileSync(new URL("../game/src/session/SessionManager.js", import.meta.url), "utf8");
 const specialistSource = fs.readFileSync(new URL("../game/src/ui/SpecialistPanel.js", import.meta.url), "utf8");
 assert.match(mainSource, /startAssessmentRoom\(1, null\)/);
 assert.match(mainSource, /startAssessmentRoom\(roomNumber \+ 1/);
 assert.doesNotMatch(mainSource, /TrainingEngine|continueTraining|TREASURE_GEM_/);
+assert.doesNotMatch(interactionSource, /TRAINING_|handleTrainingGeneric/);
 assert.doesNotMatch(sessionSource, /Training|training/);
 assert.doesNotMatch(specialistSource, /Training|training|برنامه تمرینی/);
 assert.equal(fs.existsSync(new URL("../game/src/training", import.meta.url)), false);
