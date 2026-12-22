@@ -180,7 +180,12 @@ export class SpecialistReport {
         assessment: assessmentRoomSummary[roomId] ?? null
       })),
       assessmentRooms: assessmentRoomSummary,
-      observedBehavior: "Rooms 09–20 currently use a shared visual cue-selection prototype. Response counts, choice distribution, cue-match responses, and response latency are descriptive task observations only; the proposed investigation areas are not yet independently measured or clinically validated."
+      observedBehavior: "Rooms 09–20 currently use a shared visual cue-selection prototype. Response counts, choice distribution, cue-match responses, and response latency are descriptive task observations only; the proposed investigation areas are not yet independently measured or clinically validated.",
+      scopeLimitations: [
+        "Rooms 01–08 still use legacy narrative gameplay and are not yet dedicated domain-specific assessment instruments.",
+        "Rooms 09–20 use a shared visual cue-selection prototype; their investigation-area labels do not establish measurement of those clinical constructs.",
+        "No room output is a diagnosis or a validated disorder probability."
+      ]
     };
 
     const latestEventOfType = (type, roomId) => {
