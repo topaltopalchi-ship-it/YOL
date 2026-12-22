@@ -25,10 +25,14 @@ for (let roomNumber = 9; roomNumber <= 20; roomNumber += 1) {
   const room = new AssessmentRoom(scene, tracker, roomNumber);
   room.start({ previousRoom: `ROOM_${String(roomNumber - 1).padStart(2, "0")}` });
   for (let trial = 0; trial < room.trialCount; trial += 1) {
-    if (roomNumber === 15 && room.noGo) {
+    if (room.noGo) {
       room.noGoDeadline = 0;
       room.update();
       continue;
+    }
+    if (roomNumber === 14 && !room.stimulusVisible) {
+      room.trialInitiatedAt = performance.now() - room.stimulusDelayMs;
+      room.update();
     }
     room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][trial % 3]);
   }
@@ -39,8 +43,8 @@ for (let roomNumber = 9; roomNumber <= 20; roomNumber += 1) {
 }
 
 assert.equal(dispatched.length, 12);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 70);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 2);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 77);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 5);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").every(event => event.correct === true), true);
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 12);
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
@@ -53,7 +57,10 @@ const report = SpecialistReport.build({
 assert.equal(report.dataQuality.expectedRooms.length, 20);
 assert.equal(report.specialistReportEn.language, "en");
 assert.equal(report.specialistReportEn.roomObservations.length, 20);
-assert.equal(report.assessmentRoomSummary.ROOM_09.responseCount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_09.responseCount, 9);
+assert.equal(report.assessmentRoomSummary.ROOM_09.trialOutcomes, 12);
+assert.ok(report.assessmentRoomSummary.ROOM_11.taskTypes.includes("DISTRACTOR_RESISTANCE"));
+assert.ok(report.assessmentRoomSummary.ROOM_14.taskTypes.includes("RESPONSE_LATENCY"));
 assert.equal(report.assessmentRoomSummary.ROOM_20.completionStatus, "completed");
 assert.match(report.specialistReportEn.interpretationBoundary, /not a diagnosis/i);
 
