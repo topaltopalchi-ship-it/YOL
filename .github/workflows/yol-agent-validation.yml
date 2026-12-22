@@ -1,0 +1,56 @@
+name: YOL Agent Validation
+
+on:
+  push:
+    branches:
+      - feature/yol-multi-agent-foundation
+      - "agent/**"
+  pull_request:
+    branches:
+      - main
+      - feature/yol-room-observation-quality-v1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yol-agent-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Tests and web build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Test golden-key challenges
+        run: npm run test:golden-key
+
+      - name: Test adult assessment blueprint and recorder
+        run: npm run test:adult-assessment
+
+      - name: Test API smoke checks
+        run: npm run test:api
+
+      - name: Build web application
+        run: npm run build
+
+      - name: Upload web preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YOL-web-preview-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
