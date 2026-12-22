@@ -43,6 +43,7 @@ const report = SpecialistReport.build({
 });
 assert.equal(report.dataQuality.expectedRooms.length, 20);
 assert.equal(report.specialistReportEn.language, "en");
+assert.equal(report.specialistReportEn.roomObservations.length, 20);
 assert.equal(report.assessmentRoomSummary.ROOM_09.responseCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_20.completionStatus, "completed");
 assert.match(report.specialistReportEn.interpretationBoundary, /not a diagnosis/i);
