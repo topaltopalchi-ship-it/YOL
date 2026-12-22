@@ -133,6 +133,9 @@ The ingestion endpoint validates the session identifier, player code, and event 
 
 ## Assessment-only product direction
 
+The room-by-room design specification is maintained in [docs/YOL-20-ROOM-ASSESSMENT-PLAN.md](docs/YOL-20-ROOM-ASSESSMENT-PLAN.md). It defines the proposed assessment domains, observable outputs, migration rules, and release gates. This is a design blueprint, not a validated clinical instrument.
+
+
 YOL is being developed solely as an assessment-support platform. All 20 rooms must contribute to structured observation, task performance measurement, or collection of information relevant to specialist assessment. There will be no treatment pathway, therapeutic exercises, exposure assignments, behavioral coaching, recovery plans, or training recommendations in the product.
 
 Rooms 09-20 currently contain legacy training-oriented code. That code must be replaced with assessment tasks before those rooms can be considered part of the assessment journey. Existing training data and events must not be re-labelled as clinical assessment evidence without redesign and validation.
