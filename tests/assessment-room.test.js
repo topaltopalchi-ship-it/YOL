@@ -54,7 +54,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     }
     room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][trial % 3]);
   }
-  assert.equal(room.responses.length, roomNumber === 18 ? 12 : roomNumber === 3 ? 14 : roomNumber === 1 || roomNumber === 9 ? 9 : roomNumber === 15 ? 4 : roomNumber === 5 ? 6 : roomNumber === 8 ? 3 : room.trialCount);
+  assert.equal(room.responses.length, roomNumber === 18 ? 12 : roomNumber === 3 ? 14 : room.trialCount, `room ${roomNumber} response ledger count`);
   assert.equal(room.completed, false, "room must not complete before explicit continue action");
   room.finish();
   assert.equal(room.completed, true);
