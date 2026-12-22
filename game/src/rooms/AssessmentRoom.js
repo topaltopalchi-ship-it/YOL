@@ -126,7 +126,7 @@ export class AssessmentRoom {
       : this.roomNumber === 13 ? 1
       : this.roomNumber === 10 ? consistencySequence[this.trialIndex]
       : (this.trialIndex * 2 + this.roomNumber) % 3;
-    const cueIndex = this.rule === "REVERSED_MATCH" ? (2 - this.expectedOption) : this.expectedOption;
+    const cueIndex = this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption;
     const cueColor = this.noGo ? 0x252b32 : ambiguous ? 0x89919a : preferenceOnly ? 0x89919a : COLORS[cueIndex];
     this.cue.material.color.setHex(cueColor);
     this.cue.material.emissive.setHex(cueColor);
@@ -148,7 +148,7 @@ export class AssessmentRoom {
       if (this.noGo) hint.textContent = "این نوبت محرک هدف وجود ندارد؛ هیچ گزینه‌ای را انتخاب نکن. نوبت بعد خودکار آغاز می‌شود.";
       else if (ambiguous) hint.textContent = "نشانه مبهم است؛ اگر اطلاعات کافی نیست، گزینه «نامشخص» را انتخاب کن.";
       else if (preferenceOnly) hint.textContent = "پاسخ درست یا غلطی وجود ندارد؛ ترجیح خود را ثبت کن.";
-      else if (this.rule === "REVERSED_MATCH") hint.textContent = "قاعده برعکس شده است: گزینه‌ای را انتخاب کن که رنگش با نشانه تفاوت دارد.";
+      else if (this.rule === "REVERSED_MATCH") hint.textContent = "قاعده تغییر کرده است: ترتیب رنگ‌ها آبی، نارنجی، سبز است؛ رنگ بعدی پس از نشانه را انتخاب کن.";
       else hint.textContent = this.spec.prompt;
     }
     const target = document.getElementById("pg-target");
