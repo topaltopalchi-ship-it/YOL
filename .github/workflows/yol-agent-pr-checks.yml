@@ -1,6 +1,9 @@
 name: YOL Agent Runner PR Checks
 
 on:
+  push:
+    branches:
+      - fix/yol-agent-runner-review-mode
   pull_request:
     branches:
       - main
