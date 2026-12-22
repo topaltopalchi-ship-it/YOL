@@ -118,7 +118,7 @@ jobs:
             "_AI-generated assessment support only; not a diagnosis or evidence of clinical validity._",
             ""
           ].filter(Boolean);
-          await appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join("\\n") + "\\n");
+          await appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
           NODE
       - name: Save YOL agent checkpoints even after a failed run
         if: always()
