@@ -8,14 +8,14 @@ The runner has two explicit modes:
 
 In Settings → Secrets and variables → Actions:
 - Repository secret: `YOL_AGENT_API_KEY` = the Gemini API key created in Google AI Studio.
-- Repository variable: `YOL_AGENT_MODEL` = `gemini-3.8-flash` (or another model ID currently enabled for the key).
+- Repository variable: `YOL_AGENT_MODEL` = the exact Gemini model ID shown as available for this API key/project in Google AI Studio. Do not copy a model name from an old example; availability can vary by project and change over time.
 - Repository variable: `YOL_AGENT_API_URL` = `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`.
 
 Never commit or share the API key. Check Google AI Studio usage and rate limits before running; free quotas vary and are not unlimited.
 
 ## Run
 
-After this workflow is merged into the repository's default branch, open Actions → YOL Multi-Agent Runner → Run workflow. Choose `review` first, enter a non-sensitive task, and inspect the uploaded artifact. Use `implement` only after reviewing the specialist reports.
+After this workflow is merged into the repository's default branch, open Actions → YOL Multi-Agent Runner → Run workflow. The separate YOL Agent Runner PR Checks workflow validates the guardrail test and application build on pull requests. Choose `review` first, enter a non-sensitive task, and inspect the uploaded artifact. Use `implement` only after reviewing the specialist reports.
 
 The workflow is manually triggered. GitHub requires a `workflow_dispatch` workflow file on the default branch before it displays the Run workflow button.
 
