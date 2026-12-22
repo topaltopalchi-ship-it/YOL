@@ -17,6 +17,15 @@
 - [x] Android PR/debug APK build: success (run 51105056971).
 - [x] Android release APK and AAB builds (clinic and public variants): success (run 51105056932).
 
+## API hardening implemented in this branch (deployment verification pending)
+- [x] Exact configured-origin check rejects browser requests from a different Origin.
+- [x] In-memory per-IP API request window limits bursts to 120 requests per minute.
+- [x] Patient and session collection routes use exact path matching.
+- [x] Session IDs are decoded and checked before lookup.
+- [x] Oversized patient payloads receive a controlled HTTP 413 response.
+- [ ] Replace the in-memory limiter with an edge/reverse-proxy or shared-store limiter for multi-instance production.
+- [ ] Verify proxy-aware client IP handling and operational alerting before public exposure.
+
 ## Deployment and security gates — NOT YET VERIFIED
 - [ ] Production API is deployed at a stable HTTPS origin.
 - [ ] `NODE_ENV=production` is set on the API host.
