@@ -7,11 +7,11 @@ const setup = await readFile(new URL("../docs/YOL-MULTI-AGENT-SETUP.md", import.
 
 assert.doesNotMatch(source, /Promise\.all\(roles\.map/);
 assert.match(source, /for \(const role of roles\)/);
-assert.match(source, /retry-after/);
-assert.match(source, /saveJson\("specialist-reviews\\.json"/);
+assert.match(source, /retry-after/);\nassert.match(source, /Date.parse\(retryAfter\)/);\nassert.match(source, /providerMatch/);
+assert.ok(source.includes('saveJson("specialist-reviews.json"'));
 assert.match(source, /loadCompletedReviews/);
 assert.match(source, /Resuming: already completed specialist/);
-assert.match(source, /failure\\.json/);
+assert.ok(source.includes('"failure.json"'));
 assert.match(source, /completedSpecialists/);
 assert.match(source, /daily request quota appears exhausted/);
 assert.match(source, /YOL_AGENT_API_KEY/);
@@ -32,7 +32,7 @@ assert.match(source, /Room(?:0[1-9]|1[0-9]|20)/);
 assert.match(source, /git", \["apply", "--check"/);
 assert.match(source, /safety\.approved/);
 assert.match(source, /not a diagnosis or evidence of clinical validity/i);
-assert.match(workflow, /workflow_dispatch:/);
+assert.match(workflow, /workflow_dispatch:/);\nassert.match(workflow, /resume_run_id/);\nassert.match(workflow, /actions\\/download-artifact@v4/);
 assert.match(workflow, /default: review/);
 assert.match(workflow, /YOL_AGENT_API_KEY: \$\{\{ secrets\.YOL_AGENT_API_KEY \}\}/);
 assert.match(workflow, /YOL_AGENT_MODEL: \$\{\{ vars\.YOL_AGENT_MODEL \}\}/);
