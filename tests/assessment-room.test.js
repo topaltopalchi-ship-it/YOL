@@ -3,6 +3,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import { AssessmentRoom, ASSESSMENT_ROOM_SPECS } from "../game/src/rooms/AssessmentRoom.js";
 import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
+import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";
 
 const roomNumbers = Object.keys(ASSESSMENT_ROOM_SPECS).map(Number).sort((a, b) => a - b);
 assert.deepEqual(roomNumbers, Array.from({ length: 20 }, (_, index) => index + 1));
@@ -15,11 +16,27 @@ globalThis.document = {
   }
 };
 globalThis.window = {
+  addEventListener() {},
   dispatchEvent(event) { dispatched.push(event); }
 };
 
-const scene = { add() {} };
+const scene = { add() {}, remove() {} };
 const tracker = { log(type, payload) { logged.push({ type, ...payload }); } };
+
+const integrationEvents = [];
+const integrationTracker = { log(type, payload) { integrationEvents.push({ type, ...payload }); } };
+const interaction = new InteractionSystem({}, integrationTracker);
+const roomTwo = new AssessmentRoom(scene, integrationTracker, 2);
+roomTwo.start();
+interaction.setRoom(roomTwo, 2);
+interaction.currentTarget = { userData: { objectId: "ASSESSMENT_OPTION_A" } };
+interaction.interact();
+assert.equal(roomTwo.responses.length, 1, "Room 02 assessment options must bypass legacy narrative handlers");
+assert.equal(integrationEvents.some(event => String(event.type).startsWith("TRAINING_")), false);
+roomTwo.trialIndex = roomTwo.trialCount;
+interaction.currentTarget = { userData: { objectId: "ASSESSMENT_CONTINUE" } };
+interaction.interact();
+assert.equal(roomTwo.completed, true, "assessment continue action must complete the active room");
 
 for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   const room = new AssessmentRoom(scene, tracker, roomNumber);
