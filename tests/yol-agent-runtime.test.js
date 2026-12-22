@@ -8,6 +8,11 @@ const setup = await readFile(new URL("../docs/YOL-MULTI-AGENT-SETUP.md", import.
 assert.doesNotMatch(source, /Promise\.all\(roles\.map/);
 assert.match(source, /for \(const role of roles\)/);
 assert.match(source, /retry-after/);
+assert.match(source, /saveJson\("specialist-reviews\\.json"/);
+assert.match(source, /loadCompletedReviews/);
+assert.match(source, /Resuming: already completed specialist/);
+assert.match(source, /failure\\.json/);
+assert.match(source, /completedSpecialists/);
 assert.match(source, /daily request quota appears exhausted/);
 assert.match(source, /YOL_AGENT_API_KEY/);
 assert.match(source, /YOL_AGENT_MODE/);
