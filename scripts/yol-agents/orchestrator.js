@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const API_URL = process.env.YOL_AGENT_API_URL || "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
@@ -65,6 +65,18 @@ async function ask(messages) {
   }
   throw lastError || new Error("Model API request failed after retries");
 }
+async function saveJson(name, value) {
+  const target = path.join(OUTPUT, name);
+  const temporary = target + ".tmp";
+  await writeFile(temporary, JSON.stringify(value, null, 2));
+  await rename(temporary, target);
+}
+async function loadCompletedReviews() {
+  try {
+    const saved = JSON.parse(await readFile(path.join(OUTPUT, "specialist-reviews.json"), "utf8"));
+    return Array.isArray(saved) ? saved.filter(item => roles.some(role => role.name === item.role)) : [];
+  } catch { return []; }
+}
 function parseJson(value) {
   const fence = String.fromCharCode(96).repeat(3);
   const cleaned = value.trim()
@@ -126,8 +138,14 @@ async function main() {
   ].join("\n\n");
 
   await mkdir(OUTPUT, { recursive: true });
-  const reviews = [];
+  const reviews = await loadCompletedReviews();
+  const completedRoles = new Set(reviews.map(item => item.role));
+  await saveJson("run-state.json", { status: "running", task: TASK, mode: MODE, completedSpecialists: [...completedRoles], pendingSpecialists: roles.map(role => role.name).filter(name => !completedRoles.has(name)), updatedAt: new Date().toISOString() });
   for (const role of roles) {
+    if (completedRoles.has(role.name)) {
+      console.log("[YOL Agent] Resuming: already completed specialist " + role.name);
+      continue;
+    }
     console.log("[YOL Agent] Starting specialist review: " + role.name);
     const raw = await ask([
       { role: "system", content: role.system + " Return valid JSON only with keys role, summary, findings (array), risks (array), room_assessments (array with room_id and observations), suggested_tests (array), recommendations (array). Cover every relevant room from Room01 to Room20; explicitly mark rooms with insufficient evidence. No code patch." },
@@ -135,9 +153,11 @@ async function main() {
     ]);
     const result = parseJson(raw);
     reviews.push({ role: role.name, ...result });
-    console.log("[YOL Agent] Completed specialist review: " + role.name);
+    await saveJson("specialist-reviews.json", reviews);
+    completedRoles.add(role.name);
+    await saveJson("run-state.json", { status: "running", task: TASK, mode: MODE, completedSpecialists: [...completedRoles], pendingSpecialists: roles.map(item => item.name).filter(name => !completedRoles.has(name)), updatedAt: new Date().toISOString() });
+    console.log("[YOL Agent] Completed and checkpointed specialist review: " + role.name);
   }
-  await writeFile(path.join(OUTPUT, "specialist-reviews.json"), JSON.stringify(reviews, null, 2));
 
   const manager = parseJson(await ask([
     { role: "system", content: "You are the YOL coordinating director. Synthesize the six specialist reviews into an evidence-bounded report. Return valid JSON only with keys executive_summary, architecture_findings, room_by_room_assessment (exactly 20 entries, Room01 through Room20), scientific_limitations, safety_blockers, prioritized_roadmap, release_readiness. Distinguish observed code facts from hypotheses and recommendations. Do not diagnose or claim clinical validity." },
@@ -150,7 +170,7 @@ async function main() {
   if (actualRoomIds.length !== 20 || actualRoomIds.some((id, index) => id !== expectedRoomIds[index])) {
     throw new Error("Manager report must contain exactly one ordered assessment for each of Room01 through Room20.");
   }
-  await writeFile(path.join(OUTPUT, "manager-report.json"), JSON.stringify(manager, null, 2));
+  await saveJson("manager-report.json", manager);
 
   const report = {
     task: TASK,
@@ -191,11 +211,21 @@ async function main() {
     report.validation = validation;
     if (validation.some(item => !item.passed)) process.exitCode = 1;
   }
-  await writeFile(path.join(OUTPUT, "report.json"), JSON.stringify(report, null, 2));
+  await saveJson("report.json", report);
+  await saveJson("run-state.json", { status: "completed", task: TASK, mode: MODE, completedSpecialists: reviews.map(item => item.role), pendingSpecialists: [], updatedAt: new Date().toISOString() });
   console.log(JSON.stringify({ mode: MODE, task: TASK, roomsReviewed: roomSources.length, specialists: reviews.map(item => item.role), implementationGenerated: MODE === "implement" }, null, 2));
 }
 
-main().catch(error => {
-  console.error(error.message);
+main().catch(async error => {
+  console.error(error.stack || error.message);
+  try {
+    await mkdir(OUTPUT, { recursive: true });
+    await saveJson("failure.json", { status: "failed", message: error.message, failedAt: new Date().toISOString() });
+    const saved = await loadCompletedReviews();
+    const completed = saved.map(item => item.role);
+    await saveJson("run-state.json", { status: "failed", message: error.message, completedSpecialists: completed, pendingSpecialists: roles.map(role => role.name).filter(name => !completed.includes(name)), updatedAt: new Date().toISOString() });
+  } catch (checkpointError) {
+    console.error("[YOL Agent] Could not persist failure checkpoint: " + checkpointError.message);
+  }
   process.exitCode = 1;
 });
