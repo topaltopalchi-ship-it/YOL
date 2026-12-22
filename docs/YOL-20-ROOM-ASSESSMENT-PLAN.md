@@ -76,7 +76,7 @@ Do not delete legacy source modules until all imports, persistence keys, tests, 
 
 ## Implementation status — shared prototype runtime
 
-The current branch now routes Rooms 09–20 through a shared assessment-only runtime and records six visual cue-selection responses per room, response latency, option selection, task version, and room completion. Room 19 includes a rule-reversal segment. This is a working route and event-capture prototype, **not** twelve completed domain-specific instruments.
+The current branch now routes Rooms 09–20 through a shared assessment-only runtime and records six visual cue-selection responses per room, response latency, option selection, task version, and room completion. Room 19 includes a rule-reversal segment. Rooms 01–08 still use the legacy narrative/gameplay tasks and have not yet been redesigned as dedicated assessment instruments. This is a working route and event-capture prototype, **not** a completed 20-domain assessment battery.
 
 The `investigationArea` labels identify the intended future design focus only. The current task mechanic is visual cue selection across these rooms; it must not be interpreted as a direct measure of sustained attention, uncertainty tolerance, affect, inhibition, divided attention, or any disorder. Room-specific task designs, stimulus review, accessibility review, and psychometric validation remain required before clinical interpretation.
 
