@@ -202,7 +202,7 @@ function showConsentGate() {
     <div style="width:min(520px,92vw);padding:24px;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(12,15,20,.96);box-shadow:0 20px 60px rgba(0,0,0,.45)">
       <div style="font-size:19px;font-weight:700;margin-bottom:12px">قبل از شروع</div>
       <div style="font-size:13px;line-height:1.9;color:rgba(255,255,255,.78)">
-        این بازی برخی رویدادهای مربوط به نحوه بازی و انتخاب‌های شما را برای بررسی تخصصی ثبت می‌کند. این داده‌ها فقط در همین دستگاه ذخیره می‌شوند و به‌تنهایی نتیجه روان‌شناختی یا تشخیص پزشکی نیستند. با انتخاب «موافقم»، ثبت رویدادهای بازی را می‌پذیرید.
+        این بازی برخی رویدادهای مربوط به نحوه بازی و انتخاب‌های شما را برای بررسی تخصصی ثبت می‌کند. داده‌ها ابتدا در همین دستگاه ذخیره می‌شوند؛ اگر ارسال اینترنتی در نسخه‌ای که استفاده می‌کنید فعال باشد، ممکن است به سرور مشخص‌شده برای بررسی متخصص منتقل شوند. این داده‌ها به‌تنهایی نتیجه روان‌شناختی یا تشخیص پزشکی نیستند. با انتخاب «موافقم»، ثبت این رویدادها را می‌پذیرید.
       </div>
       <div style="display:flex;gap:10px;justify-content:flex-start;flex-wrap:wrap;margin-top:20px">
         <button id="pg-consent-accept" type="button" style="padding:11px 18px;border:0;border-radius:10px;background:#a74b3c;color:#fff;font:inherit;cursor:pointer">موافقم و شروع بازی</button>
@@ -452,7 +452,7 @@ function showCompletionNotice(training = false) {
   heading.textContent = training ? "تمرین تمام شد" : "بازی تمام شد";
   const message = document.createElement("p");
   Object.assign(message.style, { fontSize:"14px", lineHeight:"2", color:"#cbd5df" });
-  message.textContent = accepted ? "گزارش و تحلیل به بازیکن نمایش داده نمی‌شود. اطلاعات ثبت‌شده فقط روی همین دستگاه می‌ماند و متخصص می‌تواند آن را از پنل جداگانهٔ متخصص ببیند." : "ثبت رفتار پذیرفته نشد؛ بنابراین گزارشی از رفتار بازی ذخیره نشده است.";
+  message.textContent = accepted ? "گزارش و تحلیل به بازیکن نمایش داده نمی‌شود. یک نسخه محلی از اطلاعات ثبت‌شده نگهداری می‌شود؛ ارسال به سرور فقط در صورت فعال بودن تنظیمات ارسال اینترنتی انجام می‌شود." : "ثبت رفتار پذیرفته نشد؛ بنابراین گزارشی از رفتار بازی ذخیره نشده است.";
   const actions = document.createElement("div");
   Object.assign(actions.style, { display:"flex", flexDirection:"column", gap:"10px", marginTop:"16px" });
   const close = document.createElement("button");
