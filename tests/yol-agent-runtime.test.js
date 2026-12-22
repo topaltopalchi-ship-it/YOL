@@ -17,7 +17,7 @@ assert.match(source, /Resuming: already completed specialist/);
 assert.ok(source.includes('"failure.json"'));
 assert.match(source, /completedSpecialists/);
 assert.match(source, /daily request quota appears exhausted/);
-assert.match(source, /Model API \\(400\\|401\\|403\\|404\\)\\\\b/);
+assert.ok(source.includes("Model API (400|401|403|404)"));
 assert.match(source, /YOL_AGENT_API_KEY/);
 assert.match(source, /YOL_AGENT_MODE/);
 assert.match(source, /MODE === "implement"/);
