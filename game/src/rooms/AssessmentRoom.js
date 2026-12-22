@@ -111,7 +111,7 @@ export class AssessmentRoom {
       ? null
       : (this.roomNumber === 13 ? 1 : (this.trialIndex * 2 + this.roomNumber) % 3);
     const cueIndex = this.rule === "REVERSED_MATCH" ? (2 - this.expectedOption) : this.expectedOption;
-    const cueColor = this.noGo ? 0x252b32 : ambiguous ? 0x89919a : COLORS[cueIndex];
+    const cueColor = this.noGo ? 0x252b32 : ambiguous ? 0x89919a : preferenceOnly ? 0x89919a : COLORS[cueIndex];
     this.cue.material.color.setHex(cueColor);
     this.cue.material.emissive.setHex(cueColor);
     this.tracker.log("ASSESSMENT_TRIAL_STARTED", {
@@ -192,7 +192,7 @@ export class AssessmentRoom {
     this.tracker.log("ROOM_COMPLETED", {
       roomId: this.roomId, investigationArea: this.spec.investigationArea,
       taskType: "VISUAL_CUE_SELECTION",
-      taskVersion: "1.0.0", responseCount: this.responses.length,
+      taskVersion: "1.1.0", taskType: this.roomNumber === 15 ? "GO_NO_GO" : this.roomNumber === 12 ? "AMBIGUOUS_CHOICE" : (this.roomNumber === 16 || this.roomNumber === 17) ? "PREFERENCE_CHOICE" : this.roomNumber === 19 ? "RULE_SWITCHING" : "VISUAL_CUE_SELECTION", responseCount: this.responses.length,
       durationMs: Math.round(performance.now() - this.startedAt),
       completionStatus: "completed"
     });
