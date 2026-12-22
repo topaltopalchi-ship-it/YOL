@@ -103,12 +103,12 @@ If `AUTHOR_TOKEN` is enabled, the client must be configured with the matching to
 
 A separate mobile-friendly clinician dashboard is built at `clinician.html`. It supports two modes:
 
-- **Remote server mode:** enter the API HTTPS base URL and server-side `ADMIN_TOKEN`. The dashboard retrieves protected patient and session records from the API. The token is kept in page memory only and is not stored in browser localStorage.
+- **Remote server mode (prototype only):** enter the API HTTPS base URL and the shared server-side `ADMIN_TOKEN`. The dashboard retrieves protected patient and session records from the API. The token is kept in page memory only and is not stored in browser localStorage. This does not identify an individual clinician and must not be used for real patient data.
 - **Local test mode:** a PBKDF2-hashed local PIN, patient list, and session history are stored in the current browser only. This is a convenience lock for test data, not server-grade authentication, and records do not sync across devices.
 
 A specialist can create a patient record, give the generated patient code to the patient, and start the game with `?patientCode=P-xxxxxx`. The game records that assigned code instead of generating a new player code.
 
-**Important:** never place `ADMIN_TOKEN` in a `VITE_*` variable. The current remote access is a shared bearer-token prototype, not individual clinician accounts or role-based access. Production clinical use requires individual identities, audit logs, HTTPS, encrypted database/storage, retention/deletion workflows, consent, and appropriate privacy/legal safeguards.
+**Important:** never place `ADMIN_TOKEN` in a `VITE_*` variable. The current remote access is a shared bearer-token prototype, not individual clinician accounts or role-based access. The username/password fields only protect the local test mode; they are not checked by the server. Production clinical use requires individual identities, audit logs, HTTPS, encrypted database/storage, retention/deletion workflows, consent, and appropriate privacy/legal safeguards.
 
 ## Local development Session API
 
