@@ -93,7 +93,8 @@ Client-side Vite variables:
 Server variables:
 
 - `PORT` — API port; defaults to `8787`.
-- `AUTHOR_TOKEN` — bearer token used for session ingestion (`POST /api/sessions`). It is browser-exposed when configured through `VITE_AUTHOR_TOKEN` and is not a secret.\n- `ADMIN_TOKEN` — strong server-only bearer secret required for session and patient reads/writes. In production, it must be at least 32 characters and differ from `AUTHOR_TOKEN`.
+- `AUTHOR_TOKEN` — bearer token used for session ingestion (`POST /api/sessions`). It is browser-exposed when configured through `VITE_AUTHOR_TOKEN` and is not a secret.
+- `ADMIN_TOKEN` — strong server-only bearer secret required for session and patient reads/writes. In production, it must be at least 32 characters and differ from `AUTHOR_TOKEN`.
 - `CORS_ORIGIN` — allowed CORS origin; defaults to `*` for local development. In production, the server refuses to start unless this is set to an exact origin.
 
 If `AUTHOR_TOKEN` is enabled, the client must be configured with the matching token for uploads. Never expose `ADMIN_TOKEN` through any `VITE_*` variable.
