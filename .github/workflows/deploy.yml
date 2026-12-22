@@ -38,10 +38,14 @@ jobs:
       - name: Build game
         run: npm run build
 
+      # GitHub Pages setup is only needed for deployments from main/manual runs.
+      # Pull requests still run the production build without requiring Pages permissions.
       - name: Setup Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
