@@ -51,7 +51,7 @@ async function ask(messages) {
       }
     } catch (error) {
       lastError = error;
-      if (/daily request quota appears exhausted|Model API (400|401|403|404)\\b/.test(error.message)) throw error;
+      if (/daily request quota appears exhausted|Model API (400|401|403|404)\b/.test(error.message)) throw error;
     }
     if (attempt < 4) {
       const retryAfter = response?.headers?.get("retry-after");
@@ -167,10 +167,16 @@ async function main() {
     console.log("[YOL Agent] Completed and checkpointed specialist review: " + role.name);
   }
 
-  const manager = parseJson(await ask([
+  let manager;
+  try {
+    manager = JSON.parse(await readFile(path.join(OUTPUT, "manager-report.json"), "utf8"));
+    console.log("[YOL Agent] Resuming: manager report already checkpointed.");
+  } catch {
+    manager = parseJson(await ask([
     { role: "system", content: "You are the YOL coordinating director. Synthesize the six specialist reviews into an evidence-bounded report. Return valid JSON only with keys executive_summary, architecture_findings, room_by_room_assessment (exactly 20 entries, Room01 through Room20), scientific_limitations, safety_blockers, prioritized_roadmap, release_readiness. Distinguish observed code facts from hypotheses and recommendations. Do not diagnose or claim clinical validity." },
     { role: "user", content: "TASK:\n" + TASK + "\nSPECIALIST REPORTS:\n" + JSON.stringify(reviews) }
-  ]));
+    ]));
+  }
   const expectedRoomIds = ROOM_FILES.map(file => file.match(/Room(\d+)\.js$/)[1]);
   const actualRoomIds = Array.isArray(manager.room_by_room_assessment)
     ? manager.room_by_room_assessment.map(item => String(item.room_id || "").replace(/^Room/i, ""))
