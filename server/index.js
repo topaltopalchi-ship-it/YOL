@@ -192,9 +192,21 @@ const server = http.createServer((req, res) => {
 
   if (pathname === "/api/patients" && req.method === "POST") {
     if (!adminAuthorized(req)) return send(res, 401, { error: "Unauthorized" });
+    const MAX_PATIENT_BODY_BYTES = 10_000;
     let raw = "";
-    req.on("data", chunk => { raw += chunk; if (Buffer.byteLength(raw, "utf8") > 10000) req.destroy(); });
+    let tooLarge = false;
+    req.on("data", chunk => {
+      if (tooLarge) return;
+      raw += chunk;
+      if (Buffer.byteLength(raw, "utf8") > MAX_PATIENT_BODY_BYTES) {
+        tooLarge = true;
+        raw = "";
+        req.resume();
+        send(res, 413, { error: "Payload too large" });
+      }
+    });
     req.on("end", () => {
+      if (tooLarge) return;
       try {
         const body = JSON.parse(raw || "{}");
         const name = String(body.name || "").trim();
