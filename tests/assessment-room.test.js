@@ -57,6 +57,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       continue;
     }
     if (roomNumber === 14 && !room.stimulusVisible) {
+      room.choose("ASSESSMENT_OPTION_A");
       room.trialInitiatedAt = performance.now() - room.stimulusDelayMs;
       room.update();
     }
@@ -107,7 +108,10 @@ assert.ok(report.assessmentRoomSummary.ROOM_03.taskTypes.includes("WORKING_MEMOR
 assert.ok(report.assessmentRoomSummary.ROOM_11.taskTypes.includes("DISTRACTOR_RESISTANCE"));
 assert.ok(report.assessmentRoomSummary.ROOM_12.taskTypes.includes("UNCERTAINTY_PROCESSING"));
 assert.ok(logged.some(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05"));
+assert.equal(report.assessmentRoomSummary.ROOM_05.recheckCount, 6);
 assert.ok(report.assessmentRoomSummary.ROOM_14.taskTypes.includes("RESPONSE_LATENCY"));
+assert.equal(report.assessmentRoomSummary.ROOM_14.prematureResponseCount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_14.meanStimulusDelayMs, 750);
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_PRIMARY"));
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_SECONDARY"));
 assert.equal(report.assessmentRoomSummary.ROOM_18.responseCount, 12);
