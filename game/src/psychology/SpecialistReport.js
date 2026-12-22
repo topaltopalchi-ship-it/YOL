@@ -137,8 +137,12 @@ export class SpecialistReport {
         const key = ["A", "B", "C", "UNKNOWN"][Number(response.selectedOption)];
         if (key) optionCounts[key] += 1;
       }
+      const startedTrials = roomEvents.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED");
       assessmentRoomSummary[roomId] = {
         title: entry?.roomName ?? null,
+        startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
+        primaryResponseCount: responses.filter(event => event.taskType === "DIVIDED_ATTENTION_PRIMARY").length,
+        secondaryResponseCount: responses.filter(event => event.taskType === "DIVIDED_ATTENTION_SECONDARY").length,
         investigationArea: entry?.investigationArea ?? null,
         taskTypes: [...new Set(outcomes.map(event => event.taskType).filter(Boolean))],
         taskVersion: entry?.taskVersion ?? null,
