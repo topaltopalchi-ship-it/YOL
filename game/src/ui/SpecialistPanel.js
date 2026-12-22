@@ -97,6 +97,23 @@ export class SpecialistPanel {
       </section>
 
       <section style="margin-bottom:16px">
+        ${this.sectionTitle("عملکرد در معماهای کلید طلایی")}
+        ${(() => {
+          const data = analysis.clinicalBehaviorMetrics?.goldenKeyChallenges;
+          if (!data || !data.answered) return '<div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px">هنوز پاسخی برای معماهای کلید طلایی ثبت نشده است.</div>';
+          const accuracy = data.accuracyPercent === null ? "—" : data.accuracyPercent + "%";
+          const rooms = Object.entries(data.byRoom || {}).map(([id, item]) => `${id}: ${item.correct}/${item.answered}`).join(" · ");
+          return `<div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px">
+            <div>پاسخ‌های ثبت‌شده: <b>${data.answered}</b></div>
+            <div style="margin-top:6px">پاسخ‌های مطابق راهنمای معما: <b>${data.correctResponses}</b> · نسبت پاسخ درست: <b>${accuracy}</b></div>
+            <div style="margin-top:6px">میانگین زمان پاسخ: <b>${this.formatDuration(data.averageReactionTimeMs)}</b></div>
+            <div style="margin-top:8px;font-size:12px;opacity:.7">${this.escape(rooms || "جزئیات اتاق‌ها ثبت نشده است.")}</div>
+            <div style="margin-top:10px;font-size:11px;opacity:.55">${this.escape(data.interpretation || "عملکرد همین تکلیف‌ها؛ نه نمره تشخیصی.")}</div>
+          </div>`;
+        })()}
+      </section>
+
+      <section style="margin-bottom:16px">
         ${this.sectionTitle("مسیر و وضعیت اتاق‌ها")}
         <div style="padding:14px;background:#101620;border:1px solid #202a38;border-radius:10px">
           <div style="margin-bottom:10px">مسیر ثبت‌شده: <b>${this.escape((r.path || []).join(" ← ") || "ثبت نشده")}</b></div>

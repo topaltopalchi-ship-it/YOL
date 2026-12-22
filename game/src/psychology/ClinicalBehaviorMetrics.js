@@ -11,7 +11,7 @@ export class ClinicalBehaviorMetrics {
     const events = this.events;
     const count = (predicate) => events.filter(predicate).length;
     const type = (e) => String(e?.type || "").toUpperCase();
-    const number = (e, key) => Number.isFinite(Number(e?.[key])) ? Number(e[key]) : null;
+    const number = (e, key) => { const raw = e?.[key]; return raw === null || raw === undefined || raw === "" ? null : (Number.isFinite(Number(raw)) ? Number(raw) : null); };
     const hasTime = (e) => number(e, "reactionTimeMs") !== null && number(e, "reactionTimeMs") >= 0;
     const decision = (e) => /CHOICE|DECISION|ACTION|BUTTON_PRESS|EXIT_CHECKED|PATH_CHOICE/.test(type(e));
     const inspection = (e) => /INSPECTED|EVIDENCE|CLUE_INSPECTED|SOURCE_CHECKED|OBJECT_LOOK_END/.test(type(e));
@@ -32,6 +32,16 @@ export class ClinicalBehaviorMetrics {
     for (const e of events) {
       const room = e?.roomId || "UNKNOWN";
       eventCountsByRoom[room] = (eventCountsByRoom[room] || 0) + 1;
+    }
+    const goldenKeyEvents = events.filter(e => e?.type === "ROOM_GOLDEN_KEY_CHALLENGE_ANSWERED");
+    const goldenKeyCorrect = goldenKeyEvents.filter(e => e.correct === true).length;
+    const goldenKeyTimed = goldenKeyEvents.map(e => number(e, "reactionTimeMs")).filter(v => v !== null && v >= 0);
+    const goldenKeyByRoom = {};
+    for (const event of goldenKeyEvents) {
+      const roomId = event.roomId || "UNKNOWN";
+      if (!goldenKeyByRoom[roomId]) goldenKeyByRoom[roomId] = { answered:0, correct:0 };
+      goldenKeyByRoom[roomId].answered++;
+      if (event.correct === true) goldenKeyByRoom[roomId].correct++;
     }
     const quality = {
       eventCount: events.length,
@@ -79,6 +89,15 @@ export class ClinicalBehaviorMetrics {
         blockedExits: count(e => /EXIT_BLOCKED$/.test(type(e))),
         interpretation: "رفتار در موقعیت‌های خاص بازی؛ اجتناب بالینی فقط با تعریف محرک و ارزیابی مناسب قابل بررسی است."
       },
+      goldenKeyChallenges: {
+        answered: goldenKeyEvents.length,
+        correctResponses: goldenKeyCorrect,
+        accuracyPercent: goldenKeyEvents.length ? Math.round(goldenKeyCorrect / goldenKeyEvents.length * 100) : null,
+        averageReactionTimeMs: avg(goldenKeyTimed),
+        roomsWithResponses: Object.keys(goldenKeyByRoom).filter(id => id !== "UNKNOWN").length,
+        byRoom: goldenKeyByRoom,
+        interpretation: "عملکرد در معماهای اختصاصی کلیدهای طلایی؛ شاخص عملکرد همین تکلیف‌هاست و نمره تشخیصی یا روان‌سنجی معتبر نیست."
+      },
       decisionFlexibility: {
         choiceSwitches: events.reduce((sum,e)=>sum+(Number(e?.choiceSwitches)||0)+(Number(e?.switchCount)||0),0),
         strategyChangeEvents: count(e => /STRATEGY_CHANGE|STRATEGY_CHANGED/.test(type(e))),
@@ -89,7 +108,8 @@ export class ClinicalBehaviorMetrics {
         "این خروجی ابزار تشخیص، احتمال ابتلا یا نمره بالینی اعتبارسنجی‌شده نیست.",
         "برای ارزیابی ADHD، OCD یا اضطراب، مصاحبه و ابزارهای استاندارد متناسب با سن و زبان و نظر متخصص لازم است.",
         "زمان واکنش تحت تأثیر دستگاه، تأخیر لمس، آشنایی با بازی، سن، خستگی و شرایط محیطی است.",
-        "نبود یک رویداد ثبت‌شده به معنی نبود آن رفتار نیست؛ پوشش ثبت باید جداگانه بررسی شود."
+        "نبود یک رویداد ثبت‌شده به معنی نبود آن رفتار نیست؛ پوشش ثبت باید جداگانه بررسی شود.",
+        "پاسخ درست یا نادرست در معماهای کلید طلایی فقط عملکرد در همان تکلیف را توصیف می‌کند و به‌تنهایی نشانه اختلال نیست."
       ]
     };
   }

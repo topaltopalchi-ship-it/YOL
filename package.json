@@ -11,7 +11,9 @@
     "server": "node server/index.js",
     "test:api": "node tests/server-smoke.js",
     "test:browser": "playwright test",
-    "test:smoke": "npm run test:api && npm run test:browser"
+    "test:smoke": "npm run test:api && npm run test:browser",
+    "test:golden-key": "node tests/RoomGoldenKeyChallenge.test.js",
+    "test:adult-assessment": "node tests/AdultAssessmentBlueprint.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",

@@ -259,6 +259,127 @@ export class SpecialistReport {
       تحلیل_ثبت‌شده: sessionData?.analysis ?? null
     };
 
+    const trainingResult = sessionData?.trainingResult ?? null;
+    const trainingProgress = sessionData?.trainingProgress ?? null;
+    const trainingAssignments = Array.isArray(trainingResult?.assignments)
+      ? trainingResult.assignments
+      : (Array.isArray(trainingProgress?.assignments) ? trainingProgress.assignments : []);
+    const trainingLabels = {
+      WAIT_TOLERANCE: "Delay and waiting tolerance",
+      RESPONSE_INHIBITION: "Response inhibition",
+      ATTENTION_SUSTAIN: "Sustained attention",
+      DECISION_COMMITMENT: "Decision stability",
+      UNCERTAINTY_TOLERANCE: "Uncertainty tolerance",
+      REPETITION_REDUCTION: "Reduction of repetitive checking",
+      GRADUAL_APPROACH: "Gradual approach practice",
+      EMOTIONAL_PAUSE: "Pause before responding"
+    };
+    const trainingRoomActivity = Array.from({ length: 12 }, (_, index) => {
+      const roomId = `ROOM_${String(index + 9).padStart(2, "0")}`;
+      const roomEvents = events.filter(event => inferRoomId(event) === roomId);
+      const completionEvents = roomEvents.filter(event =>
+        event.type === "TRAINING_PHASE_ROOM_COMPLETED" ||
+        event.type === "TRAINING_PHASE_COMPLETED" ||
+        event.type === "ROOM_COMPLETED" ||
+        (event.type === "psychgame-training-room-complete" && event.final === true)
+      );
+      const assigned = trainingAssignments.filter(item =>
+        Number(item.roomId) === index + 9 || item.roomIds?.includes?.(index + 9)
+      );
+      return {
+        roomId,
+        eventCount: roomEvents.length,
+        recordedAsCompleted: completionEvents.length > 0,
+        assignedTargets: assigned.map(item => item.targetId).filter(Boolean),
+        status: roomEvents.length ? (completionEvents.length ? "completed_event_recorded" : "activity_recorded_completion_not_confirmed") : "no_recorded_data"
+      };
+    });
+    const screening = sessionData?.analysis?.indicators?.behavioralIndicators?.clinicalScreeningSupport
+      || sessionData?.analysis?.behavioralIndicators?.clinicalScreeningSupport
+      || sessionData?.analysis?.clinicalScreeningSupport
+      || {};
+    const screeningDomains = Object.entries(screening)
+      .filter(([key, value]) => key !== "dataLimitations" && value && typeof value === "object")
+      .map(([domain, value]) => ({
+        domain,
+        observedMetrics: Object.fromEntries(Object.entries(value).filter(([key, item]) =>
+          key !== "interpretation" && ["string", "number", "boolean"].includes(typeof item)
+        )),
+        interpretation: value.interpretation || null,
+        status: "descriptive_gameplay_observation_not_a_diagnosis"
+      }));
+    const reportEnglish = {
+      schemaVersion: 1,
+      language: "en-US",
+      title: "YOL — Clinician Review Report",
+      reportPurpose: "Descriptive review of recorded gameplay behavior and assigned practice activities. This report is not a diagnostic instrument and does not establish a psychiatric diagnosis.",
+      patient: {
+        patientCode: sessionData?.playerCode ?? null,
+        sessionId: sessionData?.sessionId ?? null,
+        sessionStart: sessionData?.sessionStart ?? null,
+        reportGeneratedAt: new Date().toISOString(),
+        consentRecorded: sessionData?.consent === true
+      },
+      assessmentPhase: {
+        rooms: "01–08",
+        observedRooms: observedRooms,
+        missingRooms,
+        behavioralSummary: sessionData?.analysis ?? null,
+        screeningDomains
+      },
+      interventionPhase: {
+        intendedRooms: "09–20",
+        roomActivity: trainingRoomActivity,
+        assignedExercises: trainingAssignments.map(item => ({
+          targetId: item.targetId || null,
+          label: trainingLabels[item.targetId] || item.targetId || "Unspecified exercise",
+          level: item.level ?? null,
+          attempts: item.attempts ?? 0,
+          successes: item.successes ?? 0,
+          failures: item.failures ?? 0,
+          completed: item.completed === true,
+          exhausted: item.exhausted === true,
+          aborted: item.aborted === true,
+          assignedBy: item.assignedBy || null,
+          safeguards: item.safeguards || null
+        })),
+        trainingOutcome: trainingResult ? {
+          status: trainingResult.status || "not_specified",
+          completedAt: trainingResult.completedAt || null,
+          summary: trainingResult.summary || null,
+          finalActions: trainingResult.finalActions ?? null
+        } : { status: "not_available", note: "No finalized training result was saved." }
+      },
+      progressReview: {
+        baselineToPostChange: "Not calculated unless comparable baseline and post-training measures are available.",
+        assignmentCompletionRate: trainingAssignments.length
+          ? Math.round(trainingAssignments.filter(item => item.completed === true).length / trainingAssignments.length * 100)
+          : null,
+        completedAssignments: trainingAssignments.filter(item => item.completed === true).length,
+        totalAssignments: trainingAssignments.length,
+        interpretation: "Progress indicators describe completion and performance within YOL tasks only. They must not be interpreted as clinical improvement without independent validated outcome measures."
+      },
+      clinicianFormulation: {
+        diagnosis: "Not determined by YOL. Requires independent clinical assessment.",
+        clinicianImpression: null,
+        differentialConsiderations: [],
+        recommendations: "Review the observations in context, obtain clinical history, and use validated age- and language-appropriate instruments where indicated."
+      },
+      dataQuality: {
+        eventCount: events.length,
+        assessmentRoomsObserved: observedRooms,
+        assessmentRoomsMissing: missingRooms,
+        trainingRoomsWithRecordedActivity: trainingRoomActivity.filter(item => item.eventCount > 0).map(item => item.roomId),
+        trainingRoomsWithoutRecordedData: trainingRoomActivity.filter(item => item.eventCount === 0).map(item => item.roomId),
+        limitations: [
+          "Gameplay behavior is context-dependent and is not equivalent to symptoms in daily life.",
+          "No recorded event does not prove that a behavior was absent.",
+          "Training room activity is reported only when corresponding events exist; no exercise completion is inferred from room presence alone.",
+          "Clinical diagnosis and treatment decisions remain the responsibility of a qualified clinician."
+        ]
+      }
+    };
+
     return {
       generatedAt: new Date().toISOString(),
       playerCode: sessionData?.playerCode ?? null,
@@ -278,8 +399,9 @@ export class SpecialistReport {
       timeline,
       eventTypes: byType,
       rooms,
-      trainingResult: sessionData?.trainingResult ?? null,
-      trainingProgress: sessionData?.trainingProgress ?? null,
+      trainingResult,
+      trainingProgress,
+      reportEnglish,
       roomDetails: {
         ROOM_04: { movementEvents: byType.ROOM_04_MOVEMENT || 0, markInspections: byType.ROOM_04_MARK_INSPECTED || 0, memoryShifts: byType.ROOM_04_MEMORY_SHIFT || 0, loopGlitches: byType.ROOM_04_LOOP_GLITCH || 0 },
         ROOM_05: { mirrorInspections: byType.ROOM_05_MIRROR_INSPECTED || 0, reflectionGlitches: byType.ROOM_05_REFLECTION_GLITCH || 0, choices: byType.ROOM_05_CHOICE || 0 },
