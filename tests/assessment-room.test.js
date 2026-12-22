@@ -30,10 +30,19 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       room.update();
       continue;
     }
+    if (roomNumber === 3) {
+      room.memoryPhase = "recall";
+      room.memoryRecallStartedAt = performance.now();
+      for (const expected of room.memorySequence) {
+        room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][expected]);
+      }
+      continue;
+    }
     if (roomNumber === 14 && !room.stimulusVisible) {
       room.trialInitiatedAt = performance.now() - room.stimulusDelayMs;
       room.update();
     }
+    if (roomNumber === 5) room.recordRecheck();
     if (roomNumber === 18) {
       while (!room.secondaryFlashSequenceDone) {
         room.nextSecondaryFlashAt = 0;
@@ -45,15 +54,15 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     }
     room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][trial % 3]);
   }
-  assert.equal(room.responses.length, roomNumber === 18 ? 12 : room.trialCount);
+  assert.equal(room.responses.length, roomNumber === 18 ? 12 : roomNumber === 3 ? 14 : roomNumber === 1 || roomNumber === 9 ? 9 : roomNumber === 15 ? 4 : roomNumber === 5 ? 6 : roomNumber === 8 ? 3 : room.trialCount);
   assert.equal(room.completed, false, "room must not complete before explicit continue action");
   room.finish();
   assert.equal(room.completed, true);
 }
 
 assert.equal(dispatched.length, 20);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 83);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 5);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 129);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 7);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").every(event => event.correct === true), true);
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
@@ -69,7 +78,9 @@ assert.equal(report.specialistReportEn.roomObservations.length, 20);
 assert.equal(report.assessmentRoomSummary.ROOM_01.responseCount, 9);
 assert.equal(report.assessmentRoomSummary.ROOM_09.responseCount, 9);
 assert.equal(report.assessmentRoomSummary.ROOM_09.trialOutcomes, 12);
+assert.ok(report.assessmentRoomSummary.ROOM_03.taskTypes.includes("WORKING_MEMORY"));
 assert.ok(report.assessmentRoomSummary.ROOM_11.taskTypes.includes("DISTRACTOR_RESISTANCE"));
+assert.ok(logged.some(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05"));
 assert.ok(report.assessmentRoomSummary.ROOM_14.taskTypes.includes("RESPONSE_LATENCY"));
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_PRIMARY"));
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_SECONDARY"));
