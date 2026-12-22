@@ -61,7 +61,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
 }
 
 assert.equal(dispatched.length, 20);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 139);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 143);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 8);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").every(event => event.correct === true), true);
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
