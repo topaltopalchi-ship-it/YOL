@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { AssessmentRoom, ASSESSMENT_ROOM_SPECS } from "../game/src/rooms/AssessmentRoom.js";
+import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 
 const roomNumbers = Object.keys(ASSESSMENT_ROOM_SPECS).map(Number).sort((a, b) => a - b);
 assert.deepEqual(roomNumbers, Array.from({ length: 12 }, (_, index) => index + 9));
@@ -34,4 +35,15 @@ assert.equal(dispatched.length, 12);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 72);
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 12);
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
+
+const report = SpecialistReport.build({
+  playerCode: "PLAYER-ASSESSMENT",
+  sessionId: "assessment-smoke",
+  events: logged.map((event, eventIndex) => ({ ...event, eventIndex, elapsedMs: eventIndex * 100 }))
+});
+assert.equal(report.dataQuality.expectedRooms.length, 20);
+assert.equal(report.specialistReportEn.language, "en");
+assert.equal(report.assessmentRoomSummary.ROOM_09.responseCount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_20.completionStatus, "completed");
+assert.match(report.specialistReportEn.interpretationBoundary, /not a diagnosis/i);
 console.log("YOL assessment room runtime tests passed");
