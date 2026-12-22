@@ -6,6 +6,8 @@ on:
     paths:
       - "server/**"
       - "game/src/**"
+      - "game/clinician.html"
+      - "README.md"
       - "tests/**"
       - "package.json"
       - "vite.config.js"
@@ -17,6 +19,8 @@ on:
     paths:
       - "server/**"
       - "game/src/**"
+      - "game/clinician.html"
+      - "README.md"
       - "tests/**"
       - "package.json"
       - "vite.config.js"
