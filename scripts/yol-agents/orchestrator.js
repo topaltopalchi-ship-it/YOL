@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const API_URL = process.env.YOL_AGENT_API_URL || "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-const API_KEY = process.env.YOL_AGENT_API_KEY || process.env.OPENAI_API_KEY;
+const API_KEY = process.env.YOL_AGENT_API_KEY;
 const MODEL = process.env.YOL_AGENT_MODEL;
 const MODE = process.env.YOL_AGENT_MODE || "review";
 const TASK = process.env.YOL_AGENT_TASK || process.argv.slice(2).join(" ").trim();
@@ -123,6 +123,13 @@ async function main() {
     { role: "system", content: "You are the YOL coordinating director. Synthesize the six specialist reviews into an evidence-bounded report. Return valid JSON only with keys executive_summary, architecture_findings, room_by_room_assessment (exactly 20 entries, Room01 through Room20), scientific_limitations, safety_blockers, prioritized_roadmap, release_readiness. Distinguish observed code facts from hypotheses and recommendations. Do not diagnose or claim clinical validity." },
     { role: "user", content: "TASK:\n" + TASK + "\nSPECIALIST REPORTS:\n" + JSON.stringify(reviews) }
   ]));
+  const expectedRoomIds = ROOM_FILES.map(file => file.match(/Room(\\d+)\\.js$/)[1]);
+  const actualRoomIds = Array.isArray(manager.room_by_room_assessment)
+    ? manager.room_by_room_assessment.map(item => String(item.room_id || "").replace(/^Room/i, ""))
+    : [];
+  if (actualRoomIds.length !== 20 || actualRoomIds.some((id, index) => id !== expectedRoomIds[index])) {
+    throw new Error("Manager report must contain exactly one ordered assessment for each of Room01 through Room20.");
+  }
   await writeFile(path.join(OUTPUT, "manager-report.json"), JSON.stringify(manager, null, 2));
 
   const report = {
