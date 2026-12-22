@@ -108,10 +108,78 @@ test("specialist can import an offline YOL session file and open its report", as
 test("specialist can connect to the protected API without persisting the admin token", async ({ page }) => {
   const token = "test-admin-token-012345678901234567890123456789";
   const seenAuthorization = [];
-  await page.route("https://api.yol.test/api/sessions", async route => {
-    seenAuthorization.push(route.request().headers().authorization);
+  await page.route("https://api.yol.test/**", async route => {
+    const request = route.request();
+    const cors = {
+      "access-control-allow-origin": "http://127.0.0.1:4173",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-headers": "Content-Type, Authorization"
+    };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors, body: "" });
+      return;
+    }
+    seenAuthorization.push(request.headers().authorization);
+    if (request.url().endsWith("/api/patients")) {
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        contentType: "application/json",
+        body: JSON.stringify({ patients: [{ code: "P-90001", name: "Remote Test Patient" }] })
+      });
+      return;
+    }
+    if (request.url().endsWith("/api/sessions/REMOTE-SESSION-01")) {
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        contentType: "application/json",
+        body: JSON.stringify({
+          id: "REMOTE-SESSION-01",
+          playerCode: "P-90001",
+          completed: true,
+          report: {
+            playerCode: "P-90001",
+            sessionId: "REMOTE-SESSION-01",
+            sessionStart: "2026-12-22T10:00:00.000Z",
+            events: [],
+            eventCount: 0,
+            completedRooms: ["ROOM_01"],
+            assessmentRoomSummary: {
+              ROOM_01: {
+                investigationArea: "response_selection_inhibition",
+                responseCount: 4,
+                correctResponses: 3,
+                meanResponseLatencyMs: 520,
+                completionStatus: "completed"
+              }
+            },
+            dataQuality: { observedRooms: ["ROOM_01"], missingRooms: [] },
+            specialistReportEn: {
+              title: "YOL Specialist Assessment Report",
+              purpose: "Structured descriptive observations.",
+              interpretationBoundary: "This report is not a diagnosis.",
+              scopeLimitations: ["Prototype only."],
+              observedBehavior: "Descriptive task results.",
+              roomObservations: [],
+              assessmentRooms: {
+                ROOM_01: {
+                  investigationArea: "response_selection_inhibition",
+                  responseCount: 4,
+                  correctResponses: 3,
+                  meanResponseLatencyMs: 520,
+                  completionStatus: "completed"
+                }
+              }
+            }
+          }
+        })
+      });
+      return;
+    }
     await route.fulfill({
       status: 200,
+      headers: cors,
       contentType: "application/json",
       body: JSON.stringify({
         sessions: [{
@@ -122,61 +190,6 @@ test("specialist can connect to the protected API without persisting the admin t
           completed: true,
           eventCount: 12
         }]
-      })
-    });
-  });
-  await page.route("https://api.yol.test/api/patients", async route => {
-    seenAuthorization.push(route.request().headers().authorization);
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ patients: [{ code: "P-90001", name: "Remote Test Patient" }] })
-    });
-  });
-  await page.route("https://api.yol.test/api/sessions/REMOTE-SESSION-01", async route => {
-    seenAuthorization.push(route.request().headers().authorization);
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        id: "REMOTE-SESSION-01",
-        playerCode: "P-90001",
-        completed: true,
-        report: {
-          playerCode: "P-90001",
-          sessionId: "REMOTE-SESSION-01",
-          sessionStart: "2026-12-22T10:00:00.000Z",
-          events: [],
-          eventCount: 0,
-          completedRooms: ["ROOM_01"],
-          assessmentRoomSummary: {
-            ROOM_01: {
-              investigationArea: "response_selection_inhibition",
-              responseCount: 4,
-              correctResponses: 3,
-              meanResponseLatencyMs: 520,
-              completionStatus: "completed"
-            }
-          },
-          dataQuality: { observedRooms: ["ROOM_01"], missingRooms: [] },
-          specialistReportEn: {
-            title: "YOL Specialist Assessment Report",
-            purpose: "Structured descriptive observations.",
-            interpretationBoundary: "This report is not a diagnosis.",
-            scopeLimitations: ["Prototype only."],
-            observedBehavior: "Descriptive task results.",
-            roomObservations: [],
-            assessmentRooms: {
-              ROOM_01: {
-                investigationArea: "response_selection_inhibition",
-                responseCount: 4,
-                correctResponses: 3,
-                meanResponseLatencyMs: 520,
-                completionStatus: "completed"
-              }
-            }
-          }
-        }
       })
     });
   });
