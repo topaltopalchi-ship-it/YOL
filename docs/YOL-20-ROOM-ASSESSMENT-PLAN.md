@@ -73,6 +73,17 @@ Rooms 09–20 currently depend on legacy `TrainingEngine` flows and training eve
 
 Do not delete legacy source modules until all imports, persistence keys, tests, and report consumers have been migrated. Do not reinterpret historical training records as assessment evidence.
 
+## Current implementation audit
+
+The current route in `game/src/main.js` does **not** run all 20 room classes:
+- Rooms 01–08 are the current sequential core route.
+- After Room 08, the game either enters the legacy training route or the separate treasure completion route.
+- Room classes 09–14 are imported but are not instantiated by the current route.
+- Rooms 15–20 are dynamically instantiated by the legacy training route and depend on training plans/assignments.
+- The current final completion path still emits training-phase events and presents training completion language.
+
+This means the current implementation is not a 20-room assessment. The next code migration must replace the post-Room-08 branch with a deterministic assessment route through Rooms 09–20, implement each room against the shared assessment protocol, and remove the training-plan dependency from session completion. This must be done as a staged migration with tests; do not simply force existing legacy room classes into the route.
+
 ## Acceptance criteria for each room
 
 - It is reachable in the single 20-room assessment route and cannot be skipped silently.
