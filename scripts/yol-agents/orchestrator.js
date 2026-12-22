@@ -55,7 +55,7 @@ function allowedPatch(patch) {
 async function main() {
   if (!API_KEY) throw new Error("Missing YOL_AGENT_API_KEY GitHub secret.");
   if (!MODEL) throw new Error("Missing YOL_AGENT_MODEL repository variable.");
-  if (!/^gemini-[a-z0-9.-]+$/i.test(MODEL)) throw new Error("YOL_AGENT_MODEL must be a Gemini model ID, for example gemini-3.8-flash.");
+  if (!/^gemini-[a-z0-9.-]+$/i.test(MODEL)) throw new Error("YOL_AGENT_MODEL must match a Gemini model ID available to this API key in Google AI Studio.");
   if (!TASK) throw new Error("A task is required.");
   if (!["review", "implement"].includes(MODE)) throw new Error("YOL_AGENT_MODE must be review or implement.");
   if (run("git", ["status", "--short"])) throw new Error("Start with a clean working tree.");
