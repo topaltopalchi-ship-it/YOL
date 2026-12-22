@@ -82,6 +82,27 @@ function adminAuthorized(req) {
   return hasBearerToken(req, ADMIN_TOKEN);
 }
 
+const requestWindows = new Map();
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 120;
+
+function isRateLimited(req) {
+  const now = Date.now();
+  const key = String(req.socket?.remoteAddress || "unknown");
+  let window = requestWindows.get(key);
+  if (!window || now - window.startedAt >= RATE_LIMIT_WINDOW_MS) {
+    window = { startedAt: now, count: 0 };
+    requestWindows.set(key, window);
+  }
+  window.count += 1;
+  if (requestWindows.size > 10_000) {
+    for (const [address, item] of requestWindows) {
+      if (now - item.startedAt >= RATE_LIMIT_WINDOW_MS) requestWindows.delete(address);
+    }
+  }
+  return window.count > RATE_LIMIT_MAX_REQUESTS;
+}
+
 function send(res, status, body) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -97,10 +118,21 @@ function send(res, status, body) {
 }
 
 const server = http.createServer((req, res) => {
+  const origin = String(req.headers.origin || "");
+  if (origin && CORS_ORIGIN !== "*" && origin !== CORS_ORIGIN) {
+    return send(res, 403, { error: "Origin not allowed" });
+  }
   if (req.method === "OPTIONS") return send(res, 204, {});
-  if (req.url === "/api/health" && req.method === "GET") return send(res, 200, { ok: true });
 
-  if (req.url === "/api/sessions" && req.method === "POST") {
+  let pathname;
+  try { pathname = new URL(req.url || "/", "http://localhost").pathname; }
+  catch { return send(res, 400, { error: "Invalid request URL" }); }
+  if (pathname.startsWith("/api/") && pathname !== "/api/health" && isRateLimited(req)) {
+    return send(res, 429, { error: "Too many requests" });
+  }
+  if (pathname === "/api/health" && req.method === "GET") return send(res, 200, { ok: true });
+
+  if (pathname === "/api/sessions" && req.method === "POST") {
     if (!ingestAuthorized(req)) return send(res, 401, { error: "Unauthorized" });
     const MAX_BODY_BYTES = 2_000_000;
     const contentLength = Number(req.headers["content-length"] || 0);
@@ -158,7 +190,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (req.url.startsWith("/api/patients") && req.method === "POST") {
+  if (pathname === "/api/patients" && req.method === "POST") {
     if (!adminAuthorized(req)) return send(res, 401, { error: "Unauthorized" });
     let raw = "";
     req.on("data", chunk => { raw += chunk; if (Buffer.byteLength(raw, "utf8") > 10000) req.destroy(); });
@@ -180,7 +212,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (req.url.startsWith("/api/patients") && req.method === "GET") {
+  if (pathname === "/api/patients" && req.method === "GET") {
     if (!adminAuthorized(req)) return send(res, 401, { error: "Unauthorized" });
     const url = new URL(req.url, "http://localhost");
     const search = String(url.searchParams.get("search") || "").trim().toLowerCase();
@@ -188,7 +220,7 @@ const server = http.createServer((req, res) => {
     return send(res, 200, { patients: patients.slice(-100) });
   }
 
-  if (req.url === "/api/sessions" && req.method === "GET") {
+  if (pathname === "/api/sessions" && req.method === "GET") {
     if (!adminAuthorized(req)) return send(res, 401, { error: "Unauthorized" });
     const url = new URL(req.url, "http://localhost");
     const patientCode = String(url.searchParams.get("patientCode") || "").trim();
@@ -204,9 +236,9 @@ const server = http.createServer((req, res) => {
     return send(res, 200, { sessions });
   }
 
-  if (req.url.startsWith("/api/sessions/") && req.method === "GET") {
+  if (pathname.startsWith("/api/sessions/") && req.method === "GET") {
     if (!adminAuthorized(req)) return send(res, 401, { error: "Unauthorized" });
-    const id = decodeURIComponent(req.url.slice("/api/sessions/".length));
+    let id;\n    try { id = decodeURIComponent(pathname.slice("/api/sessions/".length)); }\n    catch { return send(res, 400, { error: "Invalid session ID" }); }\n    if (!id || id.includes("/")) return send(res, 400, { error: "Invalid session ID" });
     const record = readSessions().find(item => item.id === id);
     return record ? send(res, 200, record) : send(res, 404, { error: "Not found" });
   }
