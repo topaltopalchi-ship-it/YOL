@@ -1,7 +1,7 @@
 # YOL Multi-Agent Runner
 
 The runner has two explicit modes:
-- `review` (default): four specialist agents review the actual Room01–Room04 source and produce a report. It does not generate or apply code changes.
+- `review` (default): six specialist agents inspect all 20 source rooms (Room01–Room20), then a coordinating manager produces a consolidated report. It does not generate or apply code changes.
 - `implement`: produces a constrained patch artifact, obtains an independent safety review, applies it only inside the ephemeral GitHub Actions runner, and runs project checks. It never pushes or merges the patch.
 
 ## GitHub setup
@@ -11,14 +11,16 @@ In Settings → Secrets and variables → Actions:
 - Repository variable: `YOL_AGENT_MODEL` = the exact Gemini model ID shown as available for this API key/project in Google AI Studio. Do not copy a model name from an old example; availability can vary by project and change over time.
 - Repository variable: `YOL_AGENT_API_URL` = `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`.
 
-Never commit or share the API key. Check Google AI Studio usage and rate limits before running; free quotas vary and are not unlimited.
+The runner validates that the API URL is the official Google Gemini OpenAI-compatible endpoint before sending the secret. Never commit or share the API key. Check Google AI Studio usage and rate limits before running; free quotas vary and are not unlimited.
 
 ## Run
 
-After this workflow is merged into the repository's default branch, open Actions → YOL Multi-Agent Runner → Run workflow. The separate YOL Agent Runner PR Checks workflow validates the guardrail test and application build on pull requests. Choose `review` first, enter a non-sensitive task, and inspect the uploaded artifact. Use `implement` only after reviewing the specialist reports.
+For the initial safe validation, a push to the isolated `fix/yol-agent-runner-20-rooms` branch runs the complete 20-room review automatically. This branch-only push trigger is for validating the Gemini connection and generating the first review artifact without merging to `main`.
 
-The workflow is manually triggered. GitHub requires a `workflow_dispatch` workflow file on the default branch before it displays the Run workflow button.
+After this workflow is merged into the repository's default branch, open Actions → YOL Multi-Agent Runner → Run workflow. Choose `review` first and enter a non-sensitive task. Use `implement` only after reviewing the specialist reports.
+
+GitHub requires a `workflow_dispatch` workflow file on the default branch before it displays the Run workflow button.
 
 ## Safety
 
-The output supports professional review; it does not diagnose or establish clinical validity. Do not submit identifiable patient information. Generated patches are restricted to Room01–Room04, additive agent-generated room modules, and generated tests. Human review remains mandatory.
+The output supports professional review; it does not diagnose or establish clinical validity. Do not submit identifiable patient information. Generated patches are restricted to Room01–Room20, additive agent-generated room modules, and generated tests. Human review remains mandatory.
