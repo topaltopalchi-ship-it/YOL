@@ -8,30 +8,52 @@ const MODEL = process.env.YOL_AGENT_MODEL;
 const MODE = process.env.YOL_AGENT_MODE || "review";
 const TASK = process.env.YOL_AGENT_TASK || process.argv.slice(2).join(" ").trim();
 const OUTPUT = path.resolve(process.env.YOL_AGENT_OUTPUT_DIR || "agent-output");
-const ROOM_FILES = ["game/src/rooms/Room01.js", "game/src/rooms/Room02.js", "game/src/rooms/Room03.js", "game/src/rooms/Room04.js"];
+const ROOM_FILES = Array.from({ length: 20 }, (_, index) =>
+  "game/src/rooms/Room" + String(index + 1).padStart(2, "0") + ".js"
+);
 const roles = [
-  { name: "assessment-design", system: "Review adult assessment task design, observable behaviors, accessibility, and missing-data handling. Never diagnose or invent clinical cutoffs." },
-  { name: "gameplay-engineer", system: "Review the supplied existing YOL room code and propose minimal playable improvements. Do not invent APIs." },
-  { name: "test-automation", system: "Identify deterministic tests, edge cases, cleanup, and test coverage. Never weaken tests." },
-  { name: "safety-review", system: "Review clinical overclaiming, accessibility, privacy, session isolation, and safety. Flag critical blockers." }
+  { name: "clinical-assessment", system: "Review adult cognitive and psychological assessment design, observable behaviors, construct definitions, confounds, missing-data handling, and limits of inference. Never diagnose or invent clinical cutoffs." },
+  { name: "psychometrics", system: "Review measurement validity, reliability, scoring logic, practice effects, repeated-measures comparability, bias, and whether each observable measure supports its proposed interpretation. Do not claim validation without evidence." },
+  { name: "game-design", system: "Review all 20 room experiences as games: clarity, engagement, task instructions, difficulty, feedback, accessibility, fatigue, distress, and unintended game-skill confounds. Suggest feasible alternatives grounded in supplied code." },
+  { name: "software-architecture", system: "Review the supplied room implementations and their shared architecture for coupling, lifecycle cleanup, event tracking, data consistency, performance, and maintainability. Do not invent APIs." },
+  { name: "quality-engineering", system: "Review test coverage, deterministic behavior, edge cases, instrumentation, data integrity, and regression risks. Propose concrete tests; never weaken existing tests." },
+  { name: "clinical-safety-privacy", system: "Review clinical overclaiming, psychological distress, accessibility, privacy, consent, data minimization, session isolation, security, and safety. Flag critical blockers and require qualified human oversight." }
 ];
 
 async function ask(messages) {
-  const response = await fetch(API_URL, {
-    method: "POST",
-    headers: { authorization: "Bearer " + API_KEY, "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, temperature: 0.1, messages }),
-    signal: AbortSignal.timeout(60000)
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error("Model API " + response.status + ": " + (body.error?.message || "request failed"));
-  const content = body.choices?.[0]?.message?.content;
-  if (typeof content !== "string" || !content.trim()) throw new Error("Empty model response");
-  return content;
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: { authorization: "Bearer " + API_KEY, "content-type": "application/json" },
+        body: JSON.stringify({ model: MODEL, temperature: 0.1, messages }),
+        signal: AbortSignal.timeout(90000)
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const error = new Error("Model API " + response.status + ": " + (body.error?.message || "request failed"));
+        if (![429, 500, 502, 503, 504].includes(response.status)) throw error;
+        lastError = error;
+      } else {
+        const content = body.choices?.[0]?.message?.content;
+        if (typeof content !== "string" || !content.trim()) throw new Error("Empty model response");
+        return content;
+      }
+    } catch (error) {
+      lastError = error;
+      if (/Model API (400|401|403|404)\b/.test(error.message)) throw error;
+    }
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1500 * (2 ** attempt)));
+  }
+  throw lastError || new Error("Model API request failed after retries");
 }
 
 function parseJson(value) {
-  const cleaned = value.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  const fence = String.fromCharCode(96).repeat(3);
+  const cleaned = value.trim()
+    .replace(new RegExp("^" + fence + "(?:json)?\\s*", "i"), "")
+    .replace(new RegExp("\\s*" + fence + "$"), "");
   return JSON.parse(cleaned);
 }
 
@@ -41,11 +63,21 @@ function run(command, args) {
   return result.stdout.trim();
 }
 
+function validateApiUrl() {
+  const url = new URL(API_URL);
+  if (url.protocol !== "https:" ||
+      url.hostname !== "generativelanguage.googleapis.com" ||
+      url.pathname !== "/v1beta/openai/chat/completions" ||
+      url.username || url.password || url.search || url.hash) {
+    throw new Error("YOL_AGENT_API_URL must be the official Google Gemini OpenAI-compatible endpoint.");
+  }
+}
+
 function allowedPatch(patch) {
   if (typeof patch !== "string" || !patch.trim() || !patch.startsWith("diff --git ")) throw new Error("No valid unified git patch returned");
   const paths = [...patch.matchAll(/^\+\+\+\s+b\/(.+)$/gm)].map(match => match[1]);
   if (!paths.length) throw new Error("Patch has no changed paths");
-  const allow = /^(game\/src\/rooms\/Room0[1-4]\.js|game\/src\/rooms\/agent-generated\/[A-Za-z0-9._-]+\.js|tests\/yol-agent-generated\/[A-Za-z0-9._-]+\.test\.js)$/;
+  const allow = /^(game\/src\/rooms\/Room(?:0[1-9]|1[0-9]|20)\.js|game\/src\/rooms\/agent-generated\/[A-Za-z0-9._-]+\.js|tests\/yol-agent-generated\/[A-Za-z0-9._-]+\.test\.js)$/;
   for (const file of paths) {
     if (!allow.test(file) || file.includes("..")) throw new Error("Protected path rejected: " + file);
   }
@@ -56,6 +88,7 @@ async function main() {
   if (!API_KEY) throw new Error("Missing YOL_AGENT_API_KEY GitHub secret.");
   if (!MODEL) throw new Error("Missing YOL_AGENT_MODEL repository variable.");
   if (!/^gemini-[a-z0-9.-]+$/i.test(MODEL)) throw new Error("YOL_AGENT_MODEL must match a Gemini model ID available to this API key in Google AI Studio.");
+  validateApiUrl();
   if (!TASK) throw new Error("A task is required.");
   if (!["review", "implement"].includes(MODE)) throw new Error("YOL_AGENT_MODE must be review or implement.");
   if (run("git", ["status", "--short"])) throw new Error("Start with a clean working tree.");
@@ -66,18 +99,19 @@ async function main() {
   }));
   const packageJson = await readFile("package.json", "utf8");
   const context = [
-    "PROJECT: YOL interactive behavioral game platform for professional psychological-assessment support.",
-    "IMPORTANT: produce research-informed observations, not diagnoses or clinical cutoffs. All output requires qualified human review.",
+    "PROJECT: YOL interactive game platform for adult cognitive and psychological assessment support, ages 18-65.",
+    "IMPORTANT: produce research-informed observations, not diagnoses or clinical cutoffs. No room/game score is clinically valid unless independently validated. All output requires qualified human review.",
+    "REVIEW SCOPE: inspect all 20 rooms, Room01 through Room20. Assess each room individually and then assess cross-room consistency.",
     "PACKAGE SCRIPTS:\n" + packageJson,
     "ROOM SOURCE FILES:\n" + roomSources.map(item => "\n--- " + item.file + " ---\n" + item.source).join("\n"),
     "TASK:\n" + TASK,
-    "SCOPE: rooms 1-4 only. Do not edit shared navigation, session manager, authentication, server, production services, secrets, workflows, or package configuration."
+    "IMPLEMENTATION SCOPE: if and only if mode is implement, only room files Room01 through Room20, additive game/src/rooms/agent-generated/*.js modules, and tests/yol-agent-generated/*.test.js may be proposed. Never edit shared navigation, session manager, authentication, server, production services, secrets, workflows, or package configuration."
   ].join("\n\n");
 
   await mkdir(OUTPUT, { recursive: true });
   const reviews = await Promise.all(roles.map(async role => {
     const raw = await ask([
-      { role: "system", content: role.system + " Return valid JSON only with keys role, summary, findings (array), risks (array), suggested_tests (array). No code patch." },
+      { role: "system", content: role.system + " Return valid JSON only with keys role, summary, findings (array), risks (array), room_assessments (array with room_id and observations), suggested_tests (array), recommendations (array). Cover every relevant room from Room01 to Room20; explicitly mark rooms with insufficient evidence. No code patch." },
       { role: "user", content: context }
     ]);
     const result = parseJson(raw);
@@ -85,16 +119,31 @@ async function main() {
   }));
   await writeFile(path.join(OUTPUT, "specialist-reviews.json"), JSON.stringify(reviews, null, 2));
 
-  const report = { task: TASK, mode: MODE, specialists: reviews.map(item => item.role), reviews, note: "AI-generated review support only; not a diagnosis or clinical decision." };
+  const manager = parseJson(await ask([
+    { role: "system", content: "You are the YOL coordinating director. Synthesize the six specialist reviews into an evidence-bounded report. Return valid JSON only with keys executive_summary, architecture_findings, room_by_room_assessment (exactly 20 entries, Room01 through Room20), scientific_limitations, safety_blockers, prioritized_roadmap, release_readiness. Distinguish observed code facts from hypotheses and recommendations. Do not diagnose or claim clinical validity." },
+    { role: "user", content: "TASK:\n" + TASK + "\nSPECIALIST REPORTS:\n" + JSON.stringify(reviews) }
+  ]));
+  await writeFile(path.join(OUTPUT, "manager-report.json"), JSON.stringify(manager, null, 2));
+
+  const report = {
+    task: TASK,
+    mode: MODE,
+    roomsReviewed: roomSources.length,
+    specialists: reviews.map(item => item.role),
+    manager,
+    reviews,
+    note: "AI-generated decision support only; not a diagnosis or evidence of clinical validity."
+  };
+
   if (MODE === "implement") {
     const rawPatch = await ask([
-      { role: "system", content: "Return valid JSON only with summary and patch. patch must be a unified git diff beginning with diff --git. Only modify game/src/rooms/Room01.js through Room04.js, game/src/rooms/agent-generated/*.js, or tests/yol-agent-generated/*.test.js. If context is insufficient or unsafe, return an empty patch." },
-      { role: "user", content: context + "\nSPECIALIST REVIEWS:\n" + JSON.stringify(reviews) }
+      { role: "system", content: "Return valid JSON only with summary and patch. patch must be a unified git diff beginning with diff --git. Only modify game/src/rooms/Room01.js through Room20.js, game/src/rooms/agent-generated/*.js, or tests/yol-agent-generated/*.test.js. If context is insufficient or unsafe, return an empty patch." },
+      { role: "user", content: context + "\nSPECIALIST REVIEWS:\n" + JSON.stringify(reviews) + "\nMANAGER REPORT:\n" + JSON.stringify(manager) }
     ]);
     const implementation = parseJson(rawPatch);
     const changedPaths = allowedPatch(implementation.patch);
     const safety = parseJson(await ask([
-      { role: "system", content: 'Return valid JSON only: {"approved":boolean,"findings":array}. Reject diagnostic claims, distressing exposure, privacy leaks, unsafe interactions, or protected paths.' },
+      { role: "system", content: '{"approved":boolean,"findings":array}. Reject diagnostic claims, distressing exposure, privacy leaks, unsafe interactions, or protected paths.' },
       { role: "user", content: "TASK:\n" + TASK + "\nPATCH:\n" + implementation.patch }
     ]));
     await writeFile(path.join(OUTPUT, "safety-review.json"), JSON.stringify(safety, null, 2));
@@ -104,7 +153,7 @@ async function main() {
     run("git", ["apply", "--check", patchFile]);
     run("git", ["apply", patchFile]);
     const validation = [];
-    for (const name of ["test:api", "build"]) {
+    for (const name of ["test:api", "test:yol-agent-runtime", "build"]) {
       const result = spawnSync("npm", ["run", name], { encoding: "utf8", timeout: 20 * 60 * 1000 });
       validation.push({ command: "npm run " + name, passed: result.status === 0, exitCode: result.status });
       if (result.status !== 0) break;
@@ -116,7 +165,7 @@ async function main() {
     if (validation.some(item => !item.passed)) process.exitCode = 1;
   }
   await writeFile(path.join(OUTPUT, "report.json"), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ mode: MODE, task: TASK, specialists: reviews.map(item => item.role), implementationGenerated: MODE === "implement" }, null, 2));
+  console.log(JSON.stringify({ mode: MODE, task: TASK, roomsReviewed: roomSources.length, specialists: reviews.map(item => item.role), implementationGenerated: MODE === "implement" }, null, 2));
 }
 
 main().catch(error => {
