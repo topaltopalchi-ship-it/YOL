@@ -25,6 +25,11 @@ for (let roomNumber = 9; roomNumber <= 20; roomNumber += 1) {
   const room = new AssessmentRoom(scene, tracker, roomNumber);
   room.start({ previousRoom: `ROOM_${String(roomNumber - 1).padStart(2, "0")}` });
   for (let trial = 0; trial < room.trialCount; trial += 1) {
+    if (roomNumber === 15 && room.noGo) {
+      room.noGoDeadline = 0;
+      room.update();
+      continue;
+    }
     room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][trial % 3]);
   }
   assert.equal(room.responses.length, 6);
@@ -34,7 +39,9 @@ for (let roomNumber = 9; roomNumber <= 20; roomNumber += 1) {
 }
 
 assert.equal(dispatched.length, 12);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 72);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 70);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 2);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").every(event => event.correct === true), true);
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 12);
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
 
