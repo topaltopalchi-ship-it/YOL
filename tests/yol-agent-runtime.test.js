@@ -16,7 +16,7 @@ assert.match(source, /manager-report\.json/);
 assert.match(source, /clinical-safety-privacy/);
 assert.match(source, /generativelanguage\.googleapis\.com/);
 assert.match(source, /official Google Gemini OpenAI-compatible endpoint/);
-assert.match(source, /Room(?:0\[1-9\]|1\[0-9\]|20)/);
+assert.match(source, /Room(?:0[1-9]|1[0-9]|20)/);
 assert.match(source, /git", \["apply", "--check"/);
 assert.match(source, /safety\.approved/);
 assert.match(source, /not a diagnosis or evidence of clinical validity/i);
