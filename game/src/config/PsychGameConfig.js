@@ -5,6 +5,6 @@ export const PsychGameConfig = Object.freeze({
   dataCollectionEnabled: String(env.VITE_DATA_COLLECTION_ENABLED ?? "true").toLowerCase() === "true",
   // Remote transfer stays opt-in and requires an explicitly configured API URL.
   dataUploadEnabled: String(env.VITE_DATA_UPLOAD_ENABLED ?? "false").toLowerCase() === "true",
-  apiUrl: String(env.VITE_API_URL || "").trim().replace(/\\/+$/, ""),
+  apiUrl: String(env.VITE_API_URL || "").trim().replace(/\/+$/, ""),
   authorToken: String(env.VITE_AUTHOR_TOKEN || "")
 });
