@@ -210,7 +210,7 @@ export class AssessmentRoom {
     this.tracker.log("ASSESSMENT_NO_RESPONSE", {
       roomId: this.roomId, trialIndex: this.trialIndex + 1,
       taskType: "GO_NO_GO", taskVersion: "1.1.0",
-      responseType: "correct_withholding", responseLatencyMs: null
+      responseType: "correct_withholding", correct: true, responseLatencyMs: null
     });
     this.trialIndex += 1;
     if (this.trialIndex < this.trialCount) this.beginTrial();
