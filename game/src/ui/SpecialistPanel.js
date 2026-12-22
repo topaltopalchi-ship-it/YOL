@@ -51,8 +51,11 @@ export class SpecialistPanel {
       <tr>
         <td>${this.escape(roomId)}</td>
         <td>${this.escape(room.investigationArea || "—")}</td>
+        <td>${this.escape((room.taskTypes || []).join(", ") || "—")}</td>
         <td>${this.escape(room.responseCount ?? 0)}</td>
         <td>${this.escape(room.correctResponses ?? "—")}</td>
+        <td>${this.escape(room.withheldResponses ?? 0)}</td>
+        <td>${this.escape(room.recheckCount ?? 0)}</td>
         <td>${this.escape(room.meanResponseLatencyMs ?? "—")}</td>
         <td>${this.escape(room.completionStatus || "not_observed")}</td>
       </tr>`).join("");
@@ -80,8 +83,8 @@ export class SpecialistPanel {
         <p style="line-height:1.7;color:#cbd5e1">${this.escape(english.observedBehavior || "No room observations recorded.")}</p>
         <div style="overflow-x:auto">
           <table style="width:100%;border-collapse:collapse;font-size:13px">
-            <thead><tr><th>Room</th><th>Investigation area</th><th>Responses</th><th>Matched</th><th>Mean latency (ms)</th><th>Status</th></tr></thead>
-            <tbody>${roomRows || '<tr><td colspan="6">No assessment observations recorded.</td></tr>'}</tbody>
+            <thead><tr><th>Room</th><th>Investigation area</th><th>Task type</th><th>Responses</th><th>Matched</th><th>Withheld</th><th>Rechecks</th><th>Mean latency (ms)</th><th>Status</th></tr></thead>
+            <tbody>${roomRows || '<tr><td colspan="9">No assessment observations recorded.</td></tr>'}</tbody>
           </table>
         </div>
       </section>
