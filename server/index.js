@@ -27,14 +27,24 @@ fs.mkdirSync(dataDir, { recursive: true });
 if (!fs.existsSync(dataFile)) fs.writeFileSync(dataFile, "[]", "utf8");
 if (!fs.existsSync(patientsFile)) fs.writeFileSync(patientsFile, "[]", "utf8");
 
+function readArrayFile(file, label) {
+  try {
+    const value = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (!Array.isArray(value)) throw new Error("Stored data must be a JSON array");
+    return value;
+  } catch (error) {
+    const failure = new Error("Unable to safely read " + label + " storage", { cause: error });
+    failure.code = "STORAGE_READ_FAILURE";
+    throw failure;
+  }
+}
+
 function readSessions() {
-  try { return JSON.parse(fs.readFileSync(dataFile, "utf8")); }
-  catch { return []; }
+  return readArrayFile(dataFile, "session");
 }
 
 function readPatients() {
-  try { return JSON.parse(fs.readFileSync(patientsFile, "utf8")); }
-  catch { return []; }
+  return readArrayFile(patientsFile, "patient");
 }
 
 function writePatients(items) {
@@ -118,6 +128,7 @@ function send(res, status, body) {
 }
 
 const server = http.createServer((req, res) => {
+  try {
   const origin = String(req.headers.origin || "");
   if (origin && CORS_ORIGIN !== "*" && origin !== CORS_ORIGIN) {
     return send(res, 403, { error: "Origin not allowed" });
@@ -183,7 +194,11 @@ const server = http.createServer((req, res) => {
         }
         writeSessions(sessions.slice(-5000));
         return send(res, 201, { ok: true, id: record.id });
-      } catch {
+      } catch (error) {
+        if (error?.code === "STORAGE_READ_FAILURE") {
+          console.error(error.message);
+          return send(res, 500, { error: "Stored session data is unavailable; no data was overwritten" });
+        }
         return send(res, 400, { error: "Invalid JSON" });
       }
     });
@@ -219,7 +234,13 @@ const server = http.createServer((req, res) => {
         const patient = { code, name, createdAt: new Date().toISOString() };
         patients.push(patient); writePatients(patients.slice(-10000));
         return send(res, 201, { ok: true, patient });
-      } catch { return send(res, 400, { error: "Invalid JSON" }); }
+      } catch (error) {
+        if (error?.code === "STORAGE_READ_FAILURE") {
+          console.error(error.message);
+          return send(res, 500, { error: "Stored patient data is unavailable; no data was overwritten" });
+        }
+        return send(res, 400, { error: "Invalid JSON" });
+      }
     });
     return;
   }
@@ -259,6 +280,11 @@ const server = http.createServer((req, res) => {
   }
 
   send(res, 404, { error: "Not found" });
+  } catch (error) {
+    console.error("Unhandled API request error:", error);
+    if (!res.headersSent) send(res, 500, { error: "Internal server error" });
+    else res.destroy();
+  }
 });
 
 server.listen(PORT, () => console.log("PsychGame API listening on port " + PORT));
