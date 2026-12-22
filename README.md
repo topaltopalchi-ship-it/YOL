@@ -2,11 +2,11 @@
 
 PsychGame is an interactive behavioral game platform for professional psychological assessment support.
 
-The game observes natural gameplay behavior rather than presenting psychological questionnaires. Observations are intended for professional interpretation and **are not a clinical diagnosis**.
+The 20 rooms present structured, task-based assessment prototypes. They record task responses, timing, completion and (where explicitly identified) self-reported context. Outputs are descriptive observations for professional review and **are not a clinical diagnosis**.
 
 ## Current release
 
-- **Product direction:** all 20 rooms are intended to form one continuous assessment and observation journey.
+- **Product direction:** all 20 rooms form one continuous, sequential assessment-only flow.
 - **Rooms 01-20:** now run through one sequential assessment-only route with task-specific engineering prototypes.
 - **Current limitation:** these tasks are not standardized or clinically validated instruments; independent psychometric validation and professional review remain mandatory before clinical claims or diagnostic use.
 - Player-facing gameplay does not display psychological interpretation or diagnostic conclusions.
