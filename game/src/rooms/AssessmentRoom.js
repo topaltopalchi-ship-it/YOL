@@ -325,8 +325,8 @@ export class AssessmentRoom {
     this.completed = true;
     this.tracker.log("ROOM_COMPLETED", {
       roomId: this.roomId, investigationArea: this.spec.investigationArea,
-      taskType: "VISUAL_CUE_SELECTION",
-      taskVersion: "1.2.0", taskType: this.roomNumber === 15 ? "GO_NO_GO" : this.roomNumber === 12 ? "AMBIGUOUS_CHOICE" : (this.roomNumber === 16 || this.roomNumber === 17) ? "PREFERENCE_CHOICE" : this.roomNumber === 19 ? "RULE_SWITCHING" : "VISUAL_CUE_SELECTION", responseCount: this.responses.length,
+      taskType: this.getTaskType(),
+      taskVersion: "1.4.0", responseCount: this.responses.length,
       durationMs: Math.round(performance.now() - this.startedAt),
       completionStatus: "completed"
     });
