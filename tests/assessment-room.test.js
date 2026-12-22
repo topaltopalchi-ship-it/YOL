@@ -51,7 +51,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_20.completionStatus, "completed")
 assert.match(report.specialistReportEn.interpretationBoundary, /not a diagnosis/i);
 
 const clinicianHtml = fs.readFileSync(new URL("../game/clinician.html", import.meta.url), "utf8");
-const clinicianScript = clinicianHtml.match(/<script>([\\s\\S]*?)<\\/script>/i);
+const clinicianScript = clinicianHtml.match(/<script>([\s\S]*?)<\/script>/i);
 assert.ok(clinicianScript, "clinician page must contain its application script");
 new vm.Script(clinicianScript[1], { filename: "game/clinician.html" });
 assert.match(clinicianHtml, /YOL Specialist Assessment Report/);
