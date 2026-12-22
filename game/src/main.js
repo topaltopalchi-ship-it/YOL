@@ -215,12 +215,14 @@ const targetLabels = {
   FOLLOW_COMPANION: "اعتماد به همراه — انتخاب کن", GO_ALONE: "تنهایی — انتخاب کن", COMP_EXIT: "در خروج — باز کن",
   TRUTH_CORE: "هسته — بررسی کن", TRUTH_EXIT: "در خروج — پایان",
   ROOM_KEY_02: "کلید اتاق — بردار", ROOM_KEY_03: "کلید اتاق — بردار", ROOM_KEY_04: "کلید اتاق — بردار", ROOM_KEY_05: "کلید اتاق — بردار", ROOM_KEY_06: "کلید اتاق — بردار", ROOM_KEY_07: "کلید اتاق — بردار", ROOM_KEY_08: "کلید اتاق — بردار",
-  KEY_CLUE_02: "نشانه — بررسی کن", KEY_CLUE_03: "نشانه — بررسی کن", KEY_CLUE_04: "نشانه — بررسی کن", KEY_CLUE_05: "نشانه — بررسی کن", KEY_CLUE_06: "نشانه — بررسی کن", KEY_CLUE_07: "نشانه — بررسی کن", KEY_CLUE_08: "نشانه — بررسی کن"
+  KEY_CLUE_02: "نشانه — بررسی کن", KEY_CLUE_03: "نشانه — بررسی کن", KEY_CLUE_04: "نشانه — بررسی کن", KEY_CLUE_05: "نشانه — بررسی کن", KEY_CLUE_06: "نشانه — بررسی کن", KEY_CLUE_07: "نشانه — بررسی کن", KEY_CLUE_08: "نشانه — بررسی کن",
+  ASSESSMENT_OPTION_A: "گزینه سمت چپ — انتخاب کن", ASSESSMENT_OPTION_B: "گزینه میانی — انتخاب کن", ASSESSMENT_OPTION_C: "گزینه سمت راست — انتخاب کن", ASSESSMENT_OPTION_UNKNOWN: "نامشخص — انتخاب کن", ASSESSMENT_CONTINUE: "ادامه به بخش بعد", ASSESSMENT_RECHECK: "بازبینی اطلاعات"
 };
 const targetNames = {
   RED_BUTTON: "دکمه قرمز", EXIT_DOOR: "در", HALF_OPEN_DRAWER: "کشو", KEY_FROM_DRAWER: "کلید طلایی", CLOSED_BOX: "جعبه", OLD_DESK: "میز قدیمی", BROKEN_CLOCK: "ساعت خراب", OLD_PAINTING: "تابلو",
   PATH_LEFT: "مسیر چپ", PATH_CENTER: "مسیر وسط", PATH_RIGHT: "مسیر راست", PATH_CLUE: "تابلو", WAIT_CLOCK: "ساعت", WAIT_SEAT: "صندلی", WAIT_EXIT: "در خروج", HALL_MARK: "علامت راهرو", HALL_EXIT: "در انتهای راهرو", MIRROR_LEFT: "آینه چپ", MIRROR_CENTER: "آینه وسط", MIRROR_RIGHT: "آینه راست", MIRROR_EXIT: "در خروج",
-  REC_FAMILIAR: "صدای آشنا", REC_UNKNOWN: "صدای ناشناس", REC_STATIC: "نویز", REC_EXIT: "در خروج", FOLLOW_COMPANION: "اعتماد به همراه", GO_ALONE: "تنهایی", COMP_EXIT: "در خروج", TRUTH_CORE: "هسته", TRUTH_EXIT: "در خروج"
+  REC_FAMILIAR: "صدای آشنا", REC_UNKNOWN: "صدای ناشناس", REC_STATIC: "نویز", REC_EXIT: "در خروج", FOLLOW_COMPANION: "اعتماد به همراه", GO_ALONE: "تنهایی", COMP_EXIT: "در خروج", TRUTH_CORE: "هسته", TRUTH_EXIT: "در خروج",
+  ASSESSMENT_OPTION_A: "گزینه چپ", ASSESSMENT_OPTION_B: "گزینه وسط", ASSESSMENT_OPTION_C: "گزینه راست", ASSESSMENT_OPTION_UNKNOWN: "نامشخص", ASSESSMENT_CONTINUE: "ادامه", ASSESSMENT_RECHECK: "بازبینی"
 };
 
 window.addEventListener("psychgame-target", (event) => {
