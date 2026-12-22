@@ -80,6 +80,11 @@ The current branch now routes Rooms 09–20 through a shared assessment-only run
 
 The `investigationArea` labels identify the intended future design focus only. The current task mechanic is visual cue selection across these rooms; it must not be interpreted as a direct measure of sustained attention, uncertainty tolerance, affect, inhibition, divided attention, or any disorder. Room-specific task designs, stimulus review, accessibility review, and psychometric validation remain required before clinical interpretation.
 
+
+## Current implementation status — room-specific prototype progress
+
+The shared runtime now includes distinct mechanics for sustained-attention target-present/target-absent trials (Room 09), repeated-stimulus consistency (Room 10), a visual distractor (Room 11), ambiguous-cue/unknown responses (Room 12), repeated fixed-rule responses (Room 13), delayed stimulus onset and premature-response logging (Room 14), go/no-go withholding (Room 15), unscored neutral route preference (Room 16), hypothetical delay choice (Room 17), rule switching (Room 19), and a repeated rule-switching consistency check (Room 20). Room 18 still requires a genuine dual-task implementation. Rooms 01–08 remain legacy narrative tasks and need conversion to the proposed assessment tasks. These mechanics are engineering prototypes, not clinically validated measures.
+
 ## Current implementation audit
 
 The current route in `game/src/main.js` does **not** run all 20 room classes:
