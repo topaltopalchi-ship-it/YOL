@@ -29,3 +29,17 @@ The validation workflow installs dependencies with `--no-package-lock` so the re
 Trigger final Gemini validation.
 Run final review validation after clean-tree fix.
 Validate sequential Gemini execution and quota-aware retries.
+
+
+## Progress dashboard and recovery
+
+Every Actions run publishes a **YOL progress dashboard** in the run's Summary tab. It shows:
+- overall run state;
+- how many of the six specialists have completed;
+- which specialists remain pending;
+- how many of the 20 room assessments appear in the manager report;
+- a direct link to the run artifact containing reports and checkpoints.
+
+The runner saves its checkpoint folder after each run, including failed runs. A later run on the same validation branch restores the newest available checkpoint and skips specialists that have already completed for the same task and mode. A changed task or mode invalidates the previous checkpoint.
+
+The validation branch remains separate from `main`. Do not merge the pull request until the reports, safety findings, and human review are complete.
