@@ -459,7 +459,8 @@ function showCompletionNotice(training = false) {
   close.type = "button"; close.textContent = "متوجه شدم";
   Object.assign(close.style, { padding:"11px 22px", border:"1px solid #526071", borderRadius:"10px", background:"#182330", color:"#fff", font:"inherit", cursor:"pointer" });
   close.addEventListener("click", () => overlay.remove());
-  if (accepted && import.meta.env.VITE_YOL_EDITION !== "public") {
+  // Specialist access is offered only after the final training room (Room 20).
+  if (accepted && training === true && import.meta.env.VITE_YOL_EDITION !== "public") {
 
     const specialistButton = document.createElement("button");
     specialistButton.type = "button";
