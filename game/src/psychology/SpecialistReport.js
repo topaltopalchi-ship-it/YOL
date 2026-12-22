@@ -140,6 +140,7 @@ export class SpecialistReport {
       const startedTrials = roomEvents.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED");
       assessmentRoomSummary[roomId] = {
         title: entry?.roomName ?? null,
+        taskVersion: entry?.taskVersion ?? null,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
         primaryResponseCount: responses.filter(event => event.taskType === "DIVIDED_ATTENTION_PRIMARY").length,
         secondaryResponseCount: responses.filter(event => event.taskType === "DIVIDED_ATTENTION_SECONDARY").length,
