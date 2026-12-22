@@ -27,3 +27,4 @@ The output supports professional review; it does not diagnose or establish clini
 
 The validation workflow installs dependencies with `--no-package-lock` so the review runner starts with a clean Git working tree.
 Trigger final Gemini validation.
+Run final review validation after clean-tree fix.
