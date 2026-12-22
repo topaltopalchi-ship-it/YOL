@@ -1,42 +1,45 @@
-# PsychGame Release Checklist
+# YOL Release Checklist
 
-## Release candidate
-- Current release scope: Rooms 01-08 observation only.
-- Rooms 09-20 remain reserved for the future specialist-assigned training phase.
-- Package version: 0.1.0.
+## Current product scope
+- [x] All 20 rooms run in one sequential assessment-only flow.
+- [x] Legacy training engine, training plans, and training-room source modules are removed from this branch.
+- [x] Task-level observations are descriptive only; no automated diagnosis or disorder probability is produced.
+- [x] Participant-facing flow asks for consent before behavioral event collection when collection is enabled.
+- [x] Remote upload is disabled by default and requires consent plus explicit deployment configuration.
+- [x] Specialist report includes English and Persian structured summaries, room coverage, task outcomes, latency, and interpretation limits.
+- [x] Current shared task runtime is documented as an engineering prototype, not a standardized or clinically validated battery.
 
-## Required validation
-- [x] `npm install` completes cleanly in CI (the repository intentionally does not commit a package-lock.json).
-- [x] `npm run build` succeeds in CI.
-- [x] `npm run test:api` succeeds in CI.
-- [x] `npx playwright install --with-deps chromium firefox webkit` succeeds in CI.
-- [x] Browser smoke succeeds on Chromium, Firefox, and WebKit (Browser Smoke #123).
-- [x] Full Room 01-08 smoke path reaches the Room 08 ending (Browser Smoke #123).
-- [x] Session telemetry persists locally through completion (Browser Smoke #123).
-- [x] Upload queue retry, deduplication, partial failure, concurrency, and storage failure tests pass (Browser Smoke #123).
+## Latest verified CI (branch `fix/yol-agent-runner-20-rooms`)
+- [x] Assessment runtime test for rooms 01–20: success (run 51105056836).
+- [x] Session API/report ingestion test: success (run 51105056836).
+- [x] Browser application production build: success (run 51105056836).
+- [x] Full Playwright browser end-to-end suite, including sequential rooms 01–20: success (run 51105056836).
+- [x] Android PR/debug APK build: success (run 51105056971).
+- [x] Android release APK and AAB builds (clinic and public variants): success (run 51105056932).
 
-## Production configuration
-- [ ] `NODE_ENV=production` in the target deployment.
-- [ ] `AUTHOR_TOKEN` is configured for session ingestion (browser-exposed; not a secret).
-- [ ] `CORS_ORIGIN` is the exact production game origin.
-- [ ] A separate production API deployment exists for `server/index.js` with persistent storage.
-- [ ] API and game are served over HTTPS.
-- [x] `VITE_AUTHOR_TOKEN` is explicitly documented as a browser-exposed, non-secret token.
-- [ ] Session storage has appropriate filesystem access controls and backups.
-- [ ] Retention policy for behavioral data is defined and enforced operationally.
-- [ ] Consent procedure is explicit and appropriate for the deployment context.
+## Deployment and security gates — NOT YET VERIFIED
+- [ ] Production API is deployed at a stable HTTPS origin.
+- [ ] `NODE_ENV=production` is set on the API host.
+- [ ] `AUTHOR_TOKEN` and `ADMIN_TOKEN` are distinct, strong server environment secrets (at least 32 characters).
+- [ ] `ADMIN_TOKEN` is never exposed in the game bundle or any `VITE_*` variable.
+- [ ] `CORS_ORIGIN` is configured to the exact production game origin.
+- [ ] API data directory is a persistent, access-controlled volume; backup and restore have been tested.
+- [ ] Individual clinician identities, role-based access, revocation, and audit logs are implemented. The current shared admin bearer token is only a controlled-prototype access layer.
+- [ ] Retention, export, correction, and deletion procedures for behavioral data are defined and tested.
+- [ ] Consent wording and privacy/legal requirements have been reviewed for the deployment jurisdiction.
+- [ ] Security review includes rate limiting, operational monitoring, and protection of sensitive session records.
 
-## Release boundaries
-- [x] Rooms 09-20 are not part of the current observation release scope.
-- [x] Player-facing flow does not expose specialist behavioral interpretation or diagnostic conclusions.
-- [ ] `ADMIN_TOKEN` is a strong server-only secret and production access to collected behavioral data is restricted to authorized personnel.
-- [ ] `VITE_API_URL` points to the verified HTTPS production API origin.
+## Clinical and psychometric gates — NOT YET VERIFIED
+- [ ] Each task has a finalized protocol, operational definition, scoring rules, and documented confounders.
+- [ ] Independent psychometric validation, reliability, and test–retest studies are completed.
+- [ ] Normative data and population-appropriate interpretation boundaries are established where applicable.
+- [ ] Qualified specialists review the report format and interpretation guidance.
+- [ ] No diagnostic or treatment claims are made before the relevant evidence and approvals exist.
 
-## Final release gate
-A release is ready only when the validation checks above pass in the target deployment environment and the production configuration has been reviewed.
+## Repository safety
+- [x] Changes remain on `fix/yol-agent-runner-20-rooms`.
+- [x] PR #22 remains open and unmerged.
+- [x] `main` has not been modified by this work.
 
-### Current verified CI gate
-- Release commit: `088caf91cb14faad2507eee557d77c068d8c2026`
-- Browser Smoke #123: success
-- Deploy #662: success on the same commit
-- Last known failing smoke (#121) is superseded by the successful #123 run.
+## Release decision
+**Not approved for real-patient or clinical production use yet.** The current branch has a working assessment-flow prototype and passing software CI, but production identity/security, durable data infrastructure, privacy operations, and independent clinical/psychometric validation remain release blockers. Use synthetic/test data until those gates are completed.
