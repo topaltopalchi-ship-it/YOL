@@ -7,37 +7,27 @@ The game observes natural gameplay behavior rather than presenting psychological
 ## Current release
 
 - **Product direction:** all 20 rooms are intended to form one continuous assessment and observation journey.
-- **Rooms 01-08:** legacy narrative gameplay remains and still needs conversion into dedicated assessment tasks.
-- **Rooms 09-20:** now run through a shared assessment-only visual cue-selection prototype; room-specific domain tasks and validation are still pending.
+- **Rooms 01-20:** now run through one sequential assessment-only route with task-specific engineering prototypes.
+- **Current limitation:** these tasks are not standardized or clinically validated instruments; independent psychometric validation and professional review remain mandatory before clinical claims or diagnostic use.
 - Player-facing gameplay does not display psychological interpretation or diagnostic conclusions.
 
 ## What is observed
 
-Depending on the room and interaction, the system can record behavioral signals such as:
+The assessment runtime records task-level events such as:
 
-- decision timing and choices
-- exploration and interaction patterns
-- responses to failure
-- persistence and retries
-- risk-related choices
-- help-seeking behavior
-- trust and choice switching
-- movement and approach/retreat behavior
-- repeated interactions
-- room completion and progression
+- correct, incorrect, unscored, and withheld responses
+- response latency and premature responses
+- working-memory sequence recall
+- central-cue and distractor responses
+- repeated information checks
+- choices under ambiguous information
+- social-cue interpretation choices
+- self-reported context, kept separate from observed performance
+- neutral preference and hypothetical delay choices
+- divided-attention and rule-switching outcomes
+- room completion, missing data, and task versions
 
-These signals are stored as gameplay events and can be aggregated for specialist review.
-
-### Expanded observation domains (not diagnoses)
-
-The current analyzer summarizes descriptive gameplay signals in these domains (the scope of the final 20-room assessment remains under redesign):
-
-- attention and activity-related behavior (missed clues, inspections, idle events, action timing)
-- responses to difficult tasks (failures, blocked exits, retries, longer decisions)
-- repeated checking and uncertainty-related behavior
-- retreat/backtracking and threat-checking behavior
-
-These are **gameplay proxies only**, not validated symptom scales, disorder probabilities, or diagnoses. The current game does not assess bipolar mood episodes or psychotic symptoms, and must not label a player as having ADHD, OCD, a phobia, schizophrenia, bipolar disorder, or any other condition. Those areas require appropriate validated screening instruments and/or direct assessment by a qualified professional. For example, ADHD assessment requires developmental history and evidence across settings, not game behavior alone ([NICE guidance](https://www.nice.org.uk/guidance/ng87/chapter/recommendations)).
+These signals are stored as versioned events and summarized for specialist review. The report does not generate disorder scores, probabilities, or automated diagnostic conclusions.
 
 ## Project structure
 
@@ -45,9 +35,9 @@ These are **gameplay proxies only**, not validated symptom scales, disorder prob
 game/
   src/
     rooms/          # Room implementations
-    psychology/     # Behavioral tracking and analysis
+    psychology/     # Descriptive task analytics and specialist reports
     session/        # Session persistence and upload
-    rooms/AssessmentRoom.js # Shared assessment-only runtime for rooms 09-20
+    rooms/AssessmentRoom.js # Shared assessment-only runtime for all 20 rooms
     config/         # Runtime feature/config flags
 
 server/             # Small Node.js session ingestion API
@@ -103,18 +93,21 @@ Client-side Vite variables:
 Server variables:
 
 - `PORT` — API port; defaults to `8787`.
-- `AUTHOR_TOKEN` — bearer token used for session ingestion (`POST /api/sessions`). It is browser-exposed when configured through `VITE_AUTHOR_TOKEN` and is not a secret.\n- `ADMIN_TOKEN` — strong server-only bearer secret required for session reads (`GET /api/sessions` and `GET /api/sessions/:id`). In production, the server refuses to start if it is missing.
+- `AUTHOR_TOKEN` — bearer token used for session ingestion (`POST /api/sessions`). It is browser-exposed when configured through `VITE_AUTHOR_TOKEN` and is not a secret.\n- `ADMIN_TOKEN` — strong server-only bearer secret required for session and patient reads/writes. In production, it must be at least 32 characters and differ from `AUTHOR_TOKEN`.
 - `CORS_ORIGIN` — allowed CORS origin; defaults to `*` for local development. In production, the server refuses to start unless this is set to an exact origin.
 
 If `AUTHOR_TOKEN` is enabled, the client must be configured with the matching token for uploads. Never expose `ADMIN_TOKEN` through any `VITE_*` variable.
 
 ## Clinician dashboard
 
-A separate mobile-friendly clinician dashboard is built at `clinician.html`. It stores a local specialist PIN, patient list, and session history in browser localStorage on the same device. This PIN is only a convenience lock, not server-grade security. Local records do not sync across devices and can be lost if browser data is cleared.
+A separate mobile-friendly clinician dashboard is built at `clinician.html`. It supports two modes:
+
+- **Remote server mode:** enter the API HTTPS base URL and server-side `ADMIN_TOKEN`. The dashboard retrieves protected patient and session records from the API. The token is kept in page memory only and is not stored in browser localStorage.
+- **Local test mode:** a PBKDF2-hashed local PIN, patient list, and session history are stored in the current browser only. This is a convenience lock for test data, not server-grade authentication, and records do not sync across devices.
 
 A specialist can create a patient record, give the generated patient code to the patient, and start the game with `?patientCode=P-xxxxxx`. The game records that assigned code instead of generating a new player code.
 
-**Important:** the dashboard must never receive the ingestion `AUTHOR_TOKEN` and `ADMIN_TOKEN` must never be placed in a `VITE_*` variable. Production clinical use also requires HTTPS, access control, retention policy, consent, and appropriate privacy/legal safeguards.
+**Important:** never place `ADMIN_TOKEN` in a `VITE_*` variable. The current remote access is a shared bearer-token prototype, not individual clinician accounts or role-based access. Production clinical use requires individual identities, audit logs, HTTPS, encrypted database/storage, retention/deletion workflows, consent, and appropriate privacy/legal safeguards.
 
 ## Local development Session API
 
