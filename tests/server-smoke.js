@@ -119,6 +119,16 @@ try {
   });
   assert.equal(rejectedPrefixRoute.status, 404);
 
+  const oversizedPatient = await request("/api/patients", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer admin-token",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ name: "x".repeat(12_000) })
+  });
+  assert.equal(oversizedPatient.status, 413);
+
   const report = SpecialistReport.build({
     sessionId: "smoke-session",
     playerCode: "PLAYER-SMOKE",
