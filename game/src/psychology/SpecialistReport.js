@@ -149,6 +149,12 @@ export class SpecialistReport {
         trialOutcomes: outcomes.length,
         responseCount: responses.length,
         withheldResponses: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length,
+        recheckCount: roomEvents.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK").length,
+        prematureResponseCount: roomEvents.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE" || event.type === "ASSESSMENT_PREMATURE_SECONDARY_RESPONSE").length,
+        meanStimulusDelayMs: (() => {
+          const delays = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED").map(event => Number(event.stimulusDelayMs)).filter(Number.isFinite);
+          return delays.length ? Math.round(delays.reduce((sum, value) => sum + value, 0) / delays.length) : null;
+        })(),
         correctResponses: outcomes.filter(event => event.correct === true).length,
         incorrectResponses: outcomes.filter(event => event.correct === false).length,
         unscoredResponses: outcomes.filter(event => event.correct === null || event.correct === undefined).length,
