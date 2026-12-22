@@ -303,6 +303,43 @@ try {
   }
   assert.equal(rateLimited?.status, 429);
 
+  // Corrupt persisted files must fail closed instead of being treated as empty arrays.
+  const sessionsFile = path.join(dataDir, "sessions.json");
+  const corruptedSessions = "{not valid json";
+  fs.writeFileSync(sessionsFile, corruptedSessions, "utf8");
+  const corruptSessionList = await request("/api/sessions", {
+    headers: { Authorization: "Bearer admin-token" }
+  });
+  assert.equal(corruptSessionList.status, 500);
+  const corruptSessionWrite = await request("/api/sessions", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer test-token",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ completed: false, report: retentionReport })
+  });
+  assert.equal(corruptSessionWrite.status, 500);
+  assert.equal(fs.readFileSync(sessionsFile, "utf8"), corruptedSessions);
+
+  const patientsFile = path.join(dataDir, "patients.json");
+  const corruptedPatients = "{not valid json";
+  fs.writeFileSync(patientsFile, corruptedPatients, "utf8");
+  const corruptPatientList = await request("/api/patients", {
+    headers: { Authorization: "Bearer admin-token" }
+  });
+  assert.equal(corruptPatientList.status, 500);
+  const corruptPatientWrite = await request("/api/patients", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer admin-token",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ name: "Test patient", code: "TEST-001" })
+  });
+  assert.equal(corruptPatientWrite.status, 500);
+  assert.equal(fs.readFileSync(patientsFile, "utf8"), corruptedPatients);
+
   console.log("PsychGame API smoke test passed");
 } finally {
   child.kill("SIGTERM");
