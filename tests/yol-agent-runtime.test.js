@@ -11,7 +11,7 @@ assert.match(source, /retry-after/);
 assert.match(source, /Date.parse\(retryAfter\)/);
 assert.match(source, /providerMatch/);
 assert.ok(source.includes('saveJson("specialist-reviews.json"'));
-assert.match(source, /loadCompletedReviews/);
+assert.match(source, /loadCompletedReviews/);\nassert.match(source, /different task or mode/);
 assert.match(source, /Resuming: already completed specialist/);
 assert.ok(source.includes('"failure.json"'));
 assert.match(source, /completedSpecialists/);
