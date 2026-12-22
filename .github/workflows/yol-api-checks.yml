@@ -40,7 +40,7 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Test assessment rooms 09–20
+      - name: Test assessment rooms 01–20
         run: npm run test:assessment
 
       - name: Test session API and report ingestion
