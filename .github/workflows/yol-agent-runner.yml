@@ -1,0 +1,54 @@
+name: YOL Multi-Agent Runner
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Review only is the safe default; implementation generates a patch artifact for human review.
+        required: true
+        type: choice
+        options:
+          - review
+          - implement
+        default: review
+      task:
+        description: Task for the YOL multi-agent team
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yol-agent-runner-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  run-agents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Test agent runtime guardrails
+        run: npm run test:yol-agent-runtime
+      - name: Run YOL multi-agent team
+        env:
+          YOL_AGENT_MODE: ${{ inputs.mode }}
+          YOL_AGENT_TASK: ${{ inputs.task }}
+          YOL_AGENT_API_KEY: ${{ secrets.YOL_AGENT_API_KEY }}
+          YOL_AGENT_MODEL: ${{ vars.YOL_AGENT_MODEL }}
+          YOL_AGENT_API_URL: ${{ vars.YOL_AGENT_API_URL }}
+        run: node scripts/yol-agents/orchestrator.js
+      - name: Upload agent reports and patch
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yol-agent-run-${{ github.run_id }}
+          path: agent-output/
+          if-no-files-found: warn
+          retention-days: 7
