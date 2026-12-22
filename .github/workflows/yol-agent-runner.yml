@@ -25,6 +25,8 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-audit --no-fund
+      - name: Test agent runtime guardrails
+        run: npm run test:yol-agent-runtime
       - name: Run YOL multi-agent team
         env:
           YOL_AGENT_TASK: ${{ inputs.task }}
