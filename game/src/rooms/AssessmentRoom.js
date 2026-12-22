@@ -20,7 +20,7 @@ export const ASSESSMENT_ROOM_SPECS = Object.freeze({
 });
 
 const COLORS = [0x4b91c8, 0xc28b48, 0x7d9b78];
-const OPTION_IDS = ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"];
+const OPTION_IDS = ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C", "ASSESSMENT_OPTION_UNKNOWN"];
 
 export class AssessmentRoom {
   constructor(scene, tracker, roomNumber) {
@@ -39,6 +39,9 @@ export class AssessmentRoom {
     this.expectedOption = 0;
     this.trialCount = 6;
     this.rule = "MATCH_CUE";
+    this.noGo = false;
+    this.noGoDeadline = 0;
+    this.noGoRecorded = false;
   }
 
   add(id, object) {
@@ -71,11 +74,12 @@ export class AssessmentRoom {
     this.scene.add(this.cue);
 
     OPTION_IDS.forEach((id, index) => {
+      const color = index < 3 ? COLORS[index] : 0x77818d;
       const panel = new THREE.Mesh(
-        new THREE.BoxGeometry(1.35, 1.35, .35),
-        new THREE.MeshStandardMaterial({ color: COLORS[index], roughness: .48, metalness: .08 })
+        new THREE.BoxGeometry(1.25, 1.25, .35),
+        new THREE.MeshStandardMaterial({ color, roughness: .48, metalness: .08 })
       );
-      panel.position.set((index - 1) * 2.2, 1.25, 0);
+      panel.position.set((index - 1.5) * 2.0, 1.25, 0);
       this.add(id, panel);
     });
 
@@ -97,21 +101,33 @@ export class AssessmentRoom {
   beginTrial() {
     if (this.trialIndex >= this.trialCount) return;
     this.trialStartedAt = performance.now();
-    // Trial rules are explicit and repeatable. This shell records response
-    // patterns and objective cue matching, not disorder scores.
-    this.expectedOption = (this.trialIndex * 2 + this.roomNumber) % 3;
+    this.noGo = this.roomNumber === 15 && this.trialIndex % 3 === 2;
+    this.noGoDeadline = this.noGo ? this.trialStartedAt + 1400 : 0;
+    this.noGoRecorded = false;
     this.rule = this.roomNumber === 19 && this.trialIndex >= 3 ? "REVERSED_MATCH" : "MATCH_CUE";
+    const preferenceOnly = this.roomNumber === 16 || this.roomNumber === 17;
+    const ambiguous = this.roomNumber === 12;
+    this.expectedOption = preferenceOnly || ambiguous || this.noGo
+      ? null
+      : (this.roomNumber === 13 ? 1 : (this.trialIndex * 2 + this.roomNumber) % 3);
     const cueIndex = this.rule === "REVERSED_MATCH" ? (2 - this.expectedOption) : this.expectedOption;
-    this.cue.material.color.setHex(COLORS[cueIndex]);
-    this.cue.material.emissive.setHex(COLORS[cueIndex]);
+    const cueColor = this.noGo ? 0x252b32 : ambiguous ? 0x89919a : COLORS[cueIndex];
+    this.cue.material.color.setHex(cueColor);
+    this.cue.material.emissive.setHex(cueColor);
     this.tracker.log("ASSESSMENT_TRIAL_STARTED", {
       roomId: this.roomId, trialIndex: this.trialIndex + 1, trialCount: this.trialCount,
-      taskVersion: "1.0.0", rule: this.rule, cueIndex
+      taskVersion: "1.1.0", rule: this.noGo ? "NO_GO" : this.rule,
+      cueIndex: Number.isInteger(cueIndex) ? cueIndex : null,
+      responseScored: !preferenceOnly && !ambiguous && !this.noGo
     });
     const hint = document.getElementById("pg-hint");
-    if (hint) hint.textContent = this.roomNumber === 19 && this.trialIndex >= 3
-      ? "قاعده تغییر کرده است: این بار گزینه‌ای را انتخاب کن که رنگ آن با نشانه تفاوت دارد."
-      : this.spec.prompt;
+    if (hint) {
+      if (this.noGo) hint.textContent = "این نوبت محرک هدف وجود ندارد؛ هیچ گزینه‌ای را انتخاب نکن. نوبت بعد خودکار آغاز می‌شود.";
+      else if (ambiguous) hint.textContent = "نشانه مبهم است؛ اگر اطلاعات کافی نیست، گزینه «نامشخص» را انتخاب کن.";
+      else if (preferenceOnly) hint.textContent = "پاسخ درست یا غلطی وجود ندارد؛ ترجیح خود را ثبت کن.";
+      else if (this.rule === "REVERSED_MATCH") hint.textContent = "قاعده برعکس شده است: گزینه‌ای را انتخاب کن که رنگش با نشانه تفاوت دارد.";
+      else hint.textContent = this.spec.prompt;
+    }
     const target = document.getElementById("pg-target");
     if (target) {
       target.textContent = `بخش ${this.roomNumber} · نوبت ${this.trialIndex + 1} از ${this.trialCount}`;
@@ -123,37 +139,51 @@ export class AssessmentRoom {
     if (this.completed || !OPTION_IDS.includes(objectId) || this.trialIndex >= this.trialCount) return;
     const selectedOption = OPTION_IDS.indexOf(objectId);
     const responseLatencyMs = Math.max(0, Math.round(performance.now() - this.trialStartedAt));
-    const correct = selectedOption === this.expectedOption;
+    const preferenceOnly = this.roomNumber === 16 || this.roomNumber === 17;
+    const ambiguous = this.roomNumber === 12;
+    const correct = this.noGo ? false : (preferenceOnly || ambiguous ? null : selectedOption === this.expectedOption);
+    const responseType = this.noGo
+      ? "commission_error_on_no_go"
+      : ambiguous
+        ? (selectedOption === 3 ? "uncertainty_acknowledged" : "choice_under_ambiguity")
+        : preferenceOnly ? "preference_choice" : "cue_selection";
     const response = {
       trialIndex: this.trialIndex + 1,
       selectedOption,
-      expectedOption: this.expectedOption,
+      expectedOption: Number.isInteger(this.expectedOption) ? this.expectedOption : null,
       correct,
+      responseType,
       responseLatencyMs,
-      rule: this.rule
+      rule: this.noGo ? "NO_GO" : this.rule
     };
     this.responses.push(response);
+    this.noGoRecorded = true;
     this.tracker.log("ASSESSMENT_RESPONSE", {
       roomId: this.roomId,
       investigationArea: this.spec.investigationArea,
-      taskType: this.rule === "REVERSED_MATCH" ? "REVERSED_CUE_SELECTION" : "VISUAL_CUE_SELECTION",
-      taskVersion: "1.0.0",
+      taskType: this.noGo ? "GO_NO_GO" : ambiguous ? "AMBIGUOUS_CHOICE" : preferenceOnly ? "PREFERENCE_CHOICE" : this.rule === "REVERSED_MATCH" ? "REVERSED_CUE_SELECTION" : "VISUAL_CUE_SELECTION",
+      taskVersion: "1.1.0",
       ...response
     });
     this.trialIndex += 1;
     if (this.trialIndex < this.trialCount) this.beginTrial();
-    else {
-      this.tracker.log("ASSESSMENT_TASK_TRIALS_FINISHED", {
-        roomId: this.roomId, trialCount: this.trialCount,
-        responseCount: this.responses.length,
-        correctResponses: this.responses.filter(item => item.correct).length,
-        meanResponseLatencyMs: Math.round(this.responses.reduce((sum, item) => sum + item.responseLatencyMs, 0) / this.responses.length)
-      });
-      const hint = document.getElementById("pg-hint");
-      if (hint) hint.textContent = "پاسخ‌های این بخش ثبت شد. برای ادامه، در خروج را انتخاب کن.";
-      const target = document.getElementById("pg-target");
-      if (target) target.textContent = `بخش ${this.roomNumber} · پاسخ‌ها ثبت شد`;
-    }
+    else this.finishTrials();
+  }
+
+  finishTrials() {
+    const scored = this.responses.filter(item => typeof item.correct === "boolean");
+    const latencies = this.responses.map(item => item.responseLatencyMs).filter(Number.isFinite);
+    this.tracker.log("ASSESSMENT_TASK_TRIALS_FINISHED", {
+      roomId: this.roomId, trialCount: this.trialCount,
+      responseCount: this.responses.length,
+      scoredTrialCount: scored.length,
+      correctResponses: scored.filter(item => item.correct).length,
+      meanResponseLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null
+    });
+    const hint = document.getElementById("pg-hint");
+    if (hint) hint.textContent = "پاسخ‌های این بخش ثبت شد. برای ادامه، در خروج را انتخاب کن.";
+    const target = document.getElementById("pg-target");
+    if (target) target.textContent = `بخش ${this.roomNumber} · پاسخ‌ها ثبت شد`;
   }
 
   finish() {
@@ -172,6 +202,19 @@ export class AssessmentRoom {
   }
 
   getInteractableObjects() { return Object.values(this.objects); }
-  update() {}
+  update() {
+    if (this.completed || !this.noGo || this.noGoRecorded || this.trialIndex >= this.trialCount) return;
+    if (performance.now() < this.noGoDeadline) return;
+    this.noGoRecorded = true;
+    this.responses.push({ trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: null, correct: true, responseType: "correct_withholding", responseLatencyMs: null, rule: "NO_GO" });
+    this.tracker.log("ASSESSMENT_NO_RESPONSE", {
+      roomId: this.roomId, trialIndex: this.trialIndex + 1,
+      taskType: "GO_NO_GO", taskVersion: "1.1.0",
+      responseType: "correct_withholding", responseLatencyMs: null
+    });
+    this.trialIndex += 1;
+    if (this.trialIndex < this.trialCount) this.beginTrial();
+    else this.finishTrials();
+  }
   destroy() { this.objects = {}; }
 }
