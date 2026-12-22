@@ -264,7 +264,8 @@ export class InteractionSystem {
     if (this.roomNumber === 7) { this.handleRoom7(objectId); return; }
     if (this.roomNumber === 8) { this.handleRoom8(objectId); return; }
     if (this.roomNumber >= 1 && this.roomNumber <= 20) {
-      if (String(objectId).startsWith("ASSESSMENT_OPTION_")) this.room?.choose?.(objectId);
+      if (objectId === "ASSESSMENT_RECHECK") this.room?.recordRecheck?.();
+      else if (String(objectId).startsWith("ASSESSMENT_OPTION_")) this.room?.choose?.(objectId);
       else if (objectId === "ASSESSMENT_CONTINUE") {
         this.room?.finish?.();
         if (this.room?.completed) this.completed = true;
