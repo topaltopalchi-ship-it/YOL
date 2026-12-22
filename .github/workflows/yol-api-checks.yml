@@ -1,0 +1,47 @@
+name: YOL API and application validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "game/src/**"
+      - "tests/**"
+      - "package.json"
+      - "vite.config.js"
+      - ".github/workflows/yol-api-checks.yml"
+  push:
+    branches:
+      - "fix/yol-agent-runner-20-rooms"
+    paths:
+      - "server/**"
+      - "game/src/**"
+      - "tests/**"
+      - "package.json"
+      - "vite.config.js"
+      - ".github/workflows/yol-api-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Test session API and report ingestion
+        run: npm run test:api
+
+      - name: Build browser application
+        run: npm run build
