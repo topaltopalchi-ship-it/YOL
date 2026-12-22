@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 /**
- * Shared, non-therapeutic assessment task shell for rooms 09–20.
+ * Shared, non-therapeutic assessment task shell for all 20 rooms.
  * It records task-level observations only. It is not a validated clinical test.
  */
 export const ASSESSMENT_ROOM_SPECS = Object.freeze({
@@ -35,6 +35,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
+    this.taskVersion = "1.6.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
