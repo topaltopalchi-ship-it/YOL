@@ -264,13 +264,14 @@ export class InteractionSystem {
     if (this.roomNumber === 6) { this.handleRoom6(objectId); return; }
     if (this.roomNumber === 7) { this.handleRoom7(objectId); return; }
     if (this.roomNumber === 8) { this.handleRoom8(objectId); return; }
-    if (this.roomNumber === 9) { this.handleRoom9(objectId); return; }
-    if (this.roomNumber === 10) { this.handleRoom10(objectId); return; }
-    if (this.roomNumber === 11) { this.handleRoom11(objectId); return; }
-    if (this.roomNumber === 12) { this.handleTrainingGeneric(objectId); return; }
-    if (this.roomNumber === 13) { this.handleTrainingGeneric(objectId); return; }
-    if (this.roomNumber === 14) { this.handleTrainingGeneric(objectId); return; }
-    if (this.roomNumber >= 15 && this.roomNumber <= 20) { this.handleTrainingGeneric(objectId); return; }
+    if (this.roomNumber >= 9 && this.roomNumber <= 20) {
+      if (String(objectId).startsWith("ASSESSMENT_OPTION_")) this.room?.choose?.(objectId);
+      else if (objectId === "ASSESSMENT_CONTINUE") {
+        this.room?.finish?.();
+        if (this.room?.completed) this.completed = true;
+      }
+      return;
+    }
 
     switch (objectId) {
       case "RED_BUTTON": this.handleRedButton(); break;
