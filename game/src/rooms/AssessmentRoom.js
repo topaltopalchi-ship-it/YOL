@@ -5,18 +5,18 @@ import * as THREE from "three";
  * It records task-level observations only. It is not a validated clinical test.
  */
 export const ASSESSMENT_ROOM_SPECS = Object.freeze({
-  9:  { domain: "sustained_attention", title: "Sustained Attention", prompt: "به نشانه‌ای که بالای صفحه نمایش داده می‌شود توجه کن و گزینه همسان را انتخاب کن." },
-  10: { domain: "decision_consistency", title: "Decision Consistency", prompt: "در هر نوبت، گزینه‌ای را که با نشانه نمایش‌داده‌شده مطابقت دارد انتخاب کن." },
-  11: { domain: "distractor_resistance", title: "Distractor Resistance", prompt: "نشانه هدف را پیدا کن؛ رنگ و جای گزینه‌ها ممکن است تغییر کند." },
-  12: { domain: "uncertainty_processing", title: "Uncertainty Processing", prompt: "اگر نشانه برای انتخاب کافی نیست، گزینه «نامشخص» را انتخاب کن." },
-  13: { domain: "repetitive_response_observation", title: "Response Pattern Observation", prompt: "هر بار نشانه جدید را بررسی کن و پاسخ متناسب با همان نوبت را بده." },
-  14: { domain: "affective_response_latency", title: "Response Latency Observation", prompt: "پس از مشاهده نشانه، گزینه متناظر را انتخاب کن؛ عجله لازم نیست." },
-  15: { domain: "response_inhibition", title: "Response Inhibition", prompt: "فقط هنگامی پاسخ بده که نشانه هدف نمایش داده شده باشد؛ در غیر این صورت گزینه «عدم پاسخ» را انتخاب کن." },
-  16: { domain: "approach_avoidance_choice", title: "Choice Pattern Observation", prompt: "یکی از گزینه‌ها را انتخاب کن؛ انتخاب‌ها و زمان پاسخ ثبت می‌شوند، نه خوب یا بد بودن آن‌ها." },
-  17: { domain: "delay_choice", title: "Delay Choice Observation", prompt: "ترجیح خود را میان گزینه‌های نمایش‌داده‌شده انتخاب کن؛ پاسخ درست یا غلطی وجود ندارد." },
-  18: { domain: "divided_attention", title: "Divided Attention", prompt: "نشانه را دنبال کن و گزینه متناظر را انتخاب کن؛ وقفه‌ها نیز ثبت می‌شوند." },
-  19: { domain: "cognitive_flexibility", title: "Rule Switching", prompt: "قاعده انتخاب در طول این بخش تغییر می‌کند؛ به نشانه فعلی توجه کن." },
-  20: { domain: "integrated_consistency_check", title: "Consistency Check", prompt: "این بخش چند نشانه آشنا را با ترتیب تازه ارائه می‌کند تا ثبات پاسخ‌ها بررسی شود." }
+  9:  { investigationArea: "sustained_attention", title: "Sustained Attention", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
+  10: { investigationArea: "decision_consistency", title: "Decision Consistency", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
+  11: { investigationArea: "distractor_resistance", title: "Distractor Resistance", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
+  12: { investigationArea: "uncertainty_processing", title: "Uncertainty Processing", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
+  13: { investigationArea: "repetitive_response_observation", title: "Response Pattern Observation", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
+  14: { investigationArea: "affective_response_latency", title: "Response Latency Observation", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
+  15: { investigationArea: "response_inhibition", title: "Response Inhibition", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
+  16: { investigationArea: "approach_avoidance_choice", title: "Choice Pattern Observation", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
+  17: { investigationArea: "delay_choice", title: "Delay Choice Observation", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
+  18: { investigationArea: "divided_attention", title: "Divided Attention", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
+  19: { investigationArea: "cognitive_flexibility", title: "Rule Switching", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
+  20: { investigationArea: "integrated_consistency_check", title: "Consistency Check", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." }
 });
 
 const COLORS = [0x4b91c8, 0xc28b48, 0x7d9b78];
@@ -86,7 +86,8 @@ export class AssessmentRoom {
     this.tracker.log("ROOM_ENTER", {
       roomId: this.roomId,
       roomName: this.spec.title,
-      assessmentDomain: this.spec.domain,
+      investigationArea: this.spec.investigationArea,
+      taskType: "VISUAL_CUE_SELECTION",
       taskVersion: "1.0.0",
       previousRoom: context.previousRoom || (this.roomNumber === 9 ? "ROOM_08" : `ROOM_${String(this.roomNumber - 1).padStart(2, "0")}`)
     });
@@ -108,7 +109,9 @@ export class AssessmentRoom {
       taskVersion: "1.0.0", rule: this.rule, cueIndex
     });
     const hint = document.getElementById("pg-hint");
-    if (hint) hint.textContent = this.spec.prompt;
+    if (hint) hint.textContent = this.roomNumber === 19 && this.trialIndex >= 3
+      ? "قاعده تغییر کرده است: این بار گزینه‌ای را انتخاب کن که رنگ آن با نشانه تفاوت دارد."
+      : this.spec.prompt;
     const target = document.getElementById("pg-target");
     if (target) {
       target.textContent = `بخش ${this.roomNumber} · نوبت ${this.trialIndex + 1} از ${this.trialCount}`;
@@ -132,7 +135,8 @@ export class AssessmentRoom {
     this.responses.push(response);
     this.tracker.log("ASSESSMENT_RESPONSE", {
       roomId: this.roomId,
-      assessmentDomain: this.spec.domain,
+      investigationArea: this.spec.investigationArea,
+      taskType: this.rule === "REVERSED_MATCH" ? "REVERSED_CUE_SELECTION" : "VISUAL_CUE_SELECTION",
       taskVersion: "1.0.0",
       ...response
     });
@@ -156,7 +160,8 @@ export class AssessmentRoom {
     if (this.completed || this.trialIndex < this.trialCount) return;
     this.completed = true;
     this.tracker.log("ROOM_COMPLETED", {
-      roomId: this.roomId, assessmentDomain: this.spec.domain,
+      roomId: this.roomId, investigationArea: this.spec.investigationArea,
+      taskType: "VISUAL_CUE_SELECTION",
       taskVersion: "1.0.0", responseCount: this.responses.length,
       durationMs: Math.round(performance.now() - this.startedAt),
       completionStatus: "completed"
