@@ -86,7 +86,7 @@ Run the session API:
 npm run server
 ```
 
-Session data is stored locally in the same browser and device only. No cloud sync or remote upload is configured.
+Session data is stored locally first. Remote upload is disabled by default; it occurs only when the player consents, `VITE_DATA_UPLOAD_ENABLED=true`, and `VITE_API_URL` points to a separately deployed API. A successful local save does not imply a successful remote upload.
 
 ## Configuration
 
@@ -94,9 +94,10 @@ Client-side Vite variables:
 
 - `VITE_PSYCHGAME_MODE` — runtime mode; defaults to `specialist`.
 - `VITE_DATA_COLLECTION_ENABLED` — enables local behavioral event collection; defaults to `true`.
-- `VITE_DATA_UPLOAD_ENABLED` — enables remote session upload; defaults to `true`.
-- `VITE_API_URL` — API endpoint used by the session manager/uploader when configured.
-- `VITE_AUTHOR_TOKEN` — optional bearer token sent to the session ingestion API; browser-exposed and not a secret.\n- `VITE_AUTHOR_PANEL_CODE` — optional author-panel gate used by the local/specialist UI. Do not treat it as a production secret; for production, specialist access should be enforced server-side.
+- `VITE_DATA_UPLOAD_ENABLED` — enables remote session upload; defaults to `false` (opt-in).
+- `VITE_API_URL` — HTTPS base URL of the separately deployed session API.
+- `VITE_AUTHOR_TOKEN` — optional ingestion bearer token; it is exposed to the browser and is not a secret.
+- `VITE_AUTHOR_PANEL_CODE` — optional local author-panel convenience gate; not production authentication.
 
 Server variables:
 
