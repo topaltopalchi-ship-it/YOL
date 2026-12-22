@@ -11,7 +11,8 @@ export class SessionManager {
     this.analyzer = new BehaviorAnalyzer();
     this.playerCode = this.resolvePlayerCode();
     this.sessionStart = new Date().toISOString();
-    // Consent is opt-in: telemetry stays disabled until the player explicitly accepts.\n    this.playerConsent = false;
+    // Consent is opt-in: telemetry stays disabled until the player explicitly accepts.
+    this.playerConsent = false;
     this.storageKey = `psychgame_${this.playerCode}`;
     this.trainingPlanKey = `psychgame_training_${this.playerCode}`;
     this.lastRemoteUpload = 0;
