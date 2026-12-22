@@ -51,6 +51,7 @@ export class AssessmentRoom {
     this.stimulusVisible = true;
     this.distractorCue = null;
     this.reviewButton = null;
+    this.recheckCount = 0;
     this.memorySequence = [];
     this.memoryResponseIndex = 0;
     this.memoryPhase = "idle";
@@ -87,6 +88,16 @@ export class AssessmentRoom {
       20: "INTEGRATED_RELIABILITY_CHECK"
     };
     return taskTypes[this.roomNumber] || "UNSPECIFIED_ASSESSMENT";
+  }
+
+  recordRecheck() {
+    if (this.roomNumber !== 5 || this.trialIndex >= this.trialCount) return;
+    this.recheckCount += 1;
+    this.tracker.log("ASSESSMENT_INFORMATION_RECHECK", {
+      roomId: this.roomId, trialIndex: this.trialIndex + 1,
+      recheckCount: this.recheckCount, taskType: "REPEATED_INFORMATION_CHECKING",
+      taskVersion: "1.5.0"
+    });
   }
 
   add(id, object) {
@@ -156,6 +167,7 @@ export class AssessmentRoom {
   beginTrial() {
     if (this.trialIndex >= this.trialCount) return;
     this.trialInitiatedAt = performance.now();
+    this.recheckCount = 0;
     this.stimulusDelayMs = this.roomNumber === 14 ? 500 + (this.trialIndex % 3) * 250 : 0;
     this.stimulusVisible = this.stimulusDelayMs === 0;
     this.trialStartedAt = this.stimulusVisible ? this.trialInitiatedAt : 0;
@@ -276,6 +288,7 @@ export class AssessmentRoom {
       correct,
       responseType,
       responseLatencyMs,
+      recheckCount: this.roomNumber === 5 ? this.recheckCount : undefined,
       rule: this.noGo ? "NO_GO" : this.rule
     };
     this.responses.push(response);
@@ -283,7 +296,7 @@ export class AssessmentRoom {
     this.tracker.log("ASSESSMENT_RESPONSE", {
       roomId: this.roomId,
       investigationArea: this.spec.investigationArea,
-      taskType: this.roomNumber === 9 ? "SUSTAINED_ATTENTION" : this.noGo ? "GO_NO_GO" : ambiguous ? "AMBIGUOUS_CHOICE" : preferenceOnly ? (this.roomNumber === 16 ? "APPROACH_AVOIDANCE_CHOICE" : "DELAY_CHOICE") : this.roomNumber === 10 ? "DECISION_CONSISTENCY" : this.roomNumber === 11 ? "DISTRACTOR_RESISTANCE" : this.roomNumber === 13 ? "REPETITIVE_RESPONSE_OBSERVATION" : this.roomNumber === 14 ? "RESPONSE_LATENCY" : this.roomNumber === 18 ? "DIVIDED_ATTENTION" : this.roomNumber === 20 ? "INTEGRATED_RELIABILITY_CHECK" : this.rule === "REVERSED_MATCH" ? "COGNITIVE_FLEXIBILITY" : "VISUAL_CUE_SELECTION",
+      taskType: this.getTaskType(),
       taskVersion: "1.3.0",
       ...response
     });
