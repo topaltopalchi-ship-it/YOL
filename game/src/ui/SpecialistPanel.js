@@ -76,7 +76,7 @@ export class SpecialistPanel {
         </table></div>
       </section>
       <section style="padding:14px;border:1px solid #334155;border-radius:10px;margin-bottom:14px">
-        <h3 style="margin-top:0">Rooms 09–20 · Prototype task observations</h3>
+        <h3 style="margin-top:0">Rooms 01–20 · Prototype task observations</h3>
         <p style="line-height:1.7;color:#cbd5e1">${this.escape(english.observedBehavior || "No room observations recorded.")}</p>
         <div style="overflow-x:auto">
           <table style="width:100%;border-collapse:collapse;font-size:13px">
