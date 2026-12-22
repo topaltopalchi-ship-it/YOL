@@ -16,10 +16,10 @@ export const ASSESSMENT_ROOM_SPECS = Object.freeze({
   9:  { investigationArea: "sustained_attention", title: "Sustained Attention", prompt: "در جریان پیوسته نشانه‌ها، هر بار که محرک هدف ظاهر شد گزینه هم‌رنگ را انتخاب کن؛ در نوبت‌های بدون هدف پاسخ نده." },
   10: { investigationArea: "decision_consistency", title: "Decision Consistency", prompt: "به نشانه‌های تکرارشونده توجه کن و در هر بار ارائه، انتخاب متناسب با همان نشانه را ثبت کن." },
   11: { investigationArea: "distractor_resistance", title: "Distractor Resistance", prompt: "فقط نشانه مرکزی را دنبال کن؛ نشانه کناری اطلاعات مربوط به پاسخ این نوبت نیست." },
-  12: { investigationArea: "uncertainty_processing", title: "Uncertainty Processing", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
-  13: { investigationArea: "repetitive_response_observation", title: "Response Pattern Observation", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
+  12: { investigationArea: "uncertainty_processing", title: "Uncertainty Processing", prompt: "در بعضی نوبت‌ها نشانه ناقص است؛ فقط وقتی اطلاعات کافی است رنگ متناظر را انتخاب کن و در غیر این صورت «نامشخص» را بزن." },
+  13: { investigationArea: "repetitive_response_observation", title: "Response Pattern Observation", prompt: "در همه نوبت‌ها رنگ هدف ثابت می‌ماند؛ پاسخ خود را در هر نوبت ثبت کن. هیچ بازخورد یا پاداشی برای تغییر پاسخ وجود ندارد." },
   14: { investigationArea: "response_latency", title: "Response Latency", prompt: "منتظر ظاهر شدن نشانه بمان و سپس گزینه هم‌رنگ را انتخاب کن." },
-  15: { investigationArea: "response_inhibition", title: "Response Inhibition", prompt: "نشانه بالای صفحه را با گزینه‌ها مقایسه کن و گزینه هم‌رنگ را انتخاب کن." },
+  15: { investigationArea: "response_inhibition", title: "Response Inhibition", prompt: "فقط هنگام نمایش محرک هدف پاسخ بده؛ در نوبت‌های بدون هدف از انتخاب هر گزینه خودداری کن." },
   16: { investigationArea: "approach_avoidance_choice", title: "Neutral Route Choice", prompt: "گزینه سمت چپ مسیر کوتاه، گزینه وسط مسیر متوسط و گزینه سمت راست مسیر طولانی است. مسیر ترجیحی خود را انتخاب کن؛ هیچ گزینه‌ای بهتر یا بدتر نیست." },
   17: { investigationArea: "delay_choice", title: "Hypothetical Delay Choice", prompt: "از چپ به راست: مقدار کمتر اکنون، مقدار متوسط پس از انتظار کوتاه، یا مقدار بیشتر پس از انتظار طولانی. انتخاب فرضی است و پاداش واقعی وجود ندارد." },
   18: { investigationArea: "divided_attention", title: "Divided Attention", prompt: "هم‌زمان نشانه مرکزی را دنبال کن و تعداد چشمک‌های نشانه کناری را به خاطر بسپار؛ ابتدا رنگ مرکزی و سپس تعداد چشمک‌ها را گزارش کن." },
@@ -186,7 +186,7 @@ export class AssessmentRoom {
     if (this.distractorCue && this.roomNumber === 18) this.distractorCue.visible = false;
     this.rule = (this.roomNumber === 19 || this.roomNumber === 20) && this.trialIndex >= 3 ? "REVERSED_MATCH" : "MATCH_CUE";
     const preferenceOnly = [7, 8, 16, 17].includes(this.roomNumber);
-    const ambiguous = this.roomNumber === 6 || this.roomNumber === 12;
+    const ambiguous = this.roomNumber === 6 || (this.roomNumber === 12 && this.trialIndex % 2 === 1);
     const memoryTask = this.roomNumber === 3;
     const consistencySequence = [0, 1, 2, 0, 1, 2, 0, 1, 2, 0];
     this.routeCosts = this.roomNumber === 4 ? [[4,2,5],[3,5,2],[2,4,3],[5,3,4],[3,2,4],[4,5,2]][this.trialIndex] : null;
@@ -274,7 +274,7 @@ export class AssessmentRoom {
     const selectedOption = OPTION_IDS.indexOf(objectId);
     const responseLatencyMs = Math.max(0, Math.round(performance.now() - this.trialStartedAt));
     const preferenceOnly = [7, 8, 16, 17].includes(this.roomNumber);
-    const ambiguous = this.roomNumber === 6 || this.roomNumber === 12;
+    const ambiguous = this.roomNumber === 6 || (this.roomNumber === 12 && this.trialIndex % 2 === 1);
     const correct = this.noGo ? false : (preferenceOnly || ambiguous ? null : selectedOption === this.expectedOption);
     const responseType = this.noGo
       ? "commission_error_on_no_go"
