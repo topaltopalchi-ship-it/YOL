@@ -81,20 +81,47 @@ The current branch now routes Rooms 09–20 through a shared assessment-only run
 The `investigationArea` labels identify the intended future design focus only. The current task mechanic is visual cue selection across these rooms; it must not be interpreted as a direct measure of sustained attention, uncertainty tolerance, affect, inhibition, divided attention, or any disorder. Room-specific task designs, stimulus review, accessibility review, and psychometric validation remain required before clinical interpretation.
 
 
-## Current implementation status — room-specific prototype progress
+## Current implementation status — assessment runtime prototype
 
-The shared runtime now includes distinct engineering prototypes for sustained-attention target-present/target-absent trials (Room 09), repeated-stimulus consistency (Room 10), a visual distractor (Room 11), ambiguous-cue/unknown responses (Room 12), repeated fixed-rule responses (Room 13), delayed stimulus onset and premature-response logging (Room 14), go/no-go withholding (Room 15), unscored neutral route preference (Room 16), hypothetical delay choice (Room 17), a two-part central cue/peripheral flash-count task (Room 18), rule switching (Room 19), and a repeated rule-switching consistency check (Room 20). Rooms 01–08 remain legacy narrative tasks and need conversion to the proposed assessment tasks. These mechanics are engineering prototypes, not clinically validated measures.
+All 20 rooms now enter through a single sequential assessment route in `game/src/main.js`. The old training/treasure branch and its unreachable legacy room progression were removed from the active route. All 20 rooms use `AssessmentRoom` with room-specific task mechanics and structured assessment events.
+
+Implemented task prototypes:
+- 01 response selection/inhibition with target-present and target-absent trials.
+- 02 selective attention with a central cue and irrelevant visual distractor.
+- 03 working-memory sequence presentation and ordered recall.
+- 04 spatial planning choices using displayed route costs.
+- 05 repeated information checking with explicit recheck event counts.
+- 06 ambiguous information processing with an unknown response option.
+- 07 social-cue interpretation choices with no correct/incorrect score.
+- 08 optional self-reported context items; kept separate from observed task performance.
+- 09 sustained-attention target-present/target-absent trials.
+- 10 repeated-stimulus decision consistency.
+- 11 distractor resistance.
+- 12 uncertainty processing with alternating complete/ambiguous cue trials.
+- 13 repeated-response pattern observation.
+- 14 delayed stimulus onset and premature-response logging for response latency.
+- 15 go/no-go response inhibition.
+- 16 unscored neutral route preference.
+- 17 hypothetical delay/reward preference without a real reward.
+- 18 two-part central cue and peripheral flash-count task.
+- 19 rule switching.
+- 20 integrated repeat of rule-switching trials as a consistency observation.
+
+The runtime emits versioned room/trial/response events, records withheld no-go trials separately, and builds an English report with per-room counts, outcomes, latency, and completion status. The clinician page can connect to the protected API using an admin bearer token entered at login; the token remains in page memory and is not written to browser storage.
+
+These are engineering prototypes, not standardized or clinically validated measures. A room's name or task type does not prove it measures a clinical construct or identifies a disorder. The shared task shell, game interface, accessibility, device effects, language, fatigue, and repeated exposure still require expert review and independent validation.
 
 ## Current implementation audit
 
-The current route in `game/src/main.js` does **not** run all 20 room classes:
-- Rooms 01–08 are the current sequential core route.
-- After Room 08, the game either enters the legacy training route or the separate treasure completion route.
-- Room classes 09–14 are imported but are not instantiated by the current route.
-- Rooms 15–20 are dynamically instantiated by the legacy training route and depend on training plans/assignments.
-- The current final completion path still emits training-phase events and presents training completion language.
+The active route now starts at Room 01, advances sequentially through Rooms 02–20, and finishes only after Room 20. The route no longer uses the old training plan, TrainingEngine, or treasure completion path. Legacy room source files are no longer imported by the active main route.
 
-This means the current implementation is not a 20-room assessment. The next code migration must replace the post-Room-08 branch with a deterministic assessment route through Rooms 09–20, implement each room against the shared assessment protocol, and remove the training-plan dependency from session completion. This must be done as a staged migration with tests; do not simply force existing legacy room classes into the route.
+The specialist report now summarizes all 20 rooms. The API validation workflow exercises the assessment runtime, report ingestion, and browser build. Android builds are still separate release checks and must pass on the latest branch head before the application can be called build-verified.
+
+Remaining release-critical work includes:
+- Real-world playtesting on Android and desktop, including touch interaction and room transitions.
+- Review of all task instructions, timing, stimulus balance, accessibility and confounders.
+- Proper individual clinician identity, role-based authorization, audit logging, encrypted database/storage, backup, retention and deletion; the current shared admin-token and JSON-file server are prototype infrastructure, not production clinical security.
+- Independent psychometric validation and professional approval before clinical or diagnostic claims.
 
 ## Acceptance criteria for each room
 
