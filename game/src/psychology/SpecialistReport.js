@@ -108,7 +108,7 @@ export class SpecialistReport {
     const completedRooms = Object.entries(rooms).filter(([, room]) => room.completed > 0).map(([id]) => id);
     const lastEvent = events[events.length - 1];
     const firstDecision = decisionEvents[0];
-    const expectedRooms = ["ROOM_01", "ROOM_02", "ROOM_03", "ROOM_04", "ROOM_05", "ROOM_06", "ROOM_07", "ROOM_08"];
+    const expectedRooms = Array.from({ length: 20 }, (_, index) => `ROOM_${String(index + 1).padStart(2, "0")}`);
     const observedRooms = expectedRooms.filter((roomId) => rooms[roomId]);
     const missingRooms = expectedRooms.filter((roomId) => !rooms[roomId]);
     const dataQuality = {
@@ -123,6 +123,54 @@ export class SpecialistReport {
         ? "این گزارش بر اساس اتاق‌ها و رویدادهای ثبت‌شده تهیه شده است؛ برای اتاق یا شاخص ثبت‌نشده، نتیجه‌ای استنباط نشده است."
         : "پوشش رویدادهای اتاق‌های ۰۱ تا ۰۸ در این جلسه ثبت شده است."
     };
+    const assessmentRoomSummary = {};
+    for (let roomNumber = 9; roomNumber <= 20; roomNumber += 1) {
+      const roomId = `ROOM_${String(roomNumber).padStart(2, "0")}`;
+      const roomEvents = events.filter(event => inferRoomId(event) === roomId);
+      const responses = roomEvents.filter(event => event.type === "ASSESSMENT_RESPONSE");
+      const entry = roomEvents.find(event => event.type === "ROOM_ENTER");
+      const completed = roomEvents.some(event => event.type === "ROOM_COMPLETED");
+      const latencies = responses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+      const optionCounts = { A: 0, B: 0, C: 0 };
+      for (const response of responses) {
+        const key = ["A", "B", "C"][Number(response.selectedOption)];
+        if (key) optionCounts[key] += 1;
+      }
+      assessmentRoomSummary[roomId] = {
+        title: entry?.roomName ?? null,
+        investigationArea: entry?.investigationArea ?? null,
+        taskType: responses[0]?.taskType ?? null,
+        taskVersion: entry?.taskVersion ?? null,
+        responseCount: responses.length,
+        correctResponses: responses.filter(event => event.correct === true).length,
+        meanResponseLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null,
+        optionCounts,
+        completionStatus: completed ? "completed" : roomEvents.length ? "incomplete" : "not_observed"
+      };
+    }
+
+    const specialistReportEn = {
+      schemaVersion: 1,
+      language: "en",
+      title: "YOL Specialist Assessment Report",
+      purpose: "Structured description of observed task behavior for clinician review.",
+      interpretationBoundary: "This report is not a diagnosis, does not estimate disorder probability, and must not be used as a standalone diagnostic instrument. Task-level patterns require clinical context and validated assessment tools.",
+      session: {
+        playerCode: sessionData?.playerCode ?? null,
+        sessionId: sessionData?.sessionId ?? null,
+        sessionStart: sessionData?.sessionStart ?? null,
+        eventCount: events.length,
+        completedRoomCount: completedRooms.length,
+        expectedRoomCount: 20
+      },
+      roomSequence: path,
+      completedRooms,
+      missingRooms,
+      dataQuality,
+      assessmentRooms: assessmentRoomSummary,
+      observedBehavior: "Rooms 09–20 currently use a shared visual cue-selection prototype. Response counts, choice distribution, cue-match responses, and response latency are descriptive task observations only; the proposed investigation areas are not yet independently measured or clinically validated."
+    };
+
     const latestEventOfType = (type, roomId) => {
       for (let i = events.length - 1; i >= 0; i--) {
         const event = events[i];
@@ -278,8 +326,6 @@ export class SpecialistReport {
       timeline,
       eventTypes: byType,
       rooms,
-      trainingResult: sessionData?.trainingResult ?? null,
-      trainingProgress: sessionData?.trainingProgress ?? null,
       roomDetails: {
         ROOM_04: { movementEvents: byType.ROOM_04_MOVEMENT || 0, markInspections: byType.ROOM_04_MARK_INSPECTED || 0, memoryShifts: byType.ROOM_04_MEMORY_SHIFT || 0, loopGlitches: byType.ROOM_04_LOOP_GLITCH || 0 },
         ROOM_05: { mirrorInspections: byType.ROOM_05_MIRROR_INSPECTED || 0, reflectionGlitches: byType.ROOM_05_REFLECTION_GLITCH || 0, choices: byType.ROOM_05_CHOICE || 0 },
@@ -289,6 +335,8 @@ export class SpecialistReport {
       },
       analysis: sessionData?.analysis ?? null,
       dataQuality,
+      assessmentRoomSummary,
+      specialistReportEn,
       specialistReportFa
     };
   }
