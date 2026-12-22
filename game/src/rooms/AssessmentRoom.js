@@ -96,7 +96,7 @@ export class AssessmentRoom {
     this.tracker.log("ASSESSMENT_INFORMATION_RECHECK", {
       roomId: this.roomId, trialIndex: this.trialIndex + 1,
       recheckCount: this.recheckCount, taskType: "REPEATED_INFORMATION_CHECKING",
-      taskVersion: "1.5.0"
+      taskVersion: this.taskVersion
     });
   }
 
@@ -158,8 +158,8 @@ export class AssessmentRoom {
       roomName: this.spec.title,
       investigationArea: this.spec.investigationArea,
       taskType: this.getTaskType(),
-      taskVersion: "1.4.0",
-      previousRoom: context.previousRoom || (this.roomNumber === 9 ? "ROOM_08" : `ROOM_${String(this.roomNumber - 1).padStart(2, "0")}`)
+      taskVersion: this.taskVersion,
+      previousRoom: context.previousRoom || (this.roomNumber === 1 ? null : `ROOM_${String(this.roomNumber - 1).padStart(2, "0")}`)
     });
     this.beginTrial();
   }
@@ -211,7 +211,7 @@ export class AssessmentRoom {
     }
     this.tracker.log("ASSESSMENT_TRIAL_STARTED", {
       roomId: this.roomId, trialIndex: this.trialIndex + 1, trialCount: this.trialCount,
-      taskVersion: "1.4.0", taskType: this.getTaskType(), rule: this.noGo ? "NO_GO" : this.rule,
+      taskVersion: this.taskVersion, taskType: this.getTaskType(), rule: this.noGo ? "NO_GO" : this.rule,
       cueIndex: Number.isInteger(cueIndex) ? cueIndex : null,
       responseScored: !preferenceOnly && !ambiguous && !this.noGo,
       stimulusDelayMs: this.stimulusDelayMs,
@@ -268,7 +268,7 @@ export class AssessmentRoom {
       return;
     }
     if (!this.stimulusVisible) {
-      this.tracker.log("ASSESSMENT_PREMATURE_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_LATENCY", taskVersion: "1.2.0" });
+      this.tracker.log("ASSESSMENT_PREMATURE_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_LATENCY", taskVersion: this.taskVersion });
       return;
     }
     const selectedOption = OPTION_IDS.indexOf(objectId);
@@ -297,7 +297,7 @@ export class AssessmentRoom {
       roomId: this.roomId,
       investigationArea: this.spec.investigationArea,
       taskType: this.getTaskType(),
-      taskVersion: "1.3.0",
+      taskVersion: this.taskVersion,
       ...response
     });
     this.trialIndex += 1;
@@ -307,7 +307,7 @@ export class AssessmentRoom {
 
   chooseMemoryResponse(objectId) {
     if (this.memoryPhase !== "recall") {
-      this.tracker.log("ASSESSMENT_PREMATURE_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "WORKING_MEMORY", taskVersion: "1.5.0" });
+      this.tracker.log("ASSESSMENT_PREMATURE_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "WORKING_MEMORY", taskVersion: this.taskVersion });
       return;
     }
     const selectedOption = OPTION_IDS.indexOf(objectId);
@@ -316,7 +316,7 @@ export class AssessmentRoom {
     const correct = selectedOption === expectedOption;
     this.tracker.log("ASSESSMENT_RESPONSE", {
       roomId: this.roomId, investigationArea: this.spec.investigationArea,
-      taskType: "WORKING_MEMORY", taskVersion: "1.5.0",
+      taskType: "WORKING_MEMORY", taskVersion: this.taskVersion,
       trialIndex: this.trialIndex + 1, sequencePosition: this.memoryResponseIndex + 1,
       selectedOption, expectedOption, correct, responseType: "sequence_recall",
       responseLatencyMs: Math.max(0, Math.round(performance.now() - this.memoryRecallStartedAt))
@@ -335,7 +335,7 @@ export class AssessmentRoom {
 
   chooseDividedAttention(objectId) {
     if (!this.stimulusVisible) {
-      this.tracker.log("ASSESSMENT_PREMATURE_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "DIVIDED_ATTENTION", taskVersion: "1.3.0" });
+      this.tracker.log("ASSESSMENT_PREMATURE_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "DIVIDED_ATTENTION", taskVersion: this.taskVersion });
       return;
     }
     const selectedOption = OPTION_IDS.indexOf(objectId);
@@ -345,7 +345,7 @@ export class AssessmentRoom {
       this.responses.push({ trialIndex: this.trialIndex + 1, phase: "primary", ...this.primaryResponse });
       this.tracker.log("ASSESSMENT_RESPONSE", {
         roomId: this.roomId, investigationArea: this.spec.investigationArea,
-        taskType: "DIVIDED_ATTENTION_PRIMARY", taskVersion: "1.3.0",
+        taskType: "DIVIDED_ATTENTION_PRIMARY", taskVersion: this.taskVersion,
         trialIndex: this.trialIndex + 1, selectedOption, expectedOption: this.expectedOption,
         correct: selectedOption === this.expectedOption, responseLatencyMs
       });
@@ -357,7 +357,7 @@ export class AssessmentRoom {
       return;
     }
     if (!this.secondaryFlashSequenceDone) {
-      this.tracker.log("ASSESSMENT_PREMATURE_SECONDARY_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "DIVIDED_ATTENTION_SECONDARY", taskVersion: "1.3.0" });
+      this.tracker.log("ASSESSMENT_PREMATURE_SECONDARY_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "DIVIDED_ATTENTION_SECONDARY", taskVersion: this.taskVersion });
       return;
     }
     if (selectedOption > 2) return;
@@ -366,7 +366,7 @@ export class AssessmentRoom {
     this.responses.push({ trialIndex: this.trialIndex + 1, phase: "secondary", selectedOption, expectedOption: this.secondaryExpectedCount - 1, correct, responseLatencyMs, responseType: "secondary_count_report" });
     this.tracker.log("ASSESSMENT_RESPONSE", {
       roomId: this.roomId, investigationArea: this.spec.investigationArea,
-      taskType: "DIVIDED_ATTENTION_SECONDARY", taskVersion: "1.3.0",
+      taskType: "DIVIDED_ATTENTION_SECONDARY", taskVersion: this.taskVersion,
       trialIndex: this.trialIndex + 1, selectedOption, expectedOption: this.secondaryExpectedCount - 1,
       reportedCount, correct, responseLatencyMs, responseType: "secondary_count_report"
     });
@@ -397,7 +397,7 @@ export class AssessmentRoom {
     this.tracker.log("ROOM_COMPLETED", {
       roomId: this.roomId, investigationArea: this.spec.investigationArea,
       taskType: this.getTaskType(),
-      taskVersion: "1.5.0", responseCount: this.responses.length,
+      taskVersion: this.taskVersion, responseCount: this.responses.length,
       durationMs: Math.round(performance.now() - this.startedAt),
       completionStatus: "completed"
     });
@@ -434,7 +434,7 @@ export class AssessmentRoom {
       this.stimulusVisible = true;
       this.trialStartedAt = now;
       this.cue.visible = true;
-      this.tracker.log("ASSESSMENT_STIMULUS_PRESENTED", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_LATENCY", taskVersion: "1.2.0", stimulusDelayMs: this.stimulusDelayMs });
+      this.tracker.log("ASSESSMENT_STIMULUS_PRESENTED", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_LATENCY", taskVersion: this.taskVersion, stimulusDelayMs: this.stimulusDelayMs });
       return;
     }
     if (this.roomNumber === 18 && !this.secondaryFlashSequenceDone && now >= this.nextSecondaryFlashAt) {
@@ -461,7 +461,7 @@ export class AssessmentRoom {
     this.responses.push({ trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: null, correct: true, responseType: "correct_withholding", responseLatencyMs: null, rule: "NO_GO" });
     this.tracker.log("ASSESSMENT_NO_RESPONSE", {
       roomId: this.roomId, trialIndex: this.trialIndex + 1,
-      taskType: this.roomNumber === 9 ? "SUSTAINED_ATTENTION" : "GO_NO_GO", taskVersion: "1.2.0",
+      taskType: this.roomNumber === 9 ? "SUSTAINED_ATTENTION" : "GO_NO_GO", taskVersion: this.taskVersion,
       responseType: "correct_withholding", correct: true, responseLatencyMs: null
     });
     this.trialIndex += 1;
