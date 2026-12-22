@@ -5,7 +5,7 @@ import { AssessmentRoom, ASSESSMENT_ROOM_SPECS } from "../game/src/rooms/Assessm
 import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 
 const roomNumbers = Object.keys(ASSESSMENT_ROOM_SPECS).map(Number).sort((a, b) => a - b);
-assert.deepEqual(roomNumbers, Array.from({ length: 12 }, (_, index) => index + 9));
+assert.deepEqual(roomNumbers, Array.from({ length: 20 }, (_, index) => index + 1));
 
 const logged = [];
 const dispatched = [];
@@ -21,7 +21,7 @@ globalThis.window = {
 const scene = { add() {} };
 const tracker = { log(type, payload) { logged.push({ type, ...payload }); } };
 
-for (let roomNumber = 9; roomNumber <= 20; roomNumber += 1) {
+for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   const room = new AssessmentRoom(scene, tracker, roomNumber);
   room.start({ previousRoom: `ROOM_${String(roomNumber - 1).padStart(2, "0")}` });
   for (let trial = 0; trial < room.trialCount; trial += 1) {
@@ -51,11 +51,11 @@ for (let roomNumber = 9; roomNumber <= 20; roomNumber += 1) {
   assert.equal(room.completed, true);
 }
 
-assert.equal(dispatched.length, 12);
+assert.equal(dispatched.length, 20);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 83);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 5);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").every(event => event.correct === true), true);
-assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 12);
+assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
 
 const report = SpecialistReport.build({
@@ -66,6 +66,7 @@ const report = SpecialistReport.build({
 assert.equal(report.dataQuality.expectedRooms.length, 20);
 assert.equal(report.specialistReportEn.language, "en");
 assert.equal(report.specialistReportEn.roomObservations.length, 20);
+assert.equal(report.assessmentRoomSummary.ROOM_01.responseCount, 9);
 assert.equal(report.assessmentRoomSummary.ROOM_09.responseCount, 9);
 assert.equal(report.assessmentRoomSummary.ROOM_09.trialOutcomes, 12);
 assert.ok(report.assessmentRoomSummary.ROOM_11.taskTypes.includes("DISTRACTOR_RESISTANCE"));
@@ -86,6 +87,7 @@ assert.doesNotMatch(clinicianHtml, /trainingPlan|trainingResult/);
 const mainSource = fs.readFileSync(new URL("../game/src/main.js", import.meta.url), "utf8");
 const sessionSource = fs.readFileSync(new URL("../game/src/session/SessionManager.js", import.meta.url), "utf8");
 const specialistSource = fs.readFileSync(new URL("../game/src/ui/SpecialistPanel.js", import.meta.url), "utf8");
+assert.match(mainSource, /startAssessmentRoom\(1, null\)/);
 assert.match(mainSource, /startAssessmentRoom\(roomNumber \+ 1/);
 assert.doesNotMatch(mainSource, /TrainingEngine|continueTraining|TREASURE_GEM_/);
 assert.doesNotMatch(sessionSource, /Training|training/);
