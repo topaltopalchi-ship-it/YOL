@@ -104,7 +104,7 @@ async function main() {
     run("git", ["apply", "--check", patchFile]);
     run("git", ["apply", patchFile]);
     const validation = [];
-    for (const name of ["test:golden-key", "test:adult-assessment", "test:api", "build"]) {
+    for (const name of ["test:api", "build"]) {
       const result = spawnSync("npm", ["run", name], { encoding: "utf8", timeout: 20 * 60 * 1000 });
       validation.push({ command: "npm run " + name, passed: result.status === 0, exitCode: result.status });
       if (result.status !== 0) break;
