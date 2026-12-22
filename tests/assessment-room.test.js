@@ -56,4 +56,13 @@ assert.ok(clinicianScript, "clinician page must contain its application script")
 new vm.Script(clinicianScript[1], { filename: "game/clinician.html" });
 assert.match(clinicianHtml, /YOL Specialist Assessment Report/);
 assert.doesNotMatch(clinicianHtml, /trainingPlan|trainingResult/);
+
+const mainSource = fs.readFileSync(new URL("../game/src/main.js", import.meta.url), "utf8");
+const sessionSource = fs.readFileSync(new URL("../game/src/session/SessionManager.js", import.meta.url), "utf8");
+const specialistSource = fs.readFileSync(new URL("../game/src/ui/SpecialistPanel.js", import.meta.url), "utf8");
+assert.match(mainSource, /startAssessmentRoom\\(roomNumber \\+ 1/);
+assert.doesNotMatch(mainSource, /TrainingEngine|continueTraining|TREASURE_GEM_/);
+assert.doesNotMatch(sessionSource, /Training|training/);
+assert.doesNotMatch(specialistSource, /Training|training|برنامه تمرینی/);
+assert.equal(fs.existsSync(new URL("../game/src/training", import.meta.url)), false);
 console.log("YOL assessment room runtime tests passed");
