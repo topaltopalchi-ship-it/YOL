@@ -9,6 +9,7 @@ on:
       - "tests/**"
       - "package.json"
       - "vite.config.js"
+      - "playwright.config.js"
       - ".github/workflows/yol-api-checks.yml"
   push:
     branches:
