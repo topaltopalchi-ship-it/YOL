@@ -64,6 +64,7 @@ jobs:
           YOL_AGENT_API_URL: ${{ vars.YOL_AGENT_API_URL }}
         run: node scripts/yol-agents/orchestrator.js
       - name: Upload agent reports and patch
+        id: upload-reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -71,6 +72,54 @@ jobs:
           path: agent-output/
           if-no-files-found: warn
           retention-days: 7
+      - name: Publish YOL progress dashboard
+        if: always()
+        env:
+          ARTIFACT_URL: ${{ steps.upload-reports.outputs.artifact-url }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFile, readFile } from "node:fs/promises";
+
+          async function readJson(file) {
+            try { return JSON.parse(await readFile("agent-output/" + file, "utf8")); }
+            catch { return null; }
+          }
+
+          const state = await readJson("run-state.json");
+          const reviews = await readJson("specialist-reviews.json") || [];
+          const manager = await readJson("manager-report.json");
+          const roles = [
+            "clinical-assessment",
+            "psychometrics",
+            "game-design",
+            "software-architecture",
+            "quality-engineering",
+            "clinical-safety-privacy"
+          ];
+          const completed = new Set(reviews.map(item => item.role));
+          const lines = [
+            "# YOL multi-agent progress",
+            "",
+            "- **Run:** #" + process.env.GITHUB_RUN_NUMBER,
+            "- **Branch:** " + process.env.GITHUB_REF_NAME,
+            "- **Overall state:** " + (state?.status || "no checkpoint generated"),
+            "- **Completed specialists:** " + completed.size + " / " + roles.length,
+            "- **Room assessments in manager report:** " + (manager?.room_by_room_assessment?.length || 0) + " / 20",
+            "",
+            "## Specialist status",
+            ...roles.map(role => "- " + (completed.has(role) ? "✅" : "⏳") + " " + role),
+            "",
+            "## Pending work",
+            ...(state?.pendingSpecialists?.length ? state.pendingSpecialists.map(role => "- " + role) : ["- None recorded"]),
+            "",
+            state?.message ? "**Latest error:** " + state.message : "",
+            process.env.ARTIFACT_URL ? "[Open this run's reports and checkpoints](" + process.env.ARTIFACT_URL + ")" : "Run artifact link unavailable.",
+            "",
+            "_AI-generated assessment support only; not a diagnosis or evidence of clinical validity._",
+            ""
+          ].filter(Boolean);
+          await appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join("\\n") + "\\n");
+          NODE
       - name: Save YOL agent checkpoints even after a failed run
         if: always()
         uses: actions/cache/save@v4
