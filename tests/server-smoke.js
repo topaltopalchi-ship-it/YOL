@@ -109,6 +109,16 @@ try {
   assert.match(preflight.headers.get("access-control-allow-methods") || "", /POST/);
   assert.match(preflight.headers.get("access-control-allow-headers") || "", /Authorization/);
 
+  const rejectedOrigin = await request("/api/health", {
+    headers: { Origin: "https://attacker.invalid" }
+  });
+  assert.equal(rejectedOrigin.status, 403);
+
+  const rejectedPrefixRoute = await request("/api/patients-extra", {
+    headers: { Authorization: "Bearer admin-token" }
+  });
+  assert.equal(rejectedPrefixRoute.status, 404);
+
   const report = SpecialistReport.build({
     sessionId: "smoke-session",
     playerCode: "PLAYER-SMOKE",
@@ -254,7 +264,17 @@ try {
     },
     body: JSON.stringify({ completed: false, report: tooManyEventsReport })
   });
+
   assert.equal(tooManyEvents.status, 400);
+
+  let rateLimited;
+  for (let index = 0; index < 130; index += 1) {
+    rateLimited = await request("/api/sessions", {
+      headers: { Authorization: "Bearer admin-token" }
+    });
+    if (rateLimited.status === 429) break;
+  }
+  assert.equal(rateLimited?.status, 429);
 
   const oversized = await request("/api/sessions", {
     method: "POST",
