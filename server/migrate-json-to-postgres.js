@@ -156,7 +156,7 @@ export async function migrateJsonData({ pool, sourceDir, apply = false, backupFi
   if (!sourceDir) throw new TypeError("A JSON source directory is required");
   const data = validateAndNormalize(path.resolve(sourceDir));
   const client = await pool.connect();
-  const summary = { mode: apply ? "apply" : "dry-run", source: path.resolve(sourceDir), counts: data.counts, inserted: {}, alreadyPresent: {} };
+  const summary = { mode: apply ? "apply" : "dry-run", source: path.resolve(sourceDir), counts: data.counts, alreadyPresent: {} };
   try {
     await client.query("BEGIN");
     const tableCheck = await client.query(
