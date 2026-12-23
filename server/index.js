@@ -95,8 +95,28 @@ function adminAuthorized(req) {
 }
 
 const requestWindows = new Map();
+const loginWindows = new Map();
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 120;
+const LOGIN_LIMIT_WINDOW_MS = 15 * 60_000;
+const LOGIN_LIMIT_MAX_ATTEMPTS = 10;
+
+function isLoginRateLimited(req) {
+  const now = Date.now();
+  const key = String(req.socket?.remoteAddress || "unknown");
+  let window = loginWindows.get(key);
+  if (!window || now - window.startedAt >= LOGIN_LIMIT_WINDOW_MS) {
+    window = { startedAt: now, count: 0 };
+    loginWindows.set(key, window);
+  }
+  window.count += 1;
+  if (loginWindows.size > 10_000) {
+    for (const [address, item] of loginWindows) {
+      if (now - item.startedAt >= LOGIN_LIMIT_WINDOW_MS) loginWindows.delete(address);
+    }
+  }
+  return window.count > LOGIN_LIMIT_MAX_ATTEMPTS;
+}
 
 function isRateLimited(req) {
   const now = Date.now();
@@ -146,6 +166,7 @@ const server = http.createServer((req, res) => {
   if (pathname === "/api/health" && req.method === "GET") return send(res, 200, { ok: true });
 
   if (pathname === "/api/auth/login" && req.method === "POST") {
+    if (isLoginRateLimited(req)) return send(res, 429, { error: "Too many login attempts; try again later" });
     let raw = "";
     req.on("data", chunk => { raw += chunk; if (Buffer.byteLength(raw, "utf8") > 5000) { raw = ""; req.resume(); send(res, 413, { error: "Payload too large" }); } });
     req.on("end", async () => {
@@ -310,6 +331,7 @@ const server = http.createServer((req, res) => {
         if (patients.some(p => p.code === code)) return send(res, 409, { error: "Patient code already exists" });
         const patient = { code, name, createdAt: new Date().toISOString() };
         patients.push(patient); writePatients(patients.slice(-10000));
+        authService.recordAudit("PATIENT_CREATED", actor.username, code, req);
         return send(res, 201, { ok: true, patient });
       } catch (error) {
         if (error?.code === "STORAGE_READ_FAILURE") {
