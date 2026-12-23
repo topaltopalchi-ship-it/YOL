@@ -122,8 +122,8 @@ export class PostgresStorage {
       }
       if (!account.active) return { username, active: false };
       if (account.role === "admin") {
-        const admins = await client.query("SELECT count(*)::int AS count FROM clinicians WHERE active = true AND role = 'admin' FOR UPDATE");
-        if (admins.rows[0].count <= 1) {
+        const admins = await client.query("SELECT username FROM clinicians WHERE active = true AND role = 'admin' FOR UPDATE");
+        if (admins.rowCount <= 1) {
           const error = new Error("The last active administrator cannot be deactivated");
           error.status = 409;
           throw error;
