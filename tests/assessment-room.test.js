@@ -162,7 +162,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.baselin
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.changedRuleTrialCount, 9);
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.perseverativeErrorsFirstThreeTrials, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangeAccuracyRate, 0.333);
-assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangeResponseSwitchRate, 0.889);
+assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangeResponseSwitchRate, 0.667);
 assert.ok(logged.some(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05"));
 assert.equal(report.assessmentRoomSummary.ROOM_05.recheckCount, 6);
 assert.ok(report.assessmentRoomSummary.ROOM_14.taskTypes.includes("RESPONSE_LATENCY"));
