@@ -123,7 +123,7 @@ function send(res, status, body) {
     "Referrer-Policy": "no-referrer",
     "Access-Control-Allow-Origin": CORS_ORIGIN,
     "Vary": "Origin",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Bootstrap-Token",
     "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS"
   });
   res.end(JSON.stringify(body));
