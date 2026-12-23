@@ -105,6 +105,17 @@ try {
   });
   assert.equal(bootstrap.status, 201);
   assert.equal((await bootstrap.json()).clinician.role, "admin");
+  const persistedAdmin = JSON.parse(fs.readFileSync(path.join(dataDir, "clinicians.json"), "utf8"))[0];
+  assert.ok(persistedAdmin.passwordHash);
+  assert.ok(persistedAdmin.salt);
+  assert.equal("password" in persistedAdmin, false);
+
+  const bootstrapReuse = await request("/api/clinicians", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Bootstrap-Token": "admin-token" },
+    body: JSON.stringify({ username: "second-bootstrap", password: "YOL-second-admin-password!" })
+  });
+  assert.equal(bootstrapReuse.status, 403);
 
   const adminLogin = await request("/api/auth/login", {
     method: "POST",
@@ -115,6 +126,10 @@ try {
   const adminSession = await adminLogin.json();
   assert.ok(adminSession.token);
   assert.equal(adminSession.user.role, "admin");
+  const persistedSessions = JSON.parse(fs.readFileSync(path.join(dataDir, "auth-sessions.json"), "utf8"));
+  assert.equal(persistedSessions.length, 1);
+  assert.ok(persistedSessions[0].tokenHash);
+  assert.equal(JSON.stringify(persistedSessions).includes(adminSession.token), false);
   adminAuthorization = "Bearer " + adminSession.token;
 
   const me = await request("/api/auth/me", { headers: { Authorization: adminAuthorization } });
