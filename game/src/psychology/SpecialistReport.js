@@ -152,6 +152,18 @@ export class SpecialistReport {
       assessmentRoomSummary[roomId] = {
         title: entry?.roomName ?? null,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
+        flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
+          const conditionResponses = responses.filter(event => event.distractorCondition === condition);
+          const conditionLatencies = conditionResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+          return [condition, {
+            trialCount: startedTrials.filter(event => event.distractorCondition === condition).length,
+            responseCount: conditionResponses.length,
+            correctCount: conditionResponses.filter(event => event.correct === true).length,
+            meanResponseLatencyMs: conditionLatencies.length
+              ? Math.round(conditionLatencies.reduce((sum, value) => sum + value, 0) / conditionLatencies.length)
+              : null
+          }];
+        })) : null,
         repeatedItemCount: roomNumber === 10 ? repeatedConsistencyPairs.length : 0,
         matchedPairAgreementCount: roomNumber === 10 ? consistentRepeatedPairs : 0,
         matchedPairAgreementRate: roomNumber === 10 && repeatedConsistencyPairs.length
