@@ -24,9 +24,18 @@ if (NODE_ENV === "production") {
   if (!CORS_ORIGIN || CORS_ORIGIN === "*") throw new Error("CORS_ORIGIN must be an exact origin in production");
 }
 
-fs.mkdirSync(dataDir, { recursive: true });
-if (!fs.existsSync(dataFile)) fs.writeFileSync(dataFile, "[]", "utf8");
-if (!fs.existsSync(patientsFile)) fs.writeFileSync(patientsFile, "[]", "utf8");
+fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+
+function ensurePrivateJsonFile(file) {
+  if (!fs.existsSync(file)) {
+    fs.writeFileSync(file, "[]", { encoding: "utf8", mode: 0o600 });
+  }
+  // Tighten permissions on pre-existing files as well as newly created files.
+  fs.chmodSync(file, 0o600);
+}
+
+ensurePrivateJsonFile(dataFile);
+ensurePrivateJsonFile(patientsFile);
 const authService = new AuthService({ dataDir, adminToken: ADMIN_TOKEN });
 
 function readArrayFile(file, label) {
@@ -51,14 +60,16 @@ function readPatients() {
 
 function writePatients(items) {
   const tempFile = patientsFile + ".tmp";
-  fs.writeFileSync(tempFile, JSON.stringify(items, null, 2), "utf8");
+  fs.writeFileSync(tempFile, JSON.stringify(items, null, 2), { encoding: "utf8", mode: 0o600 });
   fs.renameSync(tempFile, patientsFile);
+  fs.chmodSync(patientsFile, 0o600);
 }
 
 function writeSessions(items) {
   const tempFile = dataFile + ".tmp";
-  fs.writeFileSync(tempFile, JSON.stringify(items, null, 2), "utf8");
+  fs.writeFileSync(tempFile, JSON.stringify(items, null, 2), { encoding: "utf8", mode: 0o600 });
   fs.renameSync(tempFile, dataFile);
+  fs.chmodSync(dataFile, 0o600);
 }
 
 function isValidSessionReport(report) {
