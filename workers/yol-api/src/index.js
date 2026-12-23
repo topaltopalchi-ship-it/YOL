@@ -1,4 +1,4 @@
-import { query } from "./db.js";
+import { query, withTransaction } from "./db.js";
 import { WorkerAuthService } from "./auth.js";
 
 const JSON_HEADERS = {
@@ -386,7 +386,7 @@ export default {
           return {
             id: row.id, playerCode: row.player_code,
             receivedAt: new Date(row.received_at).toISOString(), completed: row.completed,
-            playerCodeFromReport: report.playerCode, sessionId: report.sessionId,
+            sessionId: report.sessionId,
             eventCount: report.eventCount, sessionDurationMs: report.sessionDurationMs,
             completedRooms: report.completedRooms, path: report.path
           };
