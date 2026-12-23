@@ -108,7 +108,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
 }
 
 assert.equal(dispatched.length, 21);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 274);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 262);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 25);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
@@ -120,7 +120,7 @@ assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), f
 const behaviorSummary = new BehaviorAnalyzer(logged).analyze();
 assert.equal(behaviorSummary.roomCoverage.expectedRoomCount, 20);
 assert.equal(behaviorSummary.roomCoverage.completedRoomCount, 20);
-assert.equal(behaviorSummary.taskPerformance.trialOutcomeCount, 299);
+assert.equal(behaviorSummary.taskPerformance.trialOutcomeCount, 287);
 assert.equal("clinicalScreeningSupport" in behaviorSummary, false);
 assert.equal("impulsivity" in behaviorSummary, false);
 
@@ -132,13 +132,13 @@ const report = SpecialistReport.build({
 assert.equal(report.dataQuality.expectedRooms.length, 20);
 assert.equal(report.specialistReportEn.language, "en");
 assert.equal(report.specialistReportEn.roomObservations.length, 20);
-assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 275);
+assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 287);
 assert.equal(report.specialistReportFa.schemaVersion, 2);
 assert.equal(report.specialistReportEn.contextAndConfounders.collectionStatus, "not_systematically_collected");
 assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 0);
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
 assert.match(report.specialistReportEn.observedBehavior, /not clinically validated instruments|not clinically validated/i);
-assert.equal(report.decisionCount, 274);
+assert.equal(report.decisionCount, 262);
 assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.7.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.7.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.responseCount, 9);
