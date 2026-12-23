@@ -4,6 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AuthService } from "./auth.js";
+import { PostgresStorage } from "./storage/postgres.js";
+import { PostgresAuthService } from "./postgres-auth.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, "data");
@@ -14,6 +16,9 @@ const AUTHOR_TOKEN = process.env.AUTHOR_TOKEN || "";
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
 const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
 const NODE_ENV = String(process.env.NODE_ENV || "development").toLowerCase();
+const STORAGE_DRIVER = String(process.env.STORAGE_DRIVER || "json").toLowerCase();
+if (!["json", "postgres"].includes(STORAGE_DRIVER)) throw new Error("STORAGE_DRIVER must be either json or postgres");
+const storage = STORAGE_DRIVER === "postgres" ? PostgresStorage.fromEnv() : null;
 
 if (NODE_ENV === "production") {
   if (!AUTHOR_TOKEN) throw new Error("AUTHOR_TOKEN must be configured in production");
@@ -24,8 +29,10 @@ if (NODE_ENV === "production") {
   if (!CORS_ORIGIN || CORS_ORIGIN === "*") throw new Error("CORS_ORIGIN must be an exact origin in production");
 }
 
-fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
-fs.chmodSync(dataDir, 0o700);
+if (!storage) {
+  fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+  fs.chmodSync(dataDir, 0o700);
+}
 
 function ensurePrivateJsonFile(file) {
   if (!fs.existsSync(file)) {
@@ -35,9 +42,13 @@ function ensurePrivateJsonFile(file) {
   fs.chmodSync(file, 0o600);
 }
 
-ensurePrivateJsonFile(dataFile);
-ensurePrivateJsonFile(patientsFile);
-const authService = new AuthService({ dataDir, adminToken: ADMIN_TOKEN });
+if (!storage) {
+  ensurePrivateJsonFile(dataFile);
+  ensurePrivateJsonFile(patientsFile);
+}
+const authService = storage
+  ? new PostgresAuthService({ storage, adminToken: ADMIN_TOKEN })
+  : new AuthService({ dataDir, adminToken: ADMIN_TOKEN });
 
 function readArrayFile(file, label) {
   try {
@@ -157,7 +168,7 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   try {
   const origin = String(req.headers.origin || "");
   if (origin && CORS_ORIGIN !== "*" && origin !== CORS_ORIGIN) {
@@ -171,7 +182,10 @@ const server = http.createServer((req, res) => {
   if (pathname.startsWith("/api/") && pathname !== "/api/health" && isRateLimited(req)) {
     return send(res, 429, { error: "Too many requests" });
   }
-  if (pathname === "/api/health" && req.method === "GET") return send(res, 200, { ok: true });
+  if (pathname === "/api/health" && req.method === "GET") {
+    if (storage && !(await storage.ping())) return send(res, 503, { ok: false });
+    return send(res, 200, { ok: true, storage: STORAGE_DRIVER });
+  }
 
   if (pathname === "/api/auth/login" && req.method === "POST") {
     if (isLoginRateLimited(req)) return send(res, 429, { error: "Too many login attempts; try again later" });
@@ -202,12 +216,12 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === "/api/auth/logout" && req.method === "POST") {
-    authService.logout(req);
+    await authService.logout(req);
     return send(res, 200, { ok: true });
   }
 
   if (pathname === "/api/auth/me" && req.method === "GET") {
-    const actor = authService.authenticate(req);
+    const actor = await authService.authenticate(req);
     return actor ? send(res, 200, { user: actor }) : send(res, 401, { error: "Unauthorized" });
   }
 
@@ -228,7 +242,7 @@ const server = http.createServer((req, res) => {
       if (tooLarge) return;
       try {
         const body = JSON.parse(raw || "{}");
-        const actor = authService.authenticate(req);
+        const actor = await authService.authenticate(req);
         const account = await authService.bootstrapOrCreate({
           username: body.username, password: body.password, role: body.role,
           adminToken: req.headers["x-bootstrap-token"], actor, req
@@ -243,19 +257,19 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === "/api/clinicians" && req.method === "GET") {
-    const actor = authService.authenticate(req);
+    const actor = await authService.authenticate(req);
     if (!actor || actor.role !== "admin") return send(res, 403, { error: "Administrator role required" });
-    return send(res, 200, { clinicians: authService.listClinicians() });
+    return send(res, 200, { clinicians: await authService.listClinicians() });
   }
 
   if (pathname.startsWith("/api/clinicians/") && req.method === "PATCH") {
-    const actor = authService.authenticate(req);
+    const actor = await authService.authenticate(req);
     if (!actor || actor.role !== "admin") return send(res, 403, { error: "Administrator role required" });
     let username;
     try { username = decodeURIComponent(pathname.slice("/api/clinicians/".length)); }
     catch { return send(res, 400, { error: "Invalid username" }); }
     try {
-      const result = authService.deactivate(username, actor, req);
+      const result = await authService.deactivate(username, actor, req);
       return send(res, 200, { clinician: result });
     } catch (error) {
       return send(res, error.status || 500, { error: error.message || "Account update failed" });
@@ -263,11 +277,11 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === "/api/audit" && req.method === "GET") {
-    const actor = authService.authenticate(req);
+    const actor = await authService.authenticate(req);
     if (!actor || actor.role !== "admin") return send(res, 403, { error: "Administrator role required" });
     const url = new URL(req.url, "http://localhost");
-    authService.recordAudit("AUDIT_LOG_VIEWED", actor.username, null, req);
-    return send(res, 200, { entries: authService.listAudit(url.searchParams.get("limit")) });
+    await authService.recordAudit("AUDIT_LOG_VIEWED", actor.username, null, req);
+    return send(res, 200, { entries: await authService.listAudit(url.searchParams.get("limit")) });
   }
 
   if (pathname === "/api/sessions" && req.method === "POST") {
@@ -291,7 +305,7 @@ const server = http.createServer((req, res) => {
         send(res, 413, { error: "Payload too large" });
       }
     });
-    req.on("end", () => {
+    req.on("end", async () => {
       if (tooLarge) return;
       try {
         const payload = JSON.parse(raw);
@@ -299,7 +313,6 @@ const server = http.createServer((req, res) => {
           return send(res, 400, { error: "Invalid session report" });
         }
 
-        const sessions = readSessions();
         const report = payload.report;
         const record = {
           id: report.sessionId,
@@ -308,7 +321,12 @@ const server = http.createServer((req, res) => {
           completed: Boolean(payload.completed),
           report
         };
+        if (storage) {
+          const result = await storage.upsertSession(record);
+          return send(res, result.preservedCompleted ? 200 : 201, result);
+        }
 
+        const sessions = readSessions();
         const index = sessions.findIndex(item => item.id === record.id);
         if (index >= 0) {
           const existing = sessions[index];
@@ -326,6 +344,10 @@ const server = http.createServer((req, res) => {
           console.error(error.message);
           return send(res, 500, { error: "Stored session data is unavailable; no data was overwritten" });
         }
+        if (storage) {
+          console.error("PostgreSQL session write failed:", error);
+          return send(res, 500, { error: "Session storage is unavailable" });
+        }
         return send(res, 400, { error: "Invalid JSON" });
       }
     });
@@ -333,7 +355,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === "/api/patients" && req.method === "POST") {
-    const actor = authService.authenticate(req);
+    const actor = await authService.authenticate(req);
     if (!actor) return send(res, 401, { error: "Unauthorized" });
     const MAX_PATIENT_BODY_BYTES = 10_000;
     let raw = "";
@@ -348,7 +370,7 @@ const server = http.createServer((req, res) => {
         send(res, 413, { error: "Payload too large" });
       }
     });
-    req.on("end", () => {
+    req.on("end", async () => {
       if (tooLarge) return;
       try {
         const body = JSON.parse(raw || "{}");
@@ -357,19 +379,30 @@ const server = http.createServer((req, res) => {
         if (!name || name.length > 200) return send(res, 400, { error: "Invalid patient name" });
         if (!code) code = "P-" + Math.floor(100000 + Math.random() * 900000);
         if (!/^[A-Z0-9_-]{4,64}$/.test(code)) return send(res, 400, { error: "Invalid patient code" });
-        const patients = readPatients();
-        if (patients.some(p => p.code === code)) return send(res, 409, { error: "Patient code already exists" });
         const patient = {
           code, name, createdAt: new Date().toISOString(),
-          assignedClinicians: actor.role === "admin" ? [] : [actor.username]
+          assignedClinicians: actor.role === "admin" ? [] : [actor.username],
+          createdBy: actor.username
         };
-        patients.push(patient); writePatients(patients.slice(-10000));
-        authService.recordAudit("PATIENT_CREATED", actor.username, code, req);
+        if (storage) {
+          if (await storage.getPatient(code)) return send(res, 409, { error: "Patient code already exists" });
+          await storage.createPatient(patient);
+        } else {
+          const patients = readPatients();
+          if (patients.some(p => p.code === code)) return send(res, 409, { error: "Patient code already exists" });
+          patients.push(patient); writePatients(patients.slice(-10000));
+        }
+        await authService.recordAudit("PATIENT_CREATED", actor.username, code, req);
         return send(res, 201, { ok: true, patient });
       } catch (error) {
         if (error?.code === "STORAGE_READ_FAILURE") {
           console.error(error.message);
           return send(res, 500, { error: "Stored patient data is unavailable; no data was overwritten" });
+        }
+        if (error?.code === "23505") return send(res, 409, { error: "Patient code already exists" });
+        if (storage) {
+          console.error("PostgreSQL patient write failed:", error);
+          return send(res, 500, { error: "Patient storage is unavailable" });
         }
         return send(res, 400, { error: "Invalid JSON" });
       }
@@ -378,11 +411,17 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === "/api/patients" && req.method === "GET") {
-    const actor = authService.authenticate(req);
+    const actor = await authService.authenticate(req);
     if (!actor) return send(res, 401, { error: "Unauthorized" });
-    authService.recordAudit("PATIENTS_LISTED", actor.username, null, req);
+    await authService.recordAudit("PATIENTS_LISTED", actor.username, null, req);
     const url = new URL(req.url, "http://localhost");
     const search = String(url.searchParams.get("search") || "").trim().toLowerCase();
+    if (storage) {
+      const patients = await storage.listPatients({ actor, search, limit: 100 });
+      return send(res, 200, { patients: patients.map(({ code, name, createdAt, assignedClinicians }) => actor.role === "admin"
+        ? { code, name, createdAt, assignedClinicians }
+        : { code, name, createdAt }) });
+    }
     const patients = readPatients().filter(p =>
       (actor.role === "admin" || (Array.isArray(p.assignedClinicians) && p.assignedClinicians.includes(actor.username))) &&
       (!search || String(p.code).toLowerCase().includes(search) || String(p.name).toLowerCase().includes(search))
@@ -394,7 +433,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname.startsWith("/api/patients/") && pathname.endsWith("/assignment") && req.method === "PATCH") {
-    const actor = authService.authenticate(req);
+    const actor = await authService.authenticate(req);
     if (!actor || actor.role !== "admin") return send(res, 403, { error: "Administrator role required" });
     const encodedCode = pathname.slice("/api/patients/".length, -"/assignment".length);
     let code;
@@ -413,14 +452,22 @@ const server = http.createServer((req, res) => {
         send(res, 413, { error: "Payload too large" });
       }
     });
-    req.on("end", () => {
+    req.on("end", async () => {
       if (tooLarge) return;
       try {
         const body = JSON.parse(raw || "{}");
         const username = String(body.username || "").trim().toLowerCase();
         const assigned = body.assigned !== false;
-        const clinician = authService.accounts().find(item => item.username === username && item.active && item.role === "clinician");
+        const accounts = storage ? await storage.listAccounts() : authService.accounts();
+        const clinician = accounts.find(item => item.username === username && item.active && item.role === "clinician");
         if (!clinician) return send(res, 404, { error: "Active clinician not found" });
+        if (storage) {
+          const patient = await storage.getPatient(code);
+          if (!patient) return send(res, 404, { error: "Patient not found" });
+          const result = await storage.assignPatient({ code, username, assigned, actorUsername: actor.username });
+          await authService.recordAudit(assigned ? "PATIENT_ASSIGNED" : "PATIENT_UNASSIGNED", actor.username, code, req, { clinician: username });
+          return send(res, 200, { patient: result });
+        }
         const patients = readPatients();
         const patient = patients.find(item => item.code === code);
         if (!patient) return send(res, 404, { error: "Patient not found" });
@@ -428,7 +475,7 @@ const server = http.createServer((req, res) => {
         if (assigned) assignments.add(username); else assignments.delete(username);
         patient.assignedClinicians = [...assignments];
         writePatients(patients);
-        authService.recordAudit(assigned ? "PATIENT_ASSIGNED" : "PATIENT_UNASSIGNED", actor.username, code, req, { clinician: username });
+        await authService.recordAudit(assigned ? "PATIENT_ASSIGNED" : "PATIENT_UNASSIGNED", actor.username, code, req, { clinician: username });
         return send(res, 200, { patient: { code: patient.code, assignedClinicians: patient.assignedClinicians } });
       } catch (error) {
         if (error?.code === "AUTH_STORAGE_FAILURE" || error?.code === "STORAGE_READ_FAILURE") return send(res, 500, { error: error.message });
@@ -439,11 +486,20 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === "/api/sessions" && req.method === "GET") {
-    const actor = authService.authenticate(req);
+    const actor = await authService.authenticate(req);
     if (!actor) return send(res, 401, { error: "Unauthorized" });
-    authService.recordAudit("SESSIONS_LISTED", actor.username, null, req);
+    await authService.recordAudit("SESSIONS_LISTED", actor.username, null, req);
     const url = new URL(req.url, "http://localhost");
     const patientCode = String(url.searchParams.get("patientCode") || "").trim();
+    if (storage) {
+      const records = await storage.listSessions({ actor, patientCode });
+      const sessions = records.map(({ report, ...meta }) => ({
+        ...meta, playerCode: report.playerCode, sessionId: report.sessionId,
+        eventCount: report.eventCount, sessionDurationMs: report.sessionDurationMs,
+        completedRooms: report.completedRooms, path: report.path
+      }));
+      return send(res, 200, { sessions });
+    }
     const assignedCodes = actor.role === "admin" ? null : new Set(
       readPatients().filter(patient => Array.isArray(patient.assignedClinicians) && patient.assignedClinicians.includes(actor.username)).map(patient => patient.code)
     );
@@ -451,33 +507,31 @@ const server = http.createServer((req, res) => {
       (actor.role === "admin" || assignedCodes.has(item.playerCode || item.report?.playerCode)) &&
       (!patientCode || item.playerCode === patientCode || item.report?.playerCode === patientCode)
     ).map(({ report, ...meta }) => ({
-      ...meta,
-      playerCode: report.playerCode,
-      sessionId: report.sessionId,
-      eventCount: report.eventCount,
-      sessionDurationMs: report.sessionDurationMs,
-      completedRooms: report.completedRooms,
-      path: report.path
+      ...meta, playerCode: report.playerCode, sessionId: report.sessionId,
+      eventCount: report.eventCount, sessionDurationMs: report.sessionDurationMs,
+      completedRooms: report.completedRooms, path: report.path
     }));
     return send(res, 200, { sessions });
   }
 
   if (pathname.startsWith("/api/sessions/") && req.method === "GET") {
-    const actor = authService.authenticate(req);
+    const actor = await authService.authenticate(req);
     if (!actor) return send(res, 401, { error: "Unauthorized" });
     let id;
     try { id = decodeURIComponent(pathname.slice("/api/sessions/".length)); }
     catch { return send(res, 400, { error: "Invalid session ID" }); }
     if (!id || id.includes("/")) return send(res, 400, { error: "Invalid session ID" });
-    const record = readSessions().find(item => item.id === id);
+    const record = storage ? await storage.getSession(id) : readSessions().find(item => item.id === id);
     if (!record) return send(res, 404, { error: "Not found" });
     if (actor.role !== "admin") {
-      const patient = readPatients().find(item => item.code === (record.playerCode || record.report?.playerCode));
+      const patient = storage
+        ? await storage.getPatient(record.playerCode || record.report?.playerCode)
+        : readPatients().find(item => item.code === (record.playerCode || record.report?.playerCode));
       if (!patient || !Array.isArray(patient.assignedClinicians) || !patient.assignedClinicians.includes(actor.username)) {
         return send(res, 404, { error: "Not found" });
       }
     }
-    authService.recordAudit("SESSION_REPORT_VIEWED", actor.username, id, req, { playerCode: record.playerCode });
+    await authService.recordAudit("SESSION_REPORT_VIEWED", actor.username, id, req, { playerCode: record.playerCode });
     return send(res, 200, record);
   }
 
