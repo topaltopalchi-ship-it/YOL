@@ -262,7 +262,7 @@ const specialistSource = fs.readFileSync(new URL("../game/src/ui/SpecialistPanel
 assert.match(mainSource, /startAssessmentRoom\(1, null\)/);
 assert.match(mainSource, /startAssessmentRoom\(roomNumber \+ 1/);
 assert.doesNotMatch(mainSource, /TrainingEngine|continueTraining|TREASURE_GEM_/);
-assert.doesNotMatch(interactionSource, /TRAINING_|handleTrainingGeneric/);
+assert.doesNotMatch(interactionSource, /TRAINING_|handleTrainingGeneric/);\nassert.doesNotMatch(interactionSource, /TREASURE_GEM_|TREASURE|ROOM_KEY_|KEY_CLUE_|ROOM_EVIDENCE_|RED_BUTTON|EXIT_DOOR|KEY_FOUND|FAILURE|REWARD|clueMessages/);\nassert.match(interactionSource, /ASSESSMENT_OPTION_/);\nassert.match(interactionSource, /ASSESSMENT_CONTINUE/);
 assert.doesNotMatch(sessionSource, /Training|training/);
 assert.doesNotMatch(specialistSource, /Training|training|برنامه تمرینی/);
 assert.equal(fs.existsSync(new URL("../game/src/training", import.meta.url)), false);
