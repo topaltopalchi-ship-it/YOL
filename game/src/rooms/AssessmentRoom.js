@@ -54,7 +54,7 @@ export class AssessmentRoom {
     this.trialStartedAt = 0;
     this.responses = [];
     this.expectedOption = 0;
-    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
+    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : this.roomNumber === 11 ? 18 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
     this.trialInitiatedAt = 0;
     this.stimulusDelayMs = 0;
     this.stimulusVisible = true;
@@ -206,6 +206,17 @@ export class AssessmentRoom {
       }
       return [...[0, 1, 2, 3, 4, 5], ...repeated];
     })());
+    this.flankerConditions = this.roomNumber === 11
+      ? (this.flankerConditions || (this.flankerConditions = (() => {
+        const conditions = ["congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral"];
+        for (let index = conditions.length - 1; index > 0; index -= 1) {
+          const swapIndex = Math.floor(Math.random() * (index + 1));
+          [conditions[index], conditions[swapIndex]] = [conditions[swapIndex], conditions[index]];
+        }
+        return conditions;
+      })()))
+      : null;
+    this.flankerCondition = this.roomNumber === 11 ? this.flankerConditions[this.trialIndex] : null;
     this.consistencyTrial = this.roomNumber === 10
       ? { ...CONSISTENCY_ITEMS[consistencyOrder[this.trialIndex]], repetitionIndex: this.trialIndex < 6 ? 1 : 2, formId: this.trialIndex < 6 ? "FORM_A" : "FORM_B" }
       : null;
@@ -236,12 +247,23 @@ export class AssessmentRoom {
       cueIndex: Number.isInteger(cueIndex) ? cueIndex : null,
       responseScored: !preferenceOnly && !ambiguous && !this.noGo,
       stimulusDelayMs: this.stimulusDelayMs,
-      distractorIndex: this.roomNumber === 11 ? (cueIndex + 1) % 3 : null,
+      distractorIndex: this.roomNumber === 11 ? (this.flankerCondition === "congruent" ? cueIndex : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null) : null,
+      distractorCondition: this.flankerCondition,
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
+      ...(this.flankerCondition ? { distractorCondition: this.flankerCondition } : {}),
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
       targetFrequency: this.roomNumber === 9 ? 0.75 : null
     });
-    if (this.distractorCue && (this.roomNumber === 11 || this.roomNumber === 2)) {
+    if (this.distractorCue && this.roomNumber === 11) {
+      const distractorIndex = this.flankerCondition === "congruent"
+        ? cueIndex
+        : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null;
+      this.distractorCue.visible = Number.isInteger(distractorIndex);
+      if (Number.isInteger(distractorIndex)) {
+        this.distractorCue.material.color.setHex(COLORS[distractorIndex]);
+        this.distractorCue.material.emissive.setHex(COLORS[distractorIndex]);
+      }
+    } else if (this.distractorCue && this.roomNumber === 2) {
       const distractorIndex = (cueIndex + 1) % 3;
       this.distractorCue.material.color.setHex(COLORS[distractorIndex]);
       this.distractorCue.material.emissive.setHex(COLORS[distractorIndex]);
