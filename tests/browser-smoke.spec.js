@@ -68,7 +68,11 @@ async function completeAssessmentRoom(page, roomNumber) {
         );
       }
       const divided = await state(page);
-      expect(divided.secondaryFlashesShown).toBe(divided.secondaryExpectedCount);
+      if (divided.dividedAttentionPhase === "primary_only") {
+        expect(divided.secondaryFlashesShown).toBe(0);
+      } else {
+        expect(divided.secondaryFlashesShown).toBe(divided.secondaryExpectedCount);
+      }
       if (divided.secondaryPhase === 0) {
         await interact(page, OPTION_IDS[divided.expectedOption]);
       } else {
