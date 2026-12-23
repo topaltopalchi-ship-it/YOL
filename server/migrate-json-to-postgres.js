@@ -260,7 +260,7 @@ function createBackup(databaseUrl, backupDir) {
     PGUSER: decodeURIComponent(url.username),
     PGPASSWORD: decodeURIComponent(url.password),
     PGDATABASE: decodeURIComponent(url.pathname.replace(/^\//, "")),
-    PGSSLMODE: process.env.PGSSLMODE || "prefer"
+    PGSSLMODE: process.env.PGSSLMODE || url.searchParams.get("sslmode") || "prefer"
   };
   const result = spawnSync("pg_dump", ["--format=custom", "--no-owner", "--file", file], {
     env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]
