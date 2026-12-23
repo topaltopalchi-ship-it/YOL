@@ -28,8 +28,9 @@ function readArray(file) {
 function writeArray(file, value) {
   const temp = file + ".tmp";
   fs.writeFileSync(temp, JSON.stringify(value, null, 2), { encoding: "utf8", mode: 0o600 });
+  fs.chmodSync(temp, 0o600);
   fs.renameSync(temp, file);
-  try { fs.chmodSync(file, 0o600); } catch {}
+  fs.chmodSync(file, 0o600);
 }
 
 function hashToken(token) {
@@ -50,6 +51,8 @@ export class AuthService {
     this.adminToken = String(adminToken || "");
     for (const file of [this.accountsFile, this.sessionsFile, this.auditFile]) {
       if (!fs.existsSync(file)) writeArray(file, []);
+      // Restrict pre-existing authentication files too.
+      fs.chmodSync(file, 0o600);
     }
   }
 
