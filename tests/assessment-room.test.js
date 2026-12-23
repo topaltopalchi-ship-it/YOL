@@ -114,6 +114,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.7.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.responseCount, 9);
 assert.equal(report.assessmentRoomSummary.ROOM_09.responseCount, 24);
 assert.equal(report.assessmentRoomSummary.ROOM_09.trialOutcomes, 32);
+assert.deepEqual(report.assessmentRoomSummary.ROOM_09.stimulusClassCounts, { target: 24, nonTarget: 8 });
 assert.equal(logged.filter(event => event.roomId === "ROOM_09" && event.type === "ASSESSMENT_TRIAL_STARTED" && event.stimulusClass === "non_target").length, 8);
 assert.equal(logged.filter(event => event.roomId === "ROOM_09" && event.type === "ASSESSMENT_TRIAL_STARTED" && event.stimulusClass === "target").length, 24);
 assert.ok(logged.filter(event => event.roomId === "ROOM_09" && event.type === "ASSESSMENT_TRIAL_STARTED").every(event => event.targetFrequency === 0.75));
