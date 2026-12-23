@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "server/**"
+      - "workers/yol-api/**"
       - "game/src/**"
       - "game/clinician.html"
       - "README.md"
@@ -22,6 +23,7 @@ on:
       - "fix/yol-agent-runner-20-rooms"
     paths:
       - "server/**"
+      - "workers/yol-api/**"
       - "game/src/**"
       - "game/clinician.html"
       - "README.md"
@@ -151,6 +153,9 @@ jobs:
 
       - name: Test PostgreSQL storage repository
         run: npm run test:postgres
+
+      - name: Test Worker legacy scrypt compatibility
+        run: node tests/worker-password-compat.test.js
 
       - name: Test assessment rooms 01–20
         run: npm run test:assessment
