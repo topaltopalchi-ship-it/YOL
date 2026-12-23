@@ -80,7 +80,9 @@ async function completeAssessmentRoom(page, roomNumber) {
       await interact(page, "ASSESSMENT_RECHECK");
     }
 
-    if (roomNumber === 6 || (roomNumber === 12 && current.trialIndex % 2 === 1)) {
+    if (roomNumber === 12 && current.uncertaintyPhase === "confidence") {
+      await interact(page, "ASSESSMENT_OPTION_B");
+    } else if (roomNumber === 6 || (roomNumber === 12 && current.trialIndex % 2 === 1)) {
       await interact(page, "ASSESSMENT_OPTION_UNKNOWN");
     } else if ([7, 8, 16, 17].includes(roomNumber)) {
       await interact(page, "ASSESSMENT_OPTION_B");
