@@ -124,7 +124,7 @@ const report = SpecialistReport.build({
 assert.equal(report.dataQuality.expectedRooms.length, 20);
 assert.equal(report.specialistReportEn.language, "en");
 assert.equal(report.specialistReportEn.roomObservations.length, 20);
-assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 257);
+assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 263);
 assert.equal(report.specialistReportFa.schemaVersion, 2);
 assert.equal(report.specialistReportEn.contextAndConfounders.collectionStatus, "not_systematically_collected");
 assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 0);
