@@ -9,19 +9,19 @@
 - [x] Specialist report includes English and Persian structured summaries, room coverage, task outcomes, latency, and interpretation limits.
 - [x] Current shared task runtime is documented as an engineering prototype, not a standardized or clinically validated battery.
 
-## Latest verified CI and Android artifacts (commit `9318e1e2f7e2c85f34fe58448c62d57d26909910`)
-- [x] Assessment runtime test for rooms 01–20: success (run 51281618298).
-- [x] Session API/report ingestion test: success (run 51281618298).
-- [x] Browser application production build: success (run 51281618298).
-- [x] Full Playwright browser end-to-end suite, including sequential rooms 01–20 and individual clinician login: success (run 51281618298).
-- [x] Push validation independently passed on the same commit (run 51281615876).
-- [x] Android debug APK build and artifact upload: success (run 51281618341; artifact `YOL-Android-debug-APK`).
-- [x] Public release APK, AAB, and Café Bazaar BIN build and artifact uploads: success (run 51281618563).
-- [x] Clinician release APK, AAB, and Café Bazaar BIN build and artifact uploads: success (run 51281618563).
-- [x] Both release jobs completed successfully, including signed APK/AAB build steps.
-- [x] Release artifacts are attached to GitHub Actions run 51281618563: `YOL-Public-Release-APK`, `YOL-Public-Release-AAB`, `YOL-Public-Release-BIN`, `YOL-Clinic-Release-APK`, `YOL-Clinic-Release-AAB`, and `YOL-Clinic-Release-BIN`. Debug APK is attached to run 51281618341.
+## Latest verified CI and Android artifacts (commit `2e4e464130c11b3b77807e88bf96d8a742c4fa25`)
+- [x] Push validation completed successfully (run 51331131550).
+- [x] Pull-request validation completed successfully (run 51331145717).
+- [x] PostgreSQL schema, storage, authentication, API, and JSON-to-PostgreSQL migration tests passed in CI.
+- [x] Assessment-room test for rooms 01–20 passed.
+- [x] Browser application production build passed.
+- [x] Playwright browser end-to-end suite passed: 10 tests, including the complete sequential 20-room flow and clinician dashboard/authentication.
+- [x] Android debug APK build and artifact upload succeeded (run 51331145677; artifact `YOL-Android-debug-APK`, artifact ID 17660937886).
+- [x] Public release APK, AAB, and Café Bazaar BIN build and artifact uploads succeeded (run 51331145703).
+- [x] Clinic release APK, AAB, and Café Bazaar BIN build and artifact uploads succeeded (run 51331145703).
+- [x] Release artifacts are attached to GitHub Actions run 51331145703: `YOL-Public-Release-APK` (17661282430), `YOL-Public-Release-AAB` (17660513802), `YOL-Public-Release-BIN` (17662091122), `YOL-Clinic-Release-APK` (17661607680), `YOL-Clinic-Release-AAB` (17661449577), and `YOL-Clinic-Release-BIN` (17661383020). Debug APK is attached to run 51331145677.
 - [ ] Downloaded artifacts have not yet been independently installed/tested on physical Android devices or submitted to Café Bazaar. CI build success is not store approval.
-- [ ] Dependency audit findings (four high-severity advisories reported during installation) have not yet been identified and remediated; do not treat dependency security as cleared.
+- [ ] Dependency audit on this commit reports 4 high-severity findings involving `@capacitor/cli`, `native-run`, `plist`, and `tar`. The findings were reported but not remediated; dependency security is not cleared.
 
 ## Individual clinician authentication implemented (deployment verification pending)
 - [x] First administrator can be bootstrapped once using the server-only `ADMIN_TOKEN`; subsequent account creation requires an authenticated administrator.
