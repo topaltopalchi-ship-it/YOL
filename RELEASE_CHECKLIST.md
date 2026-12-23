@@ -9,14 +9,16 @@
 - [x] Specialist report includes English and Persian structured summaries, room coverage, task outcomes, latency, and interpretation limits.
 - [x] Current shared task runtime is documented as an engineering prototype, not a standardized or clinically validated battery.
 
-## Latest verified CI (branch `fix/yol-agent-runner-20-rooms`)
-- [x] Assessment runtime test for rooms 01–20: success (run 51120574434).
-- [x] Session API/report ingestion test: success (run 51120574434).
-- [x] Browser application production build: success (run 51120574434).
-- [x] Full Playwright browser end-to-end suite, including sequential rooms 01–20: success (run 51120574434).
-- [x] Clinician dashboard shared-token limitation disclosure test: success (run 51120574434).
-- [x] Android PR/debug APK build: previously successful (run 51107647774; earlier commit, not revalidated by run 51120574434).
-- [x] Android release APK and AAB builds (clinic and public variants): previously successful (run 51105056932; earlier commit, not revalidated by run 51120574434).
+## Latest verified CI and Android artifacts (commit `80b097ce34be3b1e3b5bd690987632e332c4d0fb`)
+- [x] Assessment runtime test for rooms 01–20: success (run 51277763027).
+- [x] Session API/report ingestion test: success (run 51277763027).
+- [x] Browser application production build: success (run 51277763027).
+- [x] Full Playwright browser end-to-end suite, including sequential rooms 01–20: success (run 51277763027).
+- [x] Android debug APK build and artifact upload: success (run 51277763057; artifact `YOL-Android-debug-APK`).
+- [x] Public release APK, AAB, and Café Bazaar BIN build and artifact uploads: success (run 51277763283).
+- [x] Clinician release APK, AAB, and BIN build and artifact uploads: success (run 51277763283).
+- [x] Release signing configuration, signed APK build, and AAB build steps completed successfully in both release jobs. The preliminary `Require release signing secrets` step was skipped; the subsequent keystore decode, signing configuration, and signed build steps succeeded.
+- [x] Release artifacts are attached to GitHub Actions run 51277763283: `YOL-Public-Release-APK`, `YOL-Public-Release-AAB`, `YOL-Public-Release-BIN`, `YOL-Clinic-Release-APK`, `YOL-Clinic-Release-AAB`, and `YOL-Clinic-Release-BIN`. Debug APK is attached to run 51277763057.
 
 ## API hardening implemented in this branch (deployment verification pending)
 - [x] Exact configured-origin check rejects browser requests from a different Origin.
