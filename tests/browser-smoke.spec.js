@@ -191,11 +191,91 @@ test("all twenty assessment rooms run in order and produce the final completion 
 });
 
 
-test("clinician dashboard clearly labels shared-token access as a prototype", async ({ page }) => {
+test("clinician dashboard uses individual server accounts and discloses prototype boundaries", async ({ page }) => {
   await page.goto("./clinician.html", { waitUntil: "domcontentloaded" });
   await expect(page).toHaveTitle(/YOL/);
-  await expect(page.locator("body")).toContainText("کلید مشترک مدیر سرور");
-  await expect(page.locator("body")).toContainText("حساب مستقل");
-  await expect(page.locator("body")).toContainText("نام کاربری و رمز عبور پایین فقط قفل محلی آزمایشی هستند");
-  await expect(page.locator("#login")).toContainText("اتصال سروری / ورود محلی آزمایشی");
+  await expect(page.locator("body")).toContainText("حساب مستقل متخصص");
+  await expect(page.locator("body")).toContainText("ساخت حساب مدیر اولیه");
+  await expect(page.locator("#login")).toContainText("ورود با حساب متخصص");
+  await expect(page.locator("#bootstrapAdmin")).toBeVisible();
+  await expect(page.locator("#accountAdminCard")).toBeHidden();
+});
+
+test("specialist signs in with an individual server account and reads a remote report", async ({ page }) => {
+  const sessionToken = "individual-session-token-test";
+  const seenAuthorization = [];
+  await page.route("https://api.yol.test/**", async route => {
+    const request = route.request();
+    const cors = {
+      "access-control-allow-origin": "http://127.0.0.1:4173",
+      "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+      "access-control-allow-headers": "Content-Type, Authorization, X-Bootstrap-Token"
+    };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors, body: "" });
+      return;
+    }
+    const url = new URL(request.url());
+    if (url.pathname === "/api/auth/login") {
+      await route.fulfill({
+        status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ token: sessionToken, expiresInSeconds: 28800, user: { id: "clinician-1", username: "reviewer-one", role: "clinician" } })
+      });
+      return;
+    }
+    seenAuthorization.push(request.headers().authorization);
+    if (url.pathname === "/api/patients") {
+      await route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({ patients: [{ code: "P-90001", name: "Remote Test Patient" }] }) });
+      return;
+    }
+    if (url.pathname === "/api/sessions/REMOTE-SESSION-01") {
+      await route.fulfill({
+        status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({
+          id: "REMOTE-SESSION-01", playerCode: "P-90001", completed: true,
+          report: {
+            playerCode: "P-90001", sessionId: "REMOTE-SESSION-01", sessionStart: "2026-12-22T10:00:00.000Z",
+            events: [], eventCount: 0, completedRooms: ["ROOM_01"],
+            assessmentRoomSummary: { ROOM_01: { investigationArea: "response_selection_inhibition", responseCount: 4, correctResponses: 3, meanResponseLatencyMs: 520, completionStatus: "completed" } },
+            dataQuality: { observedRooms: ["ROOM_01"], missingRooms: [] },
+            specialistReportEn: {
+              title: "YOL Specialist Assessment Report", purpose: "Structured descriptive observations.",
+              interpretationBoundary: "This report is not a diagnosis.", scopeLimitations: ["Prototype only."],
+              observedBehavior: "Descriptive task results.", roomObservations: [],
+              assessmentRooms: { ROOM_01: { investigationArea: "response_selection_inhibition", responseCount: 4, correctResponses: 3, meanResponseLatencyMs: 520, completionStatus: "completed" } }
+            }
+          }
+        })
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200, headers: cors, contentType: "application/json",
+      body: JSON.stringify({ sessions: [{ id: "REMOTE-SESSION-01", sessionId: "REMOTE-SESSION-01", playerCode: "P-90001", receivedAt: "2026-12-22T10:00:00.000Z", completed: true, eventCount: 12 }] })
+    });
+  });
+
+  await page.goto("./clinician.html", { waitUntil: "networkidle" });
+  await page.locator("#apiUrl").fill("https://api.yol.test");
+  await page.locator("#username").fill("reviewer-one");
+  await page.locator("#pin").fill("YOL-reviewer-password-2026!");
+  await page.locator("#login").click();
+
+  await expect(page.locator("#app")).toBeVisible();
+  await expect(page.locator("#authStatus")).toContainText("reviewer-one");
+  await expect(page.locator("#results")).toContainText("Remote Test Patient");
+  await page.locator('[data-record-code="P-90001"]').click();
+  await expect(page.locator("#patientCard")).toContainText("REMOTE-SESSION-01");
+  await page.locator('[data-remote-session="REMOTE-SESSION-01"]').click();
+  await expect(page.locator("#reportCard")).toBeVisible();
+  await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-01");
+
+  expect(seenAuthorization.length).toBeGreaterThanOrEqual(3);
+  expect(seenAuthorization.every(value => value === "Bearer " + sessionToken)).toBe(true);
+  const persisted = await page.evaluate(() => ({
+    local: Object.keys(localStorage).some(key => /token/i.test(key)),
+    session: sessionStorage.getItem("yol_access_token")
+  }));
+  expect(persisted.local).toBe(false);
+  expect(persisted.session).toBe(sessionToken);
 });
