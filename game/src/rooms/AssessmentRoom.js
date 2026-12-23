@@ -366,9 +366,11 @@ export class AssessmentRoom {
     const correct = this.noGo ? false : (preferenceOnly || ambiguous ? null : selectedOption === this.expectedOption);
     const responseType = this.noGo
       ? "commission_error_on_no_go"
-      : ambiguous
-        ? (selectedOption === 3 ? "uncertainty_acknowledged" : "choice_under_ambiguity")
-        : preferenceOnly ? "preference_choice" : "cue_selection";
+      : this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient"
+        ? "insufficient_information_choice"
+        : ambiguous
+          ? (selectedOption === 3 ? "uncertainty_acknowledged" : "choice_under_ambiguity")
+          : preferenceOnly ? "preference_choice" : "cue_selection";
     const response = {
       trialIndex: this.trialIndex + 1,
       selectedOption,
