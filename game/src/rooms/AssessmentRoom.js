@@ -266,7 +266,9 @@ export class AssessmentRoom {
     this.secondaryFlashesShown = 0;
     this.secondaryFlashOn = false;
     this.secondaryFlashSequenceDone = this.roomNumber !== 18 || this.dividedAttentionPhase === "primary_only";
-    this.nextSecondaryFlashAt = this.roomNumber === 18 && this.dividedAttentionPhase !== "primary_only" ? this.trialInitiatedAt + 180 : 0;
+    this.secondaryFlashSequenceStartedAt = this.roomNumber === 18 && this.dividedAttentionPhase !== "primary_only" ? this.trialInitiatedAt + 180 : 0;
+    this.secondaryFlashSequenceDurationMs = (this.secondaryExpectedCount || 0) * 300;
+    this.nextSecondaryFlashAt = this.secondaryFlashSequenceStartedAt;
     if (this.distractorCue && this.roomNumber === 18) this.distractorCue.visible = false;
     this.integratedCheckTrial = this.roomNumber === 20 ? this.integratedCheckSchedule[this.trialIndex] : null;
     this.rule = this.roomNumber === 19 ? this.cognitiveFlexibilitySchedule[this.trialIndex] : this.roomNumber === 20 ? this.integratedCheckTrial.rule : "MATCH_CUE";
@@ -666,23 +668,29 @@ export class AssessmentRoom {
       this.tracker.log("ASSESSMENT_STIMULUS_PRESENTED", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_LATENCY", taskVersion: this.taskVersion, stimulusDelayMs: this.stimulusDelayMs, foreperiodMs: this.responseLatencyTrial.foreperiodMs, responseLatencyTrialType: this.responseLatencyTrial.trialType, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs, catchWindow: this.noGo });
       return;
     }
-    if (this.roomNumber === 18 && !this.secondaryFlashSequenceDone && now >= this.nextSecondaryFlashAt) {
-      if (!this.secondaryFlashOn) {
-        this.distractorCue.visible = true;
-        this.secondaryFlashOn = true;
-        this.secondaryFlashesShown += 1;
-        this.nextSecondaryFlashAt = now + 130;
-      } else {
-        this.distractorCue.visible = false;
+    if (this.roomNumber === 18 && !this.secondaryFlashSequenceDone && now >= this.secondaryFlashSequenceStartedAt) {
+      const elapsed = now - this.secondaryFlashSequenceStartedAt;
+      const completedPulses = Math.min(this.secondaryExpectedCount, Math.floor(elapsed / 300));
+      const pulsePhaseMs = elapsed % 300;
+      this.secondaryFlashesShown = Math.min(this.secondaryExpectedCount, completedPulses + 1);
+      this.secondaryFlashOn = elapsed < this.secondaryFlashSequenceDurationMs && pulsePhaseMs < 120;
+      if (this.distractorCue) this.distractorCue.visible = this.secondaryFlashOn;
+      if (elapsed >= this.secondaryFlashSequenceDurationMs) {
+        this.secondaryFlashSequenceDone = true;
         this.secondaryFlashOn = false;
-        this.secondaryFlashesRemaining -= 1;
-        if (this.secondaryFlashesRemaining <= 0) {
-          this.secondaryFlashSequenceDone = true;
-          if (this.secondaryPhase === 1) {
-            const hint = document.getElementById("pg-hint");
-            if (hint) hint.textContent = "حالا تعداد چشمک‌های نشانه کناری را انتخاب کن: یک، دو یا سه.";
-          }
-        } else this.nextSecondaryFlashAt = now + 170;
+        if (this.distractorCue) this.distractorCue.visible = false;
+        this.secondaryFlashesShown = this.secondaryExpectedCount;
+        this.tracker.log("ASSESSMENT_SECONDARY_SEQUENCE_COMPLETED", {
+          roomId: this.roomId, taskType: "DIVIDED_ATTENTION_SECONDARY",
+          taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1,
+          expectedFlashCount: this.secondaryExpectedCount,
+          shownFlashCount: this.secondaryFlashesShown,
+          stimulusAvailable: Boolean(this.distractorCue)
+        });
+        if (this.secondaryPhase === 1) {
+          const hint = document.getElementById("pg-hint");
+          if (hint) hint.textContent = "حالا تعداد چشمک‌های نشانه کناری را انتخاب کن: یک، دو یا سه.";
+        }
       }
     }
     if (this.noGo && !this.noGoRecorded && now >= this.noGoDeadline) {
