@@ -110,6 +110,25 @@ export class PostgresStorage {
     return mapAccount(result.rows[0]);
   }
 
+  async createInitialAdmin(account) {
+    return this.transaction(async client => {
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('yol_initial_admin')::bigint)");
+      const count = await this.countAccounts(client);
+      if (count !== 0) {
+        const error = new Error("Initial administrator has already been created");
+        error.status = 409;
+        throw error;
+      }
+      const result = await client.query(
+        `INSERT INTO clinicians (id, username, role, active, created_at, created_by, password_salt, password_hash)
+         VALUES ($1,$2,'admin',true,$3,'bootstrap',$4,$5) RETURNING *`,
+        [account.id || randomUUID(), account.username, account.createdAt || new Date().toISOString(),
+          account.salt, account.passwordHash]
+      );
+      return mapAccount(result.rows[0]);
+    });
+  }
+
   async deactivateAccount(username, actorUsername) {
     return this.transaction(async client => {
       const accountResult = await client.query("SELECT * FROM clinicians WHERE username = $1 FOR UPDATE", [username]);
