@@ -278,10 +278,11 @@ test("specialist signs in with an individual server account and reads a remote r
   await expect(page.locator("#reportCard")).toBeVisible();
   await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-01");
   await expect(page.locator("#reportCard")).toContainText("گزارش توصیفی ۲۰ اتاق");
-  await expect(page.locator("#reportCard")).toContainText("dividedAttentionSummary");
-  await expect(page.locator("#reportCard")).toContainText("cognitiveFlexibilitySummary");
-  await expect(page.locator("#reportCard")).toContainText("integratedReliabilitySummary");
+  await expect(page.locator("#reportCard")).toContainText("توجه تقسیم‌شده");
+  await expect(page.locator("#reportCard")).toContainText("انعطاف‌پذیری شناختی");
+  await expect(page.locator("#reportCard")).toContainText("بررسی یکپارچگی");
   await expect(page.locator("#reportCard #exportJson")).toBeVisible();
+  await expect(page.locator("#reportCard")).toContainText("نمونه اولیه؛ صرفاً توصیفی");
   const jsonDownloadPromise = page.waitForEvent("download");
   await page.locator("#reportCard #exportJson").click();
   const jsonDownload = await jsonDownloadPromise;
