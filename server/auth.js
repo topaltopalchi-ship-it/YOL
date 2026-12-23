@@ -122,6 +122,28 @@ export class AuthService {
     }
 
     const passwordData = await this.passwordRecord(password);
+    // Re-read after the asynchronous password derivation to prevent two concurrent
+    // bootstrap requests (or duplicate account requests) from racing each other.
+    const latestAccounts = this.accounts();
+    const stillFirstAccount = latestAccounts.length === 0;
+    if (firstAccount && !stillFirstAccount) {
+      const error = new Error("Initial administrator has already been created");
+      error.status = 409;
+      throw error;
+    }
+    if (!firstAccount) {
+      const latestActor = latestAccounts.find(item => item.username === actor.username && item.active);
+      if (!latestActor || latestActor.role !== "admin") {
+        const error = new Error("Administrator account is no longer active");
+        error.status = 403;
+        throw error;
+      }
+      if (latestAccounts.some(item => item.username === normalized)) {
+        const error = new Error("Username already exists");
+        error.status = 409;
+        throw error;
+      }
+    }
     const account = {
       id: randomUUID(),
       username: normalized,
@@ -131,8 +153,8 @@ export class AuthService {
       createdBy: firstAccount ? "bootstrap" : actor.username,
       ...passwordData
     };
-    accounts.push(account);
-    this.writeAccounts(accounts);
+    latestAccounts.push(account);
+    this.writeAccounts(latestAccounts);
     this.recordAudit(firstAccount ? "BOOTSTRAP_ADMIN_CREATED" : "CLINICIAN_CREATED", firstAccount ? "bootstrap" : actor.username, normalized, req, { role: account.role });
     return { id: account.id, username: account.username, role: account.role, active: account.active, createdAt: account.createdAt };
   }
@@ -207,6 +229,11 @@ export class AuthService {
       throw error;
     }
     if (!account.active) return { username: normalized, active: false };
+    if (account.role === "admin" && accounts.filter(item => item.active && item.role === "admin").length <= 1) {
+      const error = new Error("The last active administrator cannot be deactivated");
+      error.status = 409;
+      throw error;
+    }
     account.active = false;
     account.deactivatedAt = new Date().toISOString();
     account.deactivatedBy = actor.username;
