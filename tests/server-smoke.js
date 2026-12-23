@@ -47,6 +47,7 @@ async function assertProductionGuard(envPatch, expectedMessage) {
 }
 
 const base = `http://127.0.0.1:${port}`;
+let adminAuthorization = "Bearer admin-token";
 
 async function waitForServer() {
   for (let i = 0; i < 50; i += 1) {
@@ -91,10 +92,72 @@ try {
   const healthCors = health.headers.get("access-control-allow-origin");
   assert.equal(healthCors, "http://test.local");
   assert.equal(health.headers.get("cache-control"), "no-store");
+
   assert.equal(health.headers.get("x-content-type-options"), "nosniff");
+
+  const bootstrap = await request("/api/clinicians", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Bootstrap-Token": "admin-token"
+    },
+    body: JSON.stringify({ username: "yol-admin", password: "YOL-admin-password-2026!" })
+  });
+  assert.equal(bootstrap.status, 201);
+  assert.equal((await bootstrap.json()).clinician.role, "admin");
+
+  const adminLogin = await request("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "yol-admin", password: "YOL-admin-password-2026!" })
+  });
+  assert.equal(adminLogin.status, 200);
+  const adminSession = await adminLogin.json();
+  assert.ok(adminSession.token);
+  assert.equal(adminSession.user.role, "admin");
+  adminAuthorization = "Bearer " + adminSession.token;
+
+  const me = await request("/api/auth/me", { headers: { Authorization: adminAuthorization } });
+  assert.equal(me.status, 200);
+  assert.equal((await me.json()).user.username, "yol-admin");
+
+  const createdClinician = await request("/api/clinicians", {
+    method: "POST",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "reviewer-one", password: "YOL-reviewer-password-2026!", role: "clinician" })
+  });
+  assert.equal(createdClinician.status, 201);
+  assert.equal((await createdClinician.json()).clinician.role, "clinician");
+
+  const clinicianLogin = await request("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "reviewer-one", password: "YOL-reviewer-password-2026!" })
+  });
+  assert.equal(clinicianLogin.status, 200);
+  const clinicianSession = await clinicianLogin.json();
+  const clinicianAuthorization = "Bearer " + clinicianSession.token;
+
+  const clinicianCannotManageAccounts = await request("/api/clinicians", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal(clinicianCannotManageAccounts.status, 403);
+  const clinicianCannotReadAudit = await request("/api/audit", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal(clinicianCannotReadAudit.status, 403);
+
+  const adminCanListAccounts = await request("/api/clinicians", { headers: { Authorization: adminAuthorization } });
+  assert.equal(adminCanListAccounts.status, 200);
+  assert.equal((await adminCanListAccounts.json()).clinicians.length, 2);
+
 
   const unauthorized = await request("/api/sessions");
   assert.equal(unauthorized.status, 401);
+  const adminTokenCannotReadSessionData = await request("/api/sessions", {
+    headers: { Authorization: "Bearer admin-token" }
+  });
+  assert.equal(adminTokenCannotReadSessionData.status, 401);
 
   const preflight = await request("/api/sessions", {
     method: "OPTIONS",
@@ -115,7 +178,7 @@ try {
   assert.equal(rejectedOrigin.status, 403);
 
   const rejectedPrefixRoute = await request("/api/patients-extra", {
-    headers: { Authorization: "Bearer admin-token" }
+    headers: { Authorization: adminAuthorization }
   });
   assert.equal(rejectedPrefixRoute.status, 404);
 
@@ -341,6 +404,24 @@ try {
   assert.equal(rateLimited?.status, 429);
 
 
+
+  const deactivate = await request("/api/clinicians/reviewer-one", {
+    method: "PATCH",
+    headers: { Authorization: adminAuthorization }
+  });
+  assert.equal(deactivate.status, 200);
+  const revokedSession = await request("/api/auth/me", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal(revokedSession.status, 401);
+
+  const audit = await request("/api/audit?limit=100", {
+    headers: { Authorization: adminAuthorization }
+  });
+  assert.equal(audit.status, 200);
+  const auditEntries = (await audit.json()).entries;
+  assert.ok(auditEntries.some(item => item.action === "SESSION_REPORT_VIEWED" && item.actor === "yol-admin"));
+  assert.ok(auditEntries.some(item => item.action === "CLINICIAN_DEACTIVATED" && item.target === "reviewer-one"));
 
   console.log("PsychGame API smoke test passed");
 } finally {
