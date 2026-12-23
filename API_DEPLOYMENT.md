@@ -33,7 +33,7 @@ Clinician passwords are stored as scrypt-derived hashes. Login creates a random 
 - Administrator role: additionally manage accounts, deactivate accounts, and read audit records.
 - `ADMIN_TOKEN`: initial account bootstrap only; it cannot read patient/session records after account setup.
 
-The current role model is coarse-grained: every active clinician can read all server patient/session records. Per-patient assignment and narrower access scopes are not yet implemented. The API also uses local JSON files and an in-memory IP limiter; verify persistent-volume backups and deploy a shared edge/reverse-proxy limiter before scaling.
+Clinician accounts can read only patient records explicitly assigned to their username; session-list and individual-report endpoints enforce the same assignment. Administrators can assign or revoke a patient for an active clinician. Fine-grained actions within a patient file and organizational/clinic-level tenancy are not yet implemented. The API also uses local JSON files and an in-memory IP limiter; verify persistent-volume backups and deploy a shared edge/reverse-proxy limiter before scaling.
 
 ## Production verification
 
