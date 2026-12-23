@@ -108,7 +108,7 @@ A separate mobile-friendly clinician dashboard is built at `clinician.html`. It 
 
 A specialist can create a patient record, give the generated patient code to the patient, and start the game with `?patientCode=P-xxxxxx`. The game records that assigned code instead of generating a new player code.
 
-**Important:** never place `ADMIN_TOKEN` in a `VITE_*` variable. It is accepted only for the first administrator bootstrap and cannot read patient/session records. Active clinicians can currently access all server patient/session records; per-patient assignment and granular permissions are not implemented. The API still uses JSON-file storage and an in-memory IP limiter, so independent security/privacy review, managed persistent storage, retention/deletion workflows, consent, and clinical/psychometric validation remain required before real-patient use.
+**Important:** never place `ADMIN_TOKEN` in a `VITE_*` variable. It is accepted only for the first administrator bootstrap and cannot read patient/session records. Active clinicians can access only patient records explicitly assigned to their account; administrators can grant or revoke assignments. Fine-grained permissions within a patient file and organizational/clinic-level tenancy remain unimplemented. The API still uses JSON-file storage and an in-memory IP limiter, so independent security/privacy review, managed persistent storage, retention/deletion workflows, consent, and clinical/psychometric validation remain required before real-patient use.
 
 ## Local development Session API
 
