@@ -1,50 +1,77 @@
-# API Deployment Template
+# YOL API deployment
 
-This repository publishes the browser application through GitHub Pages. The Node session API is deployed separately.
+The browser application and the Node API are separate deployments. GitHub Pages publishes the browser application; it does not provision or deploy the API, PostgreSQL, secrets, or persistent storage.
 
-## Container environment
+## Production architecture
 
-Use `Dockerfile.api` on a Node-capable host with a persistent volume mounted at `/data`.
+Use a managed PostgreSQL database and run the API container from `Dockerfile.api` on a Node/container host. Put the API behind a managed HTTPS endpoint or reverse proxy. Do not expose the database publicly.
 
-Required server-side variables:
+Required server environment:
+
 - `NODE_ENV=production`
-- `AUTHOR_TOKEN` — browser-exposed ingestion token; authorizes session submission only.
-- `ADMIN_TOKEN` — one-time bootstrap secret for the first administrator account. It is not a clinician login and must never be exposed in a `VITE_*` variable.
-- `CORS_ORIGIN` — exact HTTPS game origin.
-- `PORT` — normally `8787`.
-- `DATA_DIR` — persistent, access-controlled storage; defaults to `/data` in the container.
+- `PORT=8787` (or the port assigned by the host)
+- `STORAGE_DRIVER=postgres`
+- `DATABASE_URL` — private PostgreSQL connection string
+- `PGSSLMODE=verify-full` when the provider supplies a verifiable TLS certificate chain; use the provider's documented CA configuration if needed
+- `AUTHOR_TOKEN` — at least 32 random characters; authorizes session ingestion only
+- `ADMIN_TOKEN` — a different, at least 32-character one-time bootstrap secret
+- `CORS_ORIGIN` — exact HTTPS origin of the published game/dashboard, with no wildcard
+- `PGPOOL_MAX` — optional pool size; defaults to 10 and is capped at 20
 
-The API stores sessions, clinician password hashes, hashed login-session tokens, and audit records in separate JSON files under `DATA_DIR`. Protect the volume and backups as sensitive behavioral data. File-based storage is a controlled prototype design and should be migrated to a managed database before multi-instance production use.
+Never put `DATABASE_URL`, `ADMIN_TOKEN`, or server-side secrets in the browser build or in any `VITE_*` variable. `VITE_AUTHOR_TOKEN` is intentionally visible to browser users and is not a secret.
+
+## Database initialization
+
+Provision a managed PostgreSQL database first. Apply the schema manually using a trusted operator environment:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f server/migrations/001_initial_postgres.sql
+```
+
+The API does not automatically apply migrations. Confirm all six expected tables exist before starting the API in PostgreSQL mode. Configure encrypted automated backups and perform a restore test before accepting any real records.
+
+If importing existing JSON records, follow the dry-run-first procedure in README.md. Stop uploads, take a separate copy of the complete source data directory, preview the import, create and verify a database backup, then apply and reconcile record counts. Do not delete the source JSON files after import.
+
+## Browser build configuration
+
+The GitHub Pages workflow reads these repository Actions variables at build time:
+
+- `VITE_API_URL` — public HTTPS API base URL
+- `VITE_DATA_UPLOAD_ENABLED` — leave unset or set to `false` until consent, server authorization, and privacy procedures are verified
+- `VITE_AUTHOR_TOKEN` — public ingestion token matching the server's `AUTHOR_TOKEN`; it can be seen in the browser bundle and must only grant POST session ingestion
+
+The upload feature defaults to disabled. Do not enable it for real participants until the production API, consent wording, retention/deletion operations, backup/restore, and security review are complete. Setting these variables does not deploy the API.
 
 ## First administrator setup
 
-1. Deploy the API with a strong random `ADMIN_TOKEN` (at least 32 characters) and `NODE_ENV=production`.
+1. Deploy the API with PostgreSQL configured and strong, distinct `AUTHOR_TOKEN` and `ADMIN_TOKEN` values.
 2. Open the specialist dashboard over HTTPS and enter the API URL.
 3. In “Initial administrator setup”, provide the bootstrap token, administrator username, and a password of at least 12 characters.
-4. The bootstrap endpoint only creates the first account when no clinician accounts exist. Afterward, new accounts can only be created by an authenticated administrator.
-5. Sign in with the new administrator username and password. Do not reuse or distribute the bootstrap token as a clinician credential.
+4. The bootstrap endpoint only creates the first account when no clinician accounts exist.
+5. Sign in with the new administrator username and password. Never reuse or distribute the bootstrap token as a clinician credential.
 
-Clinician passwords are stored as scrypt-derived hashes. Login creates a random bearer session token; only its SHA-256 hash is stored server-side. The dashboard keeps the token in browser session storage, and logout revokes it. Sessions expire after eight hours. Administrators can create clinician/admin accounts, deactivate accounts (which revokes their sessions), and review access audit events.
+Passwords are stored as scrypt-derived hashes. Login creates a random bearer session token; only its SHA-256 hash is stored server-side. The dashboard keeps the token in browser session storage. Sessions expire after eight hours. Deactivation revokes active sessions.
 
 ## Authorization boundaries
 
-- `AUTHOR_TOKEN`: POST `/api/sessions` only; it is exposed in the player application and is not an administrator credential.
-- Individual clinician bearer token: read patient/session data and create patient records.
-- Administrator role: additionally manage accounts, deactivate accounts, and read audit records.
-- `ADMIN_TOKEN`: initial account bootstrap only; it cannot read patient/session records after account setup.
+- `AUTHOR_TOKEN`: POST `/api/sessions` only; it is exposed in the player application and cannot read patient/session records.
+- Individual clinician bearer token: read assigned patient/session data and create patient records.
+- Administrator role: additionally manage accounts, assignments, and audit records.
+- `ADMIN_TOKEN`: initial account bootstrap only.
 
-Clinician accounts can read only patient records explicitly assigned to their username; session-list and individual-report endpoints enforce the same assignment. Administrators can assign or revoke a patient for an active clinician. Fine-grained actions within a patient file and organizational/clinic-level tenancy are not yet implemented. The API also uses local JSON files and an in-memory IP limiter; verify persistent-volume backups and deploy a shared edge/reverse-proxy limiter before scaling.
+Clinicians can read only patients assigned to their username. Fine-grained permissions within a patient file and organizational/clinic-level tenancy are not implemented.
 
-## Production verification
+## Operational and release gates
 
-- Verify public HTTPS and exact-origin CORS.
-- Verify initial administrator bootstrap succeeds once and fails after the first account exists.
-- Verify invalid credentials are rejected and login throttling is active.
-- Verify a clinician cannot list accounts or read audit logs.
-- Verify an administrator can create/deactivate accounts and that deactivation immediately revokes the target's active session.
-- Verify the `AUTHOR_TOKEN` cannot read any patient/session endpoint.
-- Restart/redeploy and confirm sessions, account hashes, and audit records remain on persistent storage.
-- Test backup/restore, retention, export, correction, and deletion procedures.
-- Complete an independent security/privacy review before any real-patient use.
+Before any real-patient use, verify:
 
-The repository does not contain production credentials or deploy the Node API automatically.
+- HTTPS, exact-origin CORS, and server-side secret configuration.
+- PostgreSQL TLS, least-privilege database credentials, backups, restore, and migration rollback/recovery.
+- Bootstrap succeeds only once; clinician role boundaries and immediate session revocation work.
+- The ingestion token cannot read patient or session records.
+- Persistent records survive API restart and host redeployment.
+- Shared/edge rate limiting, proxy-aware client IP handling, monitoring, and alerting are configured.
+- Consent, retention, export, correction, and deletion procedures are tested.
+- Independent security/privacy review and independent clinical/psychometric validation are complete.
+
+The repository does not contain production credentials and cannot deploy the Node API or provision production infrastructure automatically. Use synthetic/test data until every applicable gate has been completed.
