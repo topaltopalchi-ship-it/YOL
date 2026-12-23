@@ -89,7 +89,8 @@ assert.equal(dispatched.length, 21);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 184);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 13);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").every(event => event.correct === true), true);
-assert.equal(new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion)).size, 1);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.7.0", "1.8.0"]);
+assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
 
