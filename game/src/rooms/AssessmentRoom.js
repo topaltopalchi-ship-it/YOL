@@ -344,7 +344,7 @@ export class AssessmentRoom {
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
       ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, targetMapping: this.expectedOption } : {}),
       ...(this.roomNumber === 18 ? { dividedAttentionPhase: this.dividedAttentionPhase } : {}),
-      ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1, perseverativeResponse: this.cognitiveFlexibilityRuleTransitionType === "switch" && selectedOption === (this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : (this.expectedOption + 1) % 3) } : {}),
+      ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1 } : {}),
       targetFrequency: this.roomNumber === 9 ? 0.75 : null,
       ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, responseScored: false, preferenceOnly: true } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {})
@@ -479,7 +479,7 @@ export class AssessmentRoom {
       rule: this.noGo ? "NO_GO" : this.rule,
       ...(this.uncertaintyTrial ? { informationQuality: this.uncertaintyTrial.informationQuality } : {}),
       ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, perseverativeResponse: this.trialIndex >= 9 && selectedOption === 1, targetMapping: this.expectedOption } : {}),
-      ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1 } : {})
+      ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1, perseverativeResponse: this.cognitiveFlexibilityRuleTransitionType === "switch" && selectedOption === (this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : (this.expectedOption + 1) % 3) } : {})
     };
     this.responses.push(response);
     if (this.roomNumber === 12) {
