@@ -286,6 +286,7 @@ window.psychGame = {
       trialIndex: activeRoom.trialIndex,
       trialCount: activeRoom.trialCount,
       expectedOption: activeRoom.expectedOption,
+      uncertaintyPhase: activeRoom.uncertaintyPhase,
       noGo: activeRoom.noGo,
       stimulusVisible: activeRoom.stimulusVisible,
       memoryPhase: activeRoom.memoryPhase,
