@@ -35,7 +35,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = "1.6.0";
+    this.taskVersion = "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -46,7 +46,7 @@ export class AssessmentRoom {
     this.trialStartedAt = 0;
     this.responses = [];
     this.expectedOption = 0;
-    this.trialCount = this.roomNumber === 1 || this.roomNumber === 9 ? 12 : this.roomNumber === 2 || this.roomNumber === 10 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
+    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 || this.roomNumber === 10 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
     this.trialInitiatedAt = 0;
     this.stimulusDelayMs = 0;
     this.stimulusVisible = true;
@@ -173,7 +173,7 @@ export class AssessmentRoom {
     this.stimulusVisible = this.stimulusDelayMs === 0;
     this.trialStartedAt = this.stimulusVisible ? this.trialInitiatedAt : 0;
     this.cue.visible = this.stimulusVisible;
-    this.noGo = ([1, 9].includes(this.roomNumber) && this.trialIndex % 4 === 3) || (this.roomNumber === 15 && this.trialIndex % 3 === 2);
+    this.noGo = (this.roomNumber === 1 && this.trialIndex % 4 === 3) || (this.roomNumber === 9 && [2, 6, 9, 15, 20, 23, 27, 30].includes(this.trialIndex)) || (this.roomNumber === 15 && this.trialIndex % 3 === 2);
     this.noGoDeadline = this.noGo ? this.trialStartedAt + 1400 : 0;
     this.noGoRecorded = false;
     this.secondaryPhase = 0;
@@ -196,6 +196,7 @@ export class AssessmentRoom {
       : this.roomNumber === 4 ? this.routeCosts.indexOf(Math.min(...this.routeCosts))
       : this.roomNumber === 13 ? 1
       : this.roomNumber === 10 ? consistencySequence[this.trialIndex]
+      : this.roomNumber === 9 ? (this.trialIndex * 5 + Math.floor(this.trialIndex / 4) * 2 + 1) % 3
       : (this.trialIndex * 2 + this.roomNumber) % 3;
     const cueIndex = this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption;
     const cueColor = this.noGo ? 0x252b32 : (ambiguous || preferenceOnly || memoryTask) ? 0x89919a : COLORS[cueIndex];
@@ -216,7 +217,9 @@ export class AssessmentRoom {
       cueIndex: Number.isInteger(cueIndex) ? cueIndex : null,
       responseScored: !preferenceOnly && !ambiguous && !this.noGo,
       stimulusDelayMs: this.stimulusDelayMs,
-      distractorIndex: this.roomNumber === 11 ? (cueIndex + 1) % 3 : null
+      distractorIndex: this.roomNumber === 11 ? (cueIndex + 1) % 3 : null,
+      stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
+      targetFrequency: this.roomNumber === 9 ? 0.75 : null
     });
     if (this.distractorCue && (this.roomNumber === 11 || this.roomNumber === 2)) {
       const distractorIndex = (cueIndex + 1) % 3;
@@ -288,6 +291,7 @@ export class AssessmentRoom {
       expectedOption: Number.isInteger(this.expectedOption) ? this.expectedOption : null,
       correct,
       responseType,
+      stimulusClass: this.roomNumber === 9 ? "target" : undefined,
       responseLatencyMs,
       recheckCount: this.roomNumber === 5 ? this.recheckCount : undefined,
       rule: this.noGo ? "NO_GO" : this.rule
@@ -463,6 +467,7 @@ export class AssessmentRoom {
     this.tracker.log("ASSESSMENT_NO_RESPONSE", {
       roomId: this.roomId, trialIndex: this.trialIndex + 1,
       taskType: this.roomNumber === 9 ? "SUSTAINED_ATTENTION" : "GO_NO_GO", taskVersion: this.taskVersion,
+      stimulusClass: this.roomNumber === 9 ? "non_target" : null,
       responseType: "correct_withholding", correct: true, responseLatencyMs: null
     });
     this.trialIndex += 1;
