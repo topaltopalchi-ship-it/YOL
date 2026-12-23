@@ -13,7 +13,7 @@
     "test:browser": "playwright test",
     "test:smoke": "npm run test:assessment && npm run test:api && npm run test:browser",
     "test:assessment": "node tests/assessment-room.test.js",
-    "test:postgres": "node tests/postgres-storage.test.js && node tests/postgres-auth.test.js && node tests/postgres-api-smoke.js"
+    "test:postgres": "node tests/postgres-storage.test.js && node tests/postgres-auth.test.js && node tests/postgres-api-smoke.js && node tests/json-postgres-migration.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
