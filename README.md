@@ -94,7 +94,7 @@ Server variables:
 
 - `PORT` — API port; defaults to `8787`.
 - `AUTHOR_TOKEN` — bearer token used for session ingestion (`POST /api/sessions`). It is browser-exposed when configured through `VITE_AUTHOR_TOKEN` and is not a secret.
-- `ADMIN_TOKEN` — strong server-only bearer secret required for session and patient reads/writes. In production, it must be at least 32 characters and differ from `AUTHOR_TOKEN`.
+- `ADMIN_TOKEN` — strong server-only, one-time bootstrap secret used only to create the first administrator account. In production, it must be at least 32 characters and differ from `AUTHOR_TOKEN`.
 - `CORS_ORIGIN` — allowed CORS origin; defaults to `*` for local development. In production, the server refuses to start unless this is set to an exact origin.
 
 If `AUTHOR_TOKEN` is enabled, the client must be configured with the matching token for uploads. Never expose `ADMIN_TOKEN` through any `VITE_*` variable.
@@ -103,12 +103,12 @@ If `AUTHOR_TOKEN` is enabled, the client must be configured with the matching to
 
 A separate mobile-friendly clinician dashboard is built at `clinician.html`. It supports two modes:
 
-- **Remote server mode (prototype only):** enter the API HTTPS base URL and the shared server-side `ADMIN_TOKEN`. The dashboard retrieves protected patient and session records from the API. The token is kept in page memory only and is not stored in browser localStorage. This does not identify an individual clinician and must not be used for real patient data.
+- **Remote server mode:** specialists sign in with individual server accounts. The first administrator is created once using the bootstrap `ADMIN_TOKEN`; after that, administrators create clinician accounts and assign `admin` or `clinician` roles. Passwords are stored as scrypt hashes; bearer-token hashes are stored server-side. The dashboard keeps the active token in browser session storage and sends it only over HTTPS.
 - **Local test mode:** a PBKDF2-hashed local PIN, patient list, and session history are stored in the current browser only. This is a convenience lock for test data, not server-grade authentication, and records do not sync across devices.
 
 A specialist can create a patient record, give the generated patient code to the patient, and start the game with `?patientCode=P-xxxxxx`. The game records that assigned code instead of generating a new player code.
 
-**Important:** never place `ADMIN_TOKEN` in a `VITE_*` variable. The current remote access is a shared bearer-token prototype, not individual clinician accounts or role-based access. The username/password fields only protect the local test mode; they are not checked by the server. Production clinical use requires individual identities, audit logs, HTTPS, encrypted database/storage, retention/deletion workflows, consent, and appropriate privacy/legal safeguards.
+**Important:** never place `ADMIN_TOKEN` in a `VITE_*` variable. It is accepted only for the first administrator bootstrap and cannot read patient/session records. Active clinicians can currently access all server patient/session records; per-patient assignment and granular permissions are not implemented. The API still uses JSON-file storage and an in-memory IP limiter, so independent security/privacy review, managed persistent storage, retention/deletion workflows, consent, and clinical/psychometric validation remain required before real-patient use.
 
 ## Local development Session API
 
@@ -150,12 +150,12 @@ The CI workflow also builds the application and runs the browser smoke suite on 
 
 ## Privacy and interpretation
 
-Gameplay events may contain sensitive behavioral information. Production deployments should use HTTPS, exact-origin CORS, server-side access control, storage protection, retention policies, and explicit consent procedures. The API requires separate `AUTHOR_TOKEN` and `ADMIN_TOKEN` values of at least 32 characters in production; the two values must differ. The browser-exposed `VITE_AUTHOR_TOKEN` is not a secret and must not be treated as production credentialing. `ADMIN_TOKEN` must remain server-side and must never be placed in a `VITE_*` variable.
+Gameplay events may contain sensitive behavioral information. Production deployments should use HTTPS, exact-origin CORS, server-side access control, storage protection, retention policies, and explicit consent procedures. The API requires separate `AUTHOR_TOKEN` and `ADMIN_TOKEN` values of at least 32 characters in production; the two values must differ. `AUTHOR_TOKEN` only permits session submission. `ADMIN_TOKEN` is a one-time bootstrap secret for the first administrator account and cannot read patient/session records. Individual clinician accounts use scrypt password hashes, expiring bearer sessions, account deactivation, role checks, and audit records. The browser-exposed `VITE_AUTHOR_TOKEN` is not a secret and must never be treated as an administrator credential.
 
 PsychGame is an assessment-support tool. Its behavioral observations should be interpreted by a qualified professional and must not be presented as an automated clinical diagnosis.
 
 
 ## Storage and specialist access
-The game saves a local session copy and uploads only when the participant has explicitly consented and remote upload is enabled. The Node.js API currently persists sessions and patient records as JSON files; it is not a managed clinical database. The specialist page supports a remote connection using the API base URL and the server-side `ADMIN_TOKEN`, entered at login and held in page memory only. Never put `ADMIN_TOKEN` in a `VITE_*` variable or ship it with the game.
+The game saves a local session copy and uploads only when the participant has explicitly consented and remote upload is enabled. The Node.js API currently persists sessions and patient records as JSON files; it is not a managed clinical database. The specialist page supports individual server login. The first administrator uses `ADMIN_TOKEN` once to bootstrap the initial account; later logins use personal credentials. Never put `ADMIN_TOKEN` in a `VITE_*` variable or ship it with the game.
 
 This remote bearer-token flow is an access-control layer for a controlled prototype, not a complete multi-user clinical identity system. Before real clinical deployment, replace the shared admin token with individual clinician accounts, role-based access, short-lived sessions, audit logs, encrypted database/storage, backup and deletion workflows, and a tested retention policy. Until those controls and independent clinical validation are complete, use test data only.
