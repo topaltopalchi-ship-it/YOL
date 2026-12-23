@@ -163,6 +163,36 @@ export class SpecialistReport {
         postChangeAccuracyRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.correct === true).length / changedRuleResponses.length * 1000) / 1000 : null,
         postChangeResponseSwitchRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.selectedOption !== 1).length / changedRuleResponses.length * 1000) / 1000 : null
       } : null;
+      const responseLatencySummary = roomNumber === 14 ? (() => {
+        const latencyResponses = responses.filter(event => ["simple", "choice"].includes(event.responseLatencyTrialType) && Number.isFinite(event.responseLatencyMs));
+        const valuesFor = type => latencyResponses.filter(event => event.responseLatencyTrialType === type).map(event => Number(event.responseLatencyMs)).sort((a, b) => a - b);
+        const stats = values => {
+          if (!values.length) return { count: 0, medianMs: null, meanMs: null, standardDeviationMs: null };
+          const middle = Math.floor(values.length / 2);
+          const medianMs = values.length % 2 ? values[middle] : Math.round((values[middle - 1] + values[middle]) / 2);
+          const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+          return { count: values.length, medianMs, meanMs: Math.round(mean), standardDeviationMs: Math.round(Math.sqrt(values.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / values.length)) };
+        };
+        const presented = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED");
+        const onsetLateness = presented.map(event => Number(event.stimulusOnsetLatenessMs)).filter(Number.isFinite);
+        const catchTrials = startedTrials.filter(event => event.responseLatencyTrialType === "catch");
+        const catchResponses = responses.filter(event => event.responseLatencyTrialType === "catch");
+        const anticipatory = roomEvents.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE");
+        return {
+          simple: stats(valuesFor("simple")), choice: stats(valuesFor("choice")),
+          catchTrialCount: catchTrials.length,
+          catchFalseAlarmCount: catchResponses.filter(event => event.correct === false).length,
+          correctCatchWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseLatencyTrialType === "catch").length,
+          omittedResponseCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_response_timeout").length,
+          anticipatoryResponseCount: anticipatory.length,
+          foreperiodCounts: Object.fromEntries([700, 900, 1200, 1600].map(value => [String(value), startedTrials.filter(event => event.foreperiodMs === value).length])),
+          stimulusPresentationCount: presented.length,
+          meanStimulusOnsetLatenessMs: onsetLateness.length ? Math.round(onsetLateness.reduce((sum, value) => sum + value, 0) / onsetLateness.length) : null,
+          stimulusOnsetOver100MsCount: onsetLateness.filter(value => value > 100).length,
+          timingQuality: onsetLateness.length === presented.length && onsetLateness.length > 0 && onsetLateness.every(value => value <= 100) ? "within_provisional_100ms_threshold" : "review_required_or_incomplete",
+          timingThresholdNote: "The 100 ms flag is an engineering review threshold, not a validated clinical cutoff. Browser scheduling and input-device latency remain unmeasured."
+        };
+      })() : null;
       const informationQualitySummary = roomNumber === 12 ? Object.fromEntries(["high", "medium", "insufficient"].map(quality => {
         const qualityResponses = responses.filter(event => event.informationQuality === quality);
         const qualityConfidence = confidenceEvents.filter(event => event.informationQuality === quality);
@@ -180,6 +210,7 @@ export class SpecialistReport {
         title: entry?.roomName ?? null,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
         informationQualitySummary,
+        responseLatencySummary,
         responsePatternSummary,
         confidenceRatingCount: confidenceEvents.length,
         flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
