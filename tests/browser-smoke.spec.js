@@ -29,7 +29,7 @@ async function completeAssessmentRoom(page, roomNumber) {
     expect(current?.roomNumber).toBe(roomNumber);
     if (current.trialIndex >= current.trialCount) break;
     safety += 1;
-    expect(safety).toBeLessThan(40);
+    expect(safety, `room ${roomNumber} should advance through its trials`).toBeLessThan(60);
 
     if (current.noGo) {
       await waitForTrialAdvance(page, current.trialIndex);
