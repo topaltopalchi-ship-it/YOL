@@ -160,6 +160,9 @@ jobs:
       - name: Test Worker route contract
         run: node tests/worker-api-route-contract.test.js
 
+      - name: Test Worker session parity
+        run: node tests/worker-session-parity.test.js
+
       - name: Check Worker module syntax and Wrangler config
         run: |
           node --check workers/yol-api/src/auth.js
