@@ -99,7 +99,7 @@ try {
 
   const health = await request("/api/health");
   assert.equal(health.status, 200);
-  assert.deepEqual(await health.json(), { ok: true });
+  assert.deepEqual(await health.json(), { ok: true, storage: "json" });
 
   const healthCors = health.headers.get("access-control-allow-origin");
   assert.equal(healthCors, "http://test.local");
