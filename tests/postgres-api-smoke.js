@@ -125,6 +125,20 @@ try {
   });
   assert.equal(ingest.status, 201);
 
+  const malformedSession = await request("/api/sessions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + authorToken, "Content-Type": "application/json" },
+    body: "{"
+  });
+  assert.equal(malformedSession.status, 400);
+
+  const malformedPatient = await request("/api/patients", {
+    method: "POST",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: "{"
+  });
+  assert.equal(malformedPatient.status, 400);
+
   const patient = await request("/api/patients", {
     method: "POST",
     headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
