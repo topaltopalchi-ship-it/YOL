@@ -268,6 +268,7 @@ export class AssessmentRoom {
     this.secondaryFlashSequenceDone = this.roomNumber !== 18 || this.dividedAttentionPhase === "primary_only";
     this.nextSecondaryFlashAt = this.roomNumber === 18 && this.dividedAttentionPhase !== "primary_only" ? this.trialInitiatedAt + 180 : 0;
     if (this.distractorCue && this.roomNumber === 18) this.distractorCue.visible = false;
+    this.integratedCheckTrial = this.roomNumber === 20 ? this.integratedCheckSchedule[this.trialIndex] : null;
     this.rule = this.roomNumber === 19 ? this.cognitiveFlexibilitySchedule[this.trialIndex] : this.roomNumber === 20 ? this.integratedCheckTrial.rule : "MATCH_CUE";
     this.cognitiveFlexibilityRuleTransitionType = this.roomNumber === 19 ? (this.trialIndex === 0 ? "initial" : this.cognitiveFlexibilitySchedule[this.trialIndex] === this.cognitiveFlexibilitySchedule[this.trialIndex - 1] ? "repeat" : "switch") : null;
     if (this.roomNumber === 13) this.rule = this.trialIndex < 9 ? "TARGET_A" : "TARGET_B";
@@ -293,7 +294,6 @@ export class AssessmentRoom {
       })()))
       : null;
     this.flankerCondition = this.roomNumber === 11 ? this.flankerConditions[this.trialIndex] : null;
-    this.integratedCheckTrial = this.roomNumber === 20 ? this.integratedCheckSchedule[this.trialIndex] : null;
     const uncertaintyConditions = this.roomNumber === 12
       ? (this.uncertaintyConditions || (this.uncertaintyConditions = (() => {
         const conditions = ["high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient"];
