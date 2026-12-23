@@ -52,3 +52,8 @@ Status: planning and compatibility review only. The Worker is not production-rea
 ## Release gate
 
 Do not deploy the current scaffold as the app API. The Worker is currently a non-production scaffold. Real patient data must remain disabled until HTTPS, access control, consent, retention/deletion, backup/restore, security review, and clinical validation gates are independently checked.
+
+
+## Port status update (2026-12-23)
+
+All 14 listed HTTP route handlers have now been added to `workers/yol-api/src/index.js`. This is source-level route coverage only; it is not proof of runtime parity. The Node PostgreSQL adapter invalidates a clinician's previous sessions on new login, while the Worker currently retains them. This intentional behavior difference must be confirmed or reconciled before rollout. Worker runtime integration tests against synthetic data, Hyperdrive connection validation, and deployment secrets remain release blockers.
