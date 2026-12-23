@@ -105,8 +105,8 @@ test("specialist can import an offline YOL session file and open its report", as
 });
 
 
-test("specialist can connect to the protected API without persisting the admin token", async ({ page }) => {
-  const token = "test-admin-token-012345678901234567890123456789";
+test("specialist can connect to the protected API with an individual session token", async ({ page }) => {
+  const token = "test-clinician-session-token-012345678901234567890123";
   const seenAuthorization = [];
   await page.route("https://api.yol.test/**", async route => {
     const request = route.request();
@@ -117,6 +117,15 @@ test("specialist can connect to the protected API without persisting the admin t
     };
     if (request.method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers: cors, body: "" });
+      return;
+    }
+    if (request.url().endsWith("/api/auth/login")) {
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        contentType: "application/json",
+        body: JSON.stringify({ token, user: { username: "reviewer-one", role: "clinician" } })
+      });
       return;
     }
     seenAuthorization.push(request.headers().authorization);
@@ -196,7 +205,8 @@ test("specialist can connect to the protected API without persisting the admin t
 
   await page.goto("clinician.html", { waitUntil: "networkidle" });
   await page.locator("#apiUrl").fill("https://api.yol.test");
-  await page.locator("#adminToken").fill(token);
+  await page.locator("#username").fill("reviewer-one");
+  await page.locator("#pin").fill("test-clinician-password-123");
   await page.locator("#login").click();
 
   await expect(page.locator("#app")).toBeVisible();
@@ -210,7 +220,9 @@ test("specialist can connect to the protected API without persisting the admin t
   expect(seenAuthorization.length).toBeGreaterThanOrEqual(3);
   expect(seenAuthorization.every(value => value === "Bearer " + token)).toBe(true);
   const persistedToken = await page.evaluate(() =>
-    Object.keys(localStorage).some(key => /admin.?token/i.test(key))
+    Object.keys(localStorage).some(key => /access.?token|admin.?token/i.test(key))
   );
   expect(persistedToken).toBe(false);
+  const sessionToken = await page.evaluate(() => sessionStorage.getItem("yol_access_token"));
+  expect(sessionToken).toBe(token);
 });
