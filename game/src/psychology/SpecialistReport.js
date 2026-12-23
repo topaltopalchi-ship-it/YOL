@@ -183,6 +183,19 @@ export class SpecialistReport {
           interpretationNote: "Choices describe preferences only under the displayed hypothetical scenarios. They do not measure fear, avoidance pathology, ability, or real-world behavior; no choice is correct or incorrect."
         };
       })() : null;
+      const delayChoiceSummary = roomNumber === 17 ? (() => {
+        const choices = responses.filter(event => event.responseType === "preference_choice");
+        const optionCounts = { immediate: choices.filter(event => event.selectedOption === 0).length, shortDelay: choices.filter(event => event.selectedOption === 1).length, longDelay: choices.filter(event => event.selectedOption === 2).length };
+        const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+        const conditions = new Set(startedTrials.map(event => event.conditionId).filter(Boolean));
+        return {
+          conditionCount: conditions.size, trialCount: startedTrials.length, responseCount: choices.length,
+          optionCounts, missingResponseCount: Math.max(0, startedTrials.length - choices.length),
+          meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null,
+          hypotheticalOnly: true, scoringStatus: "not_scored",
+          interpretationNote: "These are choices among hypothetical point amounts and delays only. They are not real rewards, a validated measure of impulsivity, or a clinical indicator; no diagnostic inference is supported."
+        };
+      })() : null;
       const responseInhibitionSummary = roomNumber === 15 ? (() => {
         const goTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "go");
         const noGoTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "no_go");
