@@ -310,7 +310,7 @@ export class AssessmentRoom {
       else if (ambiguous) hint.textContent = "نشانه مبهم است؛ اگر اطلاعات کافی نیست، گزینه «نامشخص» را انتخاب کن.";
       else if (this.roomNumber === 13) hint.textContent = this.trialIndex < 9
         ? "قاعده فعلی: محرک نارنجی هدف است. در هر نوبت گزینه هم‌رنگ را انتخاب کن؛ پاسخ‌ها بدون بازخورد ثبت می‌شوند."
-        : "قاعده تغییر کرده است: اکنون محرک سبز هدف است. از این نوبت به بعد گزینه هم‌رنگ سبز را انتخاب کن."
+        : "قاعده تغییر کرده است: اکنون محرک سبز هدف است. از این نوبت به بعد گزینه هم‌رنگ سبز را انتخاب کن.";
       else if (this.roomNumber === 12) hint.textContent = this.uncertaintyTrial.informationQuality === "high"
         ? "کیفیت اطلاعات: روشن. گزینه متناظر با نشانه را انتخاب کن؛ سپس میزان اطمینانت را ثبت کن."
         : this.uncertaintyTrial.informationQuality === "medium"
