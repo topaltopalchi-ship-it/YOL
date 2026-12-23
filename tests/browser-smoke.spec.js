@@ -306,3 +306,80 @@ test("specialist signs in with an individual server account and reads a remote r
   expect(persisted.local).toBe(false);
   expect(persisted.session).toBe(sessionToken);
 });
+
+
+test("administrator can assign and revoke a patient from a clinician in the dashboard", async ({ page }) => {
+  let assignedClinicians = [];
+  const assignmentChanges = [];
+  await page.route("https://api.yol.test/**", async route => {
+    const request = route.request();
+    const cors = {
+      "access-control-allow-origin": "http://127.0.0.1:4173",
+      "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+      "access-control-allow-headers": "Content-Type, Authorization, X-Bootstrap-Token"
+    };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors, body: "" });
+      return;
+    }
+    const url = new URL(request.url());
+    if (url.pathname === "/api/auth/login") {
+      await route.fulfill({
+        status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ token: "admin-session-token-test", expiresInSeconds: 28800, user: { id: "admin-1", username: "yol-admin", role: "admin" } })
+      });
+      return;
+    }
+    if (url.pathname === "/api/patients" && request.method() === "GET") {
+      await route.fulfill({
+        status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ patients: [{ code: "P-90002", name: "Assignment Test Patient", assignedClinicians }] })
+      });
+      return;
+    }
+    if (url.pathname === "/api/sessions" && request.method() === "GET") {
+      await route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({ sessions: [] }) });
+      return;
+    }
+    if (url.pathname === "/api/clinicians" && request.method() === "GET") {
+      await route.fulfill({
+        status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ clinicians: [{ username: "yol-admin", role: "admin", active: true }, { username: "reviewer-one", role: "clinician", active: true }] })
+      });
+      return;
+    }
+    if (url.pathname === "/api/patients/P-90002/assignment" && request.method() === "PATCH") {
+      const body = request.postDataJSON();
+      assignmentChanges.push(body);
+      assignedClinicians = body.assigned ? [body.username] : assignedClinicians.filter(name => name !== body.username);
+      await route.fulfill({
+        status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ patient: { code: "P-90002", name: "Assignment Test Patient", assignedClinicians } })
+      });
+      return;
+    }
+    await route.fulfill({ status: 404, headers: cors, contentType: "application/json", body: JSON.stringify({ error: "Not found" }) });
+  });
+
+  page.on("dialog", dialog => dialog.accept("reviewer-one"));
+  await page.goto("./clinician.html", { waitUntil: "networkidle" });
+  await page.locator("#apiUrl").fill("https://api.yol.test");
+  await page.locator("#username").fill("yol-admin");
+  await page.locator("#pin").fill("YOL-admin-password-2026!");
+  await page.locator("#login").click();
+
+  await expect(page.locator("#app")).toBeVisible();
+  await expect(page.locator("#accountAdminCard")).toBeVisible();
+  await page.locator('[data-record-code="P-90002"]').click();
+  await expect(page.locator("#patientCard")).toContainText("هیچ متخصصی");
+  await page.locator("#assignClinicianToPatient").click();
+  await expect(page.locator("#patientCard")).toContainText("reviewer-one");
+  expect(assignmentChanges).toEqual([{ username: "reviewer-one", assigned: true }]);
+
+  await page.locator("#unassignClinicianFromPatient").click();
+  await expect(page.locator("#patientCard")).toContainText("هیچ متخصصی");
+  expect(assignmentChanges).toEqual([
+    { username: "reviewer-one", assigned: true },
+    { username: "reviewer-one", assigned: false }
+  ]);
+});
