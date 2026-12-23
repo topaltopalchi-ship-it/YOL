@@ -10,6 +10,7 @@ on:
       - "README.md"
       - "tests/**"
       - "package.json"
+      - "Dockerfile.api"
       - "vite.config.js"
       - "playwright.config.js"
       - ".github/workflows/yol-api-checks.yml"
@@ -156,6 +157,9 @@ jobs:
 
       - name: Build browser application
         run: npm run build
+
+      - name: Build production API Docker image
+        run: docker build --file Dockerfile.api --tag yol-api-ci .
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
