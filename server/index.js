@@ -348,6 +348,7 @@ const server = http.createServer(async (req, res) => {
         writeSessions(sessions.slice(-5000));
         return send(res, 201, { ok: true, id: record.id });
       } catch (error) {
+        if (error instanceof SyntaxError) return send(res, 400, { error: "Invalid JSON" });
         if (error?.code === "STORAGE_READ_FAILURE") {
           console.error(error.message);
           return send(res, 500, { error: "Stored session data is unavailable; no data was overwritten" });
@@ -403,6 +404,7 @@ const server = http.createServer(async (req, res) => {
         await authService.recordAudit("PATIENT_CREATED", actor.username, code, req);
         return send(res, 201, { ok: true, patient });
       } catch (error) {
+        if (error instanceof SyntaxError) return send(res, 400, { error: "Invalid JSON" });
         if (error?.code === "STORAGE_READ_FAILURE") {
           console.error(error.message);
           return send(res, 500, { error: "Stored patient data is unavailable; no data was overwritten" });
@@ -486,6 +488,7 @@ const server = http.createServer(async (req, res) => {
         await authService.recordAudit(assigned ? "PATIENT_ASSIGNED" : "PATIENT_UNASSIGNED", actor.username, code, req, { clinician: username });
         return send(res, 200, { patient: { code: patient.code, assignedClinicians: patient.assignedClinicians } });
       } catch (error) {
+        if (error instanceof SyntaxError) return send(res, 400, { error: "Invalid JSON" });
         if (error?.code === "AUTH_STORAGE_FAILURE" || error?.code === "STORAGE_READ_FAILURE") return send(res, 500, { error: error.message });
         if (storage) {
           console.error("PostgreSQL patient assignment failed:", error);
