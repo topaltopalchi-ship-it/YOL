@@ -421,7 +421,7 @@ export class AssessmentRoom {
     }
     this.noGoRecorded = true;
     this.responseDeadline = 0;
-    this.tracker.log("ASSESSMENT_RESPONSE",
+    this.tracker.log("ASSESSMENT_RESPONSE", {
       roomId: this.roomId,
       investigationArea: this.spec.investigationArea,
       taskType: this.getTaskType(),
