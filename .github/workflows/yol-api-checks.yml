@@ -36,7 +36,27 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: yol
+          POSTGRES_PASSWORD: yol-ci-password
+          POSTGRES_DB: yol_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U yol -d yol_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: yol
+      PGPASSWORD: yol-ci-password
+      PGDATABASE: yol_test
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -72,6 +92,36 @@ jobs:
               }));
             }
           '
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Validate PostgreSQL schema migration
+        run: |
+          psql -v ON_ERROR_STOP=1 -f server/migrations/001_initial_postgres.sql
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          INSERT INTO clinicians (id, username, role, active, created_at, created_by, password_salt, password_hash)
+          VALUES ('00000000-0000-4000-8000-000000000001', 'ci-admin', 'admin', true, now(), 'bootstrap', 'salt', 'hash');
+          INSERT INTO patients (code, name, created_at) VALUES ('CI-PATIENT', 'CI schema test', now());
+          INSERT INTO patient_assignments (patient_code, clinician_username, assigned_by)
+          VALUES ('CI-PATIENT', 'ci-admin', 'ci-admin');
+          INSERT INTO assessment_sessions (id, player_code, received_at, completed, report)
+          VALUES ('ci-session', 'CI-PATIENT', now(), true, '{"sessionId":"ci-session","events":[]}'::jsonb);
+          INSERT INTO audit_log (id, occurred_at, action, actor, target, ip_address, details)
+          VALUES ('00000000-0000-4000-8000-000000000002', now(), 'CI_SCHEMA_TEST', 'ci-admin', 'CI-PATIENT', '127.0.0.1', '{}'::jsonb);
+          DO $
+          BEGIN
+            IF (SELECT count(*) FROM information_schema.tables
+                WHERE table_schema = 'public'
+                  AND table_name IN ('clinicians','auth_sessions','patients','patient_assignments','assessment_sessions','audit_log')) <> 6 THEN
+              RAISE EXCEPTION 'YOL schema is incomplete';
+            END IF;
+          END $;
+          ROLLBACK;
+          SQL
 
       - name: Test assessment rooms 01–20
         run: npm run test:assessment
