@@ -1,64 +1,44 @@
-# PsychGame Production Deployment
+# YOL Production Deployment
 
 ## Required environment
 
-Set these server-side before starting the API:
+Configure these values on the API host, never in the browser bundle:
 
 - `NODE_ENV=production`
-- `AUTHOR_TOKEN` — ingestion bearer token exposed to the browser; it is **not** a secret and must only authorize session submission. Never use it for reading session data.
-- `ADMIN_TOKEN` — strong server-side bearer secret; never expose it to the browser. It is required for reading session data.
+- `AUTHOR_TOKEN` — browser-visible ingestion token; POST session submission only.
+- `ADMIN_TOKEN` — one-time initial administrator bootstrap secret, at least 32 random characters.
 - `CORS_ORIGIN` — exact public game origin.
-- `PORT` — normally 8787 behind the reverse proxy.
-- `DATA_DIR` — persistent directory for session storage.
+- `PORT` — normally 8787 behind an HTTPS reverse proxy.
+- `DATA_DIR` — persistent, access-controlled storage directory.
 
-The browser variable `VITE_AUTHOR_TOKEN` is not a secret. It is exposed to players and must only be used for session ingestion. Never reuse it for administrative/session-read access.
+`VITE_AUTHOR_TOKEN` is public and must only authorize session ingestion. Never expose `ADMIN_TOKEN` in any `VITE_*` variable.
 
-## HTTPS and proxy
+## Clinician accounts
 
-The Node API currently serves HTTP. Production TLS should terminate at the deployment's HTTPS reverse proxy/load balancer, with the API kept on the private/local network where possible.
+The first administrator account is created through the specialist dashboard's bootstrap section while no clinician accounts exist. The bootstrap secret is accepted only for this first account creation. Afterward, an authenticated administrator creates further accounts and assigns either `admin` or `clinician` role.
 
-The public game origin must match `CORS_ORIGIN` exactly.
+Passwords are stored as scrypt-derived hashes. Individual login sessions use random bearer tokens; only token hashes are persisted. Tokens expire after eight hours and are held in browser session storage. Logout revokes the token. Administrators can deactivate accounts, immediately revoking all sessions for that account, and inspect audit records for sign-ins, patient-list access, report views, account creation, and deactivation.
 
-## Session data
+Current authorization limitation: all active clinicians can access all server patient/session records. Per-patient assignment and granular permissions are not yet implemented.
 
-The API stores sessions in `DATA_DIR/sessions.json` and retains the newest 5,000 records.
+## Storage and network
 
-Before release:
+The API stores sessions, patient records, clinician accounts, authentication sessions, and audit events as JSON files in `DATA_DIR`. Use a persistent volume with strict filesystem permissions and encrypted backups. This file-backed approach is a prototype and is not a substitute for a managed database in a multi-instance deployment.
 
-1. Put the session directory on persistent storage.
-2. Restrict filesystem permissions so only the API service account can read/write it.
-3. Configure encrypted backups appropriate to the sensitivity of behavioral data.
-4. Define and enforce a retention/deletion policy.
-5. Restrict production API access to authorized personnel.
-6. Keep `ADMIN_TOKEN` only in the server environment; never put it in any `VITE_*` variable.
+The Node API expects TLS termination at an HTTPS reverse proxy. The in-memory IP limiter is per-process; use an edge/shared-store limiter and proxy-aware client-IP configuration before scaling or public clinical deployment.
 
-## Consent
+## Consent and privacy
 
-The deployment must have an explicit consent procedure appropriate to the deployment context before behavioral data collection begins.
+Behavioral data collection must be preceded by explicit, deployment-appropriate consent. Define retention, export, correction, and deletion procedures. Do not use real patient data until access controls, storage, backup/restore, privacy, and security operations have been independently reviewed.
 
 ## Release gate
 
-Release is approved only after the operator verifies:
+Before a production decision:
+- verify HTTPS, exact-origin CORS, and persistent storage;
+- verify bootstrap can only create the first administrator;
+- verify clinician/admin role boundaries and immediate session revocation;
+- verify audit records and backup/restore;
+- verify the player ingestion token cannot read records;
+- complete privacy/security review and independent clinical/psychometric validation.
 
-- production environment variables are set;
-- HTTPS is active;
-- exact-origin CORS works;
-- session storage and backups are protected;
-- behavioral-data retention is configured;
-- consent is in place;
-- authorized personnel are the only users with access to session data;
-- CI Browser Smoke and deployment checks are green for the release commit.
-
-## Current repository deployment boundary
-
-The repository deployment workflow publishes the browser application to GitHub Pages only. It does **not** deploy `server/index.js` or provide persistent API storage.
-
-For a production release, deploy the Node API separately on a service that supports:
-
-- a persistent `DATA_DIR` volume;
-- server-side `AUTHOR_TOKEN` and `ADMIN_TOKEN` environment variables;
-- HTTPS at the public API origin;
-- a stable API URL configured as `VITE_API_URL` when building the frontend;
-- an exact `CORS_ORIGIN` matching the published game origin.
-
-Do not mark the production release gate complete until the separate API deployment has been verified.
+The GitHub workflow publishes the browser application only. It does not deploy the Node API or provision production credentials/storage.
