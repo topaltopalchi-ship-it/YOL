@@ -150,6 +150,19 @@ export class SpecialistReport {
       const repeatedConsistencyPairs = [...consistencyGroups.values()].filter(group => group.length >= 2);
       const consistentRepeatedPairs = repeatedConsistencyPairs.filter(group => group[0].selectedOption === group[1].selectedOption).length;
       const confidenceEvents = roomEvents.filter(event => event.type === "ASSESSMENT_CONFIDENCE_RATING");
+      const room13Responses = responses.filter(event => event.contingencyPhase);
+      const changedRuleResponses = room13Responses.filter(event => event.contingencyPhase === "changed").sort((a, b) => a.trialIndex - b.trialIndex);
+      const responsePatternSummary = roomNumber === 13 ? {
+        baselineTrialCount: startedTrials.filter(event => event.contingencyPhase === "baseline").length,
+        changedRuleTrialCount: startedTrials.filter(event => event.contingencyPhase === "changed").length,
+        ruleChangeSignalCount: roomEvents.filter(event => event.type === "ASSESSMENT_RULE_CHANGE_SIGNALLED").length,
+        baselineResponseCount: room13Responses.filter(event => event.contingencyPhase === "baseline").length,
+        changedRuleResponseCount: changedRuleResponses.length,
+        perseverativeErrorCount: changedRuleResponses.filter(event => event.perseverativeResponse === true).length,
+        perseverativeErrorsFirstThreeTrials: changedRuleResponses.slice(0, 3).filter(event => event.perseverativeResponse === true).length,
+        postChangeAccuracyRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.correct === true).length / changedRuleResponses.length * 1000) / 1000 : null,
+        postChangeResponseSwitchRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.selectedOption !== 1).length / changedRuleResponses.length * 1000) / 1000 : null
+      } : null;
       const informationQualitySummary = roomNumber === 12 ? Object.fromEntries(["high", "medium", "insufficient"].map(quality => {
         const qualityResponses = responses.filter(event => event.informationQuality === quality);
         const qualityConfidence = confidenceEvents.filter(event => event.informationQuality === quality);
@@ -167,6 +180,7 @@ export class SpecialistReport {
         title: entry?.roomName ?? null,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
         informationQualitySummary,
+        responsePatternSummary,
         confidenceRatingCount: confidenceEvents.length,
         flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
           const conditionResponses = responses.filter(event => event.distractorCondition === condition);
