@@ -43,7 +43,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -54,7 +54,7 @@ export class AssessmentRoom {
     this.trialStartedAt = 0;
     this.responses = [];
     this.expectedOption = 0;
-    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : [11, 12, 13].includes(this.roomNumber) ? 18 : this.roomNumber === 14 ? 24 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
+    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : [11, 12, 13].includes(this.roomNumber) ? 18 : this.roomNumber === 14 ? 24 : this.roomNumber === 15 ? 30 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
     this.trialInitiatedAt = 0;
     this.stimulusDelayMs = 0;
     this.stimulusVisible = true;
@@ -74,6 +74,11 @@ export class AssessmentRoom {
     this.consistencyTrial = null;
     this.uncertaintyPhase = "decision";
     this.uncertaintyTrial = null;
+    this.responseInhibitionSchedule = this.roomNumber === 15 ? (() => {
+      const trials = [...Array.from({ length: 20 }, () => ({ trialType: "go" })), ...Array.from({ length: 10 }, () => ({ trialType: "no_go" }))];
+      for (let index = trials.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [trials[index], trials[swapIndex]] = [trials[swapIndex], trials[index]]; }
+      return trials;
+    })() : null;
     this.responseLatencySchedule = this.roomNumber === 14 ? (() => {
       const trials = [...Array.from({ length: 8 }, () => ({ trialType: "simple" })), ...Array.from({ length: 12 }, () => ({ trialType: "choice" })), ...Array.from({ length: 4 }, () => ({ trialType: "catch" }))];
       for (let index = trials.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [trials[index], trials[swapIndex]] = [trials[swapIndex], trials[index]]; }
@@ -189,14 +194,16 @@ export class AssessmentRoom {
     this.recheckCount = 0;
     this.uncertaintyPhase = "decision";
     this.responseLatencyTrial = this.roomNumber === 14 ? this.responseLatencySchedule[this.trialIndex] : null;
+    this.responseInhibitionTrial = this.roomNumber === 15 ? this.responseInhibitionSchedule[this.trialIndex] : null;
     this.stimulusDelayMs = this.responseLatencyTrial?.foreperiodMs ?? 0;
     this.stimulusVisible = this.stimulusDelayMs === 0;
     this.trialStartedAt = this.stimulusVisible ? this.trialInitiatedAt : 0;
     this.stimulusOnsetLatenessMs = null;
     this.responseDeadline = 0;
     this.cue.visible = this.stimulusVisible;
-    this.noGo = (this.roomNumber === 1 && this.trialIndex % 4 === 3) || (this.roomNumber === 9 && [2, 6, 9, 15, 20, 23, 27, 30].includes(this.trialIndex)) || (this.roomNumber === 15 && this.trialIndex % 3 === 2) || (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "catch");
-    this.noGoDeadline = this.noGo && this.stimulusVisible ? this.trialStartedAt + 1200 : 0;
+    this.noGo = (this.roomNumber === 1 && this.trialIndex % 4 === 3) || (this.roomNumber === 9 && [2, 6, 9, 15, 20, 23, 27, 30].includes(this.trialIndex)) || (this.roomNumber === 15 && this.responseInhibitionTrial?.trialType === "no_go") || (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "catch");
+    this.noGoDeadline = this.noGo && this.stimulusVisible ? this.trialStartedAt + (this.roomNumber === 15 ? 1000 : 1200) : 0;
+    this.responseDeadline = this.roomNumber === 15 && !this.noGo ? this.trialStartedAt + 1800 : 0;
     this.noGoRecorded = false;
     this.secondaryPhase = 0;
     this.primaryResponse = null;
@@ -280,6 +287,7 @@ export class AssessmentRoom {
       confidenceRequired: this.roomNumber === 12,
       stimulusDelayMs: this.stimulusDelayMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, timingClock: "performance.now" } : {}),
+      ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType, randomizedTrialIndex: this.trialIndex + 1 } : {}),
       distractorIndex: this.roomNumber === 11 ? (this.flankerCondition === "congruent" ? cueIndex : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null) : null,
       distractorCondition: this.flankerCondition,
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
@@ -328,6 +336,7 @@ export class AssessmentRoom {
         : this.responseLatencyTrial.trialType === "simple"
           ? "به محض ظاهر شدن نشانه روشن، گزینه وسط را انتخاب کن."
           : "به محض ظاهر شدن نشانه رنگی، گزینه هم‌رنگ آن را انتخاب کن.";
+      else if (this.roomNumber === 15) hint.textContent = "در هر نوبت فقط به نشانه‌های رنگی پاسخ بده؛ وقتی نشانه تیره است هیچ گزینه‌ای را انتخاب نکن.";
       else if (this.roomNumber === 12) hint.textContent = this.uncertaintyTrial.informationQuality === "high"
         ? "کیفیت اطلاعات: روشن. گزینه متناظر با نشانه را انتخاب کن؛ سپس میزان اطمینانت را ثبت کن."
         : this.uncertaintyTrial.informationQuality === "medium"
@@ -406,6 +415,7 @@ export class AssessmentRoom {
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
       responseLatencyMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs } : {}),
+      ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType } : {}),
       recheckCount: this.roomNumber === 5 ? this.recheckCount : undefined,
       rule: this.noGo ? "NO_GO" : this.rule,
       ...(this.uncertaintyTrial ? { informationQuality: this.uncertaintyTrial.informationQuality } : {}),
@@ -595,8 +605,17 @@ export class AssessmentRoom {
         taskType: this.roomNumber === 9 ? "SUSTAINED_ATTENTION" : this.roomNumber === 14 ? "RESPONSE_LATENCY" : "GO_NO_GO", taskVersion: this.taskVersion,
         stimulusClass: this.roomNumber === 9 ? "non_target" : null,
         ...(this.responseLatencyTrial ? { responseLatencyTrialType: "catch", foreperiodMs: this.responseLatencyTrial.foreperiodMs, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs } : {}),
+        ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "no_go" } : {}),
         responseType: "correct_withholding", correct: true, responseLatencyMs: null
       });
+      this.trialIndex += 1;
+      if (this.trialIndex < this.trialCount) this.beginTrial();
+      else this.finishTrials();
+      return;
+    }
+    if (this.roomNumber === 15 && !this.noGo && this.responseDeadline > 0 && now >= this.responseDeadline) {
+      this.tracker.log("ASSESSMENT_NO_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_INHIBITION", taskVersion: this.taskVersion, responseInhibitionTrialType: "go", responseType: "omitted_go_response", correct: false, responseLatencyMs: null });
+      this.responses.push({ trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: this.expectedOption, correct: false, responseType: "omitted_go_response", responseLatencyMs: null, responseInhibitionTrialType: "go" });
       this.trialIndex += 1;
       if (this.trialIndex < this.trialCount) this.beginTrial();
       else this.finishTrials();
