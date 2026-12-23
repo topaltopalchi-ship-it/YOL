@@ -19,7 +19,7 @@ The first administrator account is created through the specialist dashboard's bo
 
 Passwords are stored as scrypt-derived hashes. Individual login sessions use random bearer tokens; only token hashes are persisted. Tokens expire after eight hours and are held in browser session storage. Logout revokes the token. Administrators can deactivate accounts, immediately revoking all sessions for that account, and inspect audit records for sign-ins, patient-list access, report views, account creation, and deactivation.
 
-Current authorization limitation: all active clinicians can access all server patient/session records. Per-patient assignment and granular permissions are not yet implemented.
+Patient/session access is now restricted by explicit patient-to-clinician assignments. Administrators can grant or revoke each assignment; unassigned patients and their sessions are not visible to clinicians. Fine-grained permissions within a patient file and organizational/clinic-level tenancy are not yet implemented.
 
 ## Storage and network
 
