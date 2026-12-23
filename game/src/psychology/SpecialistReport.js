@@ -163,6 +163,26 @@ export class SpecialistReport {
         postChangeAccuracyRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.correct === true).length / changedRuleResponses.length * 1000) / 1000 : null,
         postChangeResponseSwitchRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.selectedOption !== 1).length / changedRuleResponses.length * 1000) / 1000 : null
       } : null;
+      const approachAvoidanceSummary = roomNumber === 16 ? (() => {
+        const preferenceResponses = responses.filter(event => event.responseType === "preference_choice");
+        const byScenario = new Map();
+        for (const response of preferenceResponses) { const group = byScenario.get(response.scenarioId) || []; group.push(response); byScenario.set(response.scenarioId, group); }
+        const matchedPairs = [...byScenario.values()].filter(group => group.length >= 2);
+        const agreementCount = matchedPairs.filter(group => group[0].selectedOption === group[1].selectedOption).length;
+        const latencies = preferenceResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+        return {
+          scenarioCount: new Set(startedTrials.map(event => event.scenarioId).filter(Boolean)).size,
+          trialCount: startedTrials.length, responseCount: preferenceResponses.length,
+          formACount: startedTrials.filter(event => event.formId === "FORM_A").length,
+          formBCount: startedTrials.filter(event => event.formId === "FORM_B").length,
+          optionCounts: { left: preferenceResponses.filter(event => event.selectedOption === 0).length, center: preferenceResponses.filter(event => event.selectedOption === 1).length, right: preferenceResponses.filter(event => event.selectedOption === 2).length },
+          matchedScenarioPairCount: matchedPairs.length, matchedPairAgreementCount: agreementCount,
+          matchedPairAgreementRate: matchedPairs.length ? Math.round(agreementCount / matchedPairs.length * 1000) / 1000 : null,
+          meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null,
+          preferenceOnly: true, scoringStatus: "not_scored",
+          interpretationNote: "Choices describe preferences only under the displayed hypothetical scenarios. They do not measure fear, avoidance pathology, ability, or real-world behavior; no choice is correct or incorrect."
+        };
+      })() : null;
       const responseInhibitionSummary = roomNumber === 15 ? (() => {
         const goTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "go");
         const noGoTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "no_go");
@@ -233,6 +253,7 @@ export class SpecialistReport {
         informationQualitySummary,
         responseLatencySummary,
         responseInhibitionSummary,
+        approachAvoidanceSummary,
         responsePatternSummary,
         confidenceRatingCount: confidenceEvents.length,
         flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
