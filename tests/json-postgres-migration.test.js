@@ -61,7 +61,8 @@ try {
   assert.deepEqual(preview.counts, {
     patients: 1, patientAssignments: 1, sessions: 1, clinicians: 2, authSessions: 1, auditEntries: 1
   });
-  assert.equal(preview.inserted.sessions, 1);
+  assert.equal(preview.wouldInsert.sessions, 1);
+  assert.equal(preview.inserted, undefined);
   assert.equal(await count("SELECT count(*) FROM clinicians WHERE username = ANY($1::text[])", [[admin, clinician]]), 0);
   assert.equal(await count("SELECT count(*) FROM patients WHERE code = $1", [patientCode]), 0);
 
