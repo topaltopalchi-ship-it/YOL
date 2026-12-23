@@ -7,6 +7,10 @@ const scrypt = promisify(scryptCallback);
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const PASSWORD_KEY_LENGTH = 64;
 const PASSWORD_SCRYPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+const DUMMY_ACCOUNT = {
+  salt: Buffer.alloc(16, 0x5a).toString("base64"),
+  passwordHash: Buffer.alloc(PASSWORD_KEY_LENGTH, 0xa5).toString("base64")
+};
 
 function readArray(file) {
   try {
@@ -162,9 +166,13 @@ export class AuthService {
   async login({ username, password, req }) {
     const normalized = String(username || "").trim().toLowerCase();
     const account = this.accounts().find(item => item.username === normalized);
-    const valid = account && account.active && typeof password === "string" && password.length <= 256
-      ? await this.verifyPassword(password, account)
+    // Run the same password derivation for unknown/inactive usernames to reduce
+    // account-enumeration timing differences.
+    const candidate = account || DUMMY_ACCOUNT;
+    const passwordMatches = typeof password === "string" && password.length <= 256
+      ? await this.verifyPassword(password, candidate)
       : false;
+    const valid = Boolean(account && account.active && passwordMatches);
     if (!valid) {
       this.recordAudit("LOGIN_FAILED", normalized || "anonymous", normalized || null, req);
       const error = new Error("Invalid username or password");
