@@ -43,6 +43,11 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   const room = new AssessmentRoom(scene, tracker, roomNumber);
   room.start({ previousRoom: `ROOM_${String(roomNumber - 1).padStart(2, "0")}` });
   for (let trial = 0; trial < room.trialCount; trial += 1) {
+    if (roomNumber === 12) {
+      room.choose("ASSESSMENT_OPTION_A");
+      room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][trial % 3]);
+      continue;
+    }
     if (room.noGo) {
       room.noGoDeadline = 0;
       room.update();
@@ -80,7 +85,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
 }
 
 assert.equal(dispatched.length, 21);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 172);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 184);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 13);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").every(event => event.correct === true), true);
 assert.equal(new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion)).size, 1);
@@ -90,7 +95,7 @@ assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), f
 const behaviorSummary = new BehaviorAnalyzer(logged).analyze();
 assert.equal(behaviorSummary.roomCoverage.expectedRoomCount, 20);
 assert.equal(behaviorSummary.roomCoverage.completedRoomCount, 20);
-assert.equal(behaviorSummary.taskPerformance.trialOutcomeCount, 185);
+assert.equal(behaviorSummary.taskPerformance.trialOutcomeCount, 197);
 assert.equal("clinicalScreeningSupport" in behaviorSummary, false);
 assert.equal("impulsivity" in behaviorSummary, false);
 
@@ -102,13 +107,13 @@ const report = SpecialistReport.build({
 assert.equal(report.dataQuality.expectedRooms.length, 20);
 assert.equal(report.specialistReportEn.language, "en");
 assert.equal(report.specialistReportEn.roomObservations.length, 20);
-assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 185);
+assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 197);
 assert.equal(report.specialistReportFa.schemaVersion, 2);
 assert.equal(report.specialistReportEn.contextAndConfounders.collectionStatus, "not_systematically_collected");
 assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 0);
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
 assert.match(report.specialistReportEn.observedBehavior, /not clinically validated instruments|not clinically validated/i);
-assert.equal(report.decisionCount, 172);
+assert.equal(report.decisionCount, 184);
 assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.7.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.7.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.responseCount, 9);
@@ -137,6 +142,10 @@ assert.deepEqual(
 );
 assert.ok(logged.filter(event => event.roomId === "ROOM_11" && event.type === "ASSESSMENT_TRIAL_STARTED").every(event => ["congruent", "incongruent", "neutral"].includes(event.distractorCondition)));
 assert.ok(report.assessmentRoomSummary.ROOM_12.taskTypes.includes("UNCERTAINTY_PROCESSING"));
+assert.equal(report.assessmentRoomSummary.ROOM_12.responseCount, 18);
+assert.equal(report.assessmentRoomSummary.ROOM_12.confidenceRatingCount, 18);
+assert.deepEqual(Object.fromEntries(Object.entries(report.assessmentRoomSummary.ROOM_12.informationQualitySummary).map(([key, value]) => [key, value.trialCount])), { high: 6, medium: 6, insufficient: 6 });
+assert.ok(logged.filter(event => event.type === "ASSESSMENT_CONFIDENCE_RATING" && event.roomId === "ROOM_12").every(event => [1, 2, 3].includes(event.confidenceRating)));
 assert.ok(logged.some(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05"));
 assert.equal(report.assessmentRoomSummary.ROOM_05.recheckCount, 6);
 assert.ok(report.assessmentRoomSummary.ROOM_14.taskTypes.includes("RESPONSE_LATENCY"));
