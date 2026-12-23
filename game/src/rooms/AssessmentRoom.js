@@ -599,10 +599,10 @@ export class AssessmentRoom {
     }
     if (this.noGo && !this.noGoRecorded && now >= this.noGoDeadline) {
       this.noGoRecorded = true;
-      this.responses.push({ trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: null, correct: true, responseType: "correct_withholding", responseLatencyMs: null, rule: "NO_GO" });
+      this.responses.push({ trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: null, correct: true, responseType: "correct_withholding", responseLatencyMs: null, rule: "NO_GO", ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "no_go" } : {}) });
       this.tracker.log("ASSESSMENT_NO_RESPONSE", {
         roomId: this.roomId, trialIndex: this.trialIndex + 1,
-        taskType: this.roomNumber === 9 ? "SUSTAINED_ATTENTION" : this.roomNumber === 14 ? "RESPONSE_LATENCY" : "GO_NO_GO", taskVersion: this.taskVersion,
+        taskType: this.roomNumber === 9 ? "SUSTAINED_ATTENTION" : this.roomNumber === 14 ? "RESPONSE_LATENCY" : this.roomNumber === 15 ? "RESPONSE_INHIBITION" : "GO_NO_GO", taskVersion: this.taskVersion,
         stimulusClass: this.roomNumber === 9 ? "non_target" : null,
         ...(this.responseLatencyTrial ? { responseLatencyTrialType: "catch", foreperiodMs: this.responseLatencyTrial.foreperiodMs, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs } : {}),
         ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "no_go" } : {}),
