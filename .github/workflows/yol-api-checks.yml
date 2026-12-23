@@ -157,6 +157,9 @@ jobs:
       - name: Test Worker legacy scrypt compatibility
         run: node tests/worker-password-compat.test.js
 
+      - name: Check Worker module syntax
+        run: node --check workers/yol-api/src/auth.js
+
       - name: Test assessment rooms 01–20
         run: npm run test:assessment
 
