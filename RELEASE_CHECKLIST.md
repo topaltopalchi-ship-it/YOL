@@ -20,11 +20,14 @@
 - [x] Playwright browser end-to-end suite passed (see run 51333402995).
 - [x] Android debug APK built and uploaded successfully after dependency remediation (run 51339483814).
 - [x] Public and clinic signed release APK, AAB, and Café Bazaar BIN outputs built and uploaded successfully after dependency remediation (run 51339483747).
-- [x] Latest release artifacts from run 51342408704: `YOL-Public-Release-APK` (17667481384), `YOL-Public-Release-AAB` (17666936494), `YOL-Public-Release-BIN` (17667720614), `YOL-Clinic-Release-APK` (17667140818), `YOL-Clinic-Release-AAB` (17665993325), and `YOL-Clinic-Release-BIN` (17667311590). Debug APK from run 51342408638 is artifact 17667246835.
+- [x] Latest verified release artifacts from run 51343681659 on commit `44422b40015ed91eecbd5fca75bc632aa49417b7`: `YOL-Public-Release-APK` (17667141918), `YOL-Public-Release-AAB` (17667781798), `YOL-Public-Release-BIN` (17667870542), `YOL-Clinic-Release-APK` (17667665794), `YOL-Clinic-Release-AAB` (17667456302), and `YOL-Clinic-Release-BIN` (17666782121). Debug APK from run 51343681625 is artifact 17665933500. All seven artifacts were checked and were not expired at verification time.
 - [x] Full dependency audit completed with zero reported vulnerabilities after remediation (`npm audit`: 0 info, 0 low, 0 moderate, 0 high, 0 critical; run 51339472107).
 - [x] Production-only dependency audit completed with zero reported vulnerabilities (`npm audit --omit=dev`; run 51339472107).
 - [x] Updated Capacitor packages to 7.6.11 and pinned transitive `plist` 5.0.1 and `tar` 8.0.2 via npm overrides; all API/browser, Docker, Android debug, public/clinic release and Bazaar BIN CI builds passed on commit `83ceb99cd1a79f39715b98c5398995a04e8402fb`.
 - [ ] Downloaded artifacts have not yet been independently installed/tested on physical Android devices or submitted to Café Bazaar. CI build success is not store approval.
+- [x] On commit `44422b40015ed91eecbd5fca75bc632aa49417b7`, release APK/AAB/BIN jobs succeeded for both public and clinic variants (run 51343681659); Android debug APK build succeeded (run 51343681625).
+- [x] On the same commit, PostgreSQL schema/storage tests, room 01–20 tests, API/report-ingestion tests, browser build, and API Docker image build all completed successfully before the browser end-to-end step.
+- [ ] Browser end-to-end validation on commit `44422b40015ed91eecbd5fca75bc632aa49417b7` remains in progress in push run 51343670393 and PR run 51343681671; do not treat it as passed until GitHub reports a completed successful conclusion.
 
 ## Individual clinician authentication implemented (deployment verification pending)
 - [x] First administrator can be bootstrapped once using the server-only `ADMIN_TOKEN`; subsequent account creation requires an authenticated administrator.
