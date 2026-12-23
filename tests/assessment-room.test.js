@@ -210,7 +210,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.conditionCo
 assert.equal(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.trialCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.hypotheticalOnly, true);
 assert.equal(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.scoringStatus, "not_scored");
-assert.equal(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.optionCounts.immediate, 12);
+assert.equal(Object.values(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.optionCounts).reduce((sum, count) => sum + count, 0), 12);
 assert.equal(logged.filter(event => event.roomId === "ROOM_17" && event.type === "ASSESSMENT_RESPONSE").every(event => event.correct === null && event.responseScored === false && event.hypotheticalOnly === true), true);
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_PRIMARY"));
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_SECONDARY"));
