@@ -185,7 +185,7 @@ try {
   const oversizedPatient = await request("/api/patients", {
     method: "POST",
     headers: {
-      Authorization: "Bearer admin-token",
+      Authorization: adminAuthorization,
       "Content-Type": "application/json"
     },
     body: JSON.stringify({ name: "x".repeat(12_000) })
@@ -236,7 +236,7 @@ try {
   assert.equal(created.status, 201);
 
   const fetched = await request("/api/sessions/smoke-session", {
-    headers: { Authorization: "Bearer admin-token" }
+    headers: { Authorization: adminAuthorization }
   });
   assert.equal(fetched.status, 200);
   const stored = await fetched.json();
@@ -255,7 +255,7 @@ try {
   assert.equal((await progressAfterCompletion.json()).preservedCompleted, true);
 
   const listed = await request("/api/sessions", {
-    headers: { Authorization: "Bearer admin-token" }
+    headers: { Authorization: adminAuthorization }
   });
   assert.equal(listed.status, 200);
   const listedSessions = await listed.json();
@@ -296,7 +296,7 @@ try {
   assert.equal(retentionCreated.status, 201);
 
   const retentionList = await request("/api/sessions", {
-    headers: { Authorization: "Bearer admin-token" }
+    headers: { Authorization: adminAuthorization }
   });
   const retentionSessions = await retentionList.json();
   assert.equal(retentionSessions.sessions.length, 5000);
@@ -362,7 +362,7 @@ try {
   const corruptedSessions = "{not valid json";
   fs.writeFileSync(sessionsFile, corruptedSessions, "utf8");
   const corruptSessionList = await request("/api/sessions", {
-    headers: { Authorization: "Bearer admin-token" }
+    headers: { Authorization: adminAuthorization }
   });
   assert.equal(corruptSessionList.status, 500);
   const corruptSessionWrite = await request("/api/sessions", {
@@ -380,13 +380,13 @@ try {
   const corruptedPatients = "{not valid json";
   fs.writeFileSync(patientsFile, corruptedPatients, "utf8");
   const corruptPatientList = await request("/api/patients", {
-    headers: { Authorization: "Bearer admin-token" }
+    headers: { Authorization: adminAuthorization }
   });
   assert.equal(corruptPatientList.status, 500);
   const corruptPatientWrite = await request("/api/patients", {
     method: "POST",
     headers: {
-      Authorization: "Bearer admin-token",
+      Authorization: adminAuthorization,
       "Content-Type": "application/json"
     },
     body: JSON.stringify({ name: "Test patient", code: "TEST-001" })
