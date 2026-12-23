@@ -26,9 +26,6 @@ export class InteractionSystem {
     });
   }
 
-  // Kept as a no-op for compatibility with the current bootstrap call.
-  setCompanion() {}
-
   setRoom(room, roomNumber = 1) {
     this.room = room;
     this.roomNumber = roomNumber;
