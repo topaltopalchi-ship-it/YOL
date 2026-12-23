@@ -167,7 +167,7 @@ export async function migrateJsonData({ pool, sourceDir, apply = false, backupFi
     const stats = {};
     const add = (kind, result) => {
       stats[kind] ||= { inserted: 0, alreadyPresent: 0 };
-      stats[kind][result] += 1;
+      stats[kind][result === "already-present" ? "alreadyPresent" : "inserted"] += 1;
     };
 
     for (const item of data.clinicians) {
