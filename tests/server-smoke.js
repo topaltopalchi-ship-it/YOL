@@ -394,17 +394,6 @@ try {
   assert.equal(corruptPatientWrite.status, 500);
   assert.equal(fs.readFileSync(patientsFile, "utf8"), corruptedPatients);
 
-  let rateLimited;
-  for (let index = 0; index < 130; index += 1) {
-    rateLimited = await request("/api/sessions", {
-      headers: { Authorization: "Bearer admin-token" }
-    });
-    if (rateLimited.status === 429) break;
-  }
-  assert.equal(rateLimited?.status, 429);
-
-
-
   const deactivate = await request("/api/clinicians/reviewer-one", {
     method: "PATCH",
     headers: { Authorization: adminAuthorization }
@@ -422,6 +411,18 @@ try {
   const auditEntries = (await audit.json()).entries;
   assert.ok(auditEntries.some(item => item.action === "SESSION_REPORT_VIEWED" && item.actor === "yol-admin"));
   assert.ok(auditEntries.some(item => item.action === "CLINICIAN_DEACTIVATED" && item.target === "reviewer-one"));
+
+  let rateLimited;
+  for (let index = 0; index < 130; index += 1) {
+    rateLimited = await request("/api/sessions", {
+      headers: { Authorization: adminAuthorization }
+    });
+    if (rateLimited.status === 429) break;
+  }
+  assert.equal(rateLimited?.status, 429);
+
+
+
 
   console.log("PsychGame API smoke test passed");
 } finally {
