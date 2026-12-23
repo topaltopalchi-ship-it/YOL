@@ -163,6 +163,27 @@ export class SpecialistReport {
         postChangeAccuracyRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.correct === true).length / changedRuleResponses.length * 1000) / 1000 : null,
         postChangeResponseSwitchRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.selectedOption !== 1).length / changedRuleResponses.length * 1000) / 1000 : null
       } : null;
+      const responseInhibitionSummary = roomNumber === 15 ? (() => {
+        const goTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "go");
+        const noGoTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "no_go");
+        const goResponses = responses.filter(event => event.responseInhibitionTrialType === "go");
+        const noGoResponses = responses.filter(event => event.responseInhibitionTrialType === "no_go");
+        const goLatencies = goResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+        const mean = goLatencies.length ? goLatencies.reduce((sum, value) => sum + value, 0) / goLatencies.length : null;
+        return {
+          goTrialCount: goTrials.length, noGoTrialCount: noGoTrials.length,
+          goHitCount: goResponses.filter(event => event.correct === true).length,
+          goCommissionErrorCount: goResponses.filter(event => event.correct === false).length,
+          goOmissionCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_go_response").length,
+          noGoCommissionErrorCount: noGoResponses.filter(event => event.correct === false).length,
+          correctWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseInhibitionTrialType === "no_go").length,
+          goResponseLatencyMeanMs: mean === null ? null : Math.round(mean),
+          goResponseLatencyStandardDeviationMs: mean === null ? null : Math.round(Math.sqrt(goLatencies.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / goLatencies.length)),
+          noGoRate: startedTrials.length ? Math.round(noGoTrials.length / startedTrials.length * 1000) / 1000 : null,
+          scheduleIntegrity: goTrials.length === 20 && noGoTrials.length === 10 ? "expected_2_to_1_go_no_go_mix" : "incomplete_or_unexpected_mix",
+          interpretationNote: "Descriptive prototype counts only; trial count, response window and task parameters are not clinically validated."
+        };
+      })() : null;
       const responseLatencySummary = roomNumber === 14 ? (() => {
         const latencyResponses = responses.filter(event => ["simple", "choice"].includes(event.responseLatencyTrialType) && Number.isFinite(event.responseLatencyMs));
         const valuesFor = type => latencyResponses.filter(event => event.responseLatencyTrialType === type).map(event => Number(event.responseLatencyMs)).sort((a, b) => a - b);
@@ -211,6 +232,7 @@ export class SpecialistReport {
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
         informationQualitySummary,
         responseLatencySummary,
+        responseInhibitionSummary,
         responsePatternSummary,
         confidenceRatingCount: confidenceEvents.length,
         flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
