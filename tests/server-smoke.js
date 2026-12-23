@@ -173,6 +173,10 @@ try {
     headers: { Authorization: "Bearer admin-token" }
   });
   assert.equal(adminTokenCannotReadSessionData.status, 401);
+  const adminTokenCannotReadPatients = await request("/api/patients", {
+    headers: { Authorization: "Bearer admin-token" }
+  });
+  assert.equal(adminTokenCannotReadPatients.status, 401);
 
   const preflight = await request("/api/sessions", {
     method: "OPTIONS",
@@ -249,6 +253,59 @@ try {
     body: JSON.stringify({ completed: true, report })
   });
   assert.equal(created.status, 201);
+
+  const patientCreated = await request("/api/patients", {
+    method: "POST",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Assigned test patient", code: "PLAYER-SMOKE" })
+  });
+  assert.equal(patientCreated.status, 201);
+  assert.deepEqual((await patientCreated.json()).patient.assignedClinicians, []);
+
+  const clinicianPatientsBeforeAssignment = await request("/api/patients", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal(clinicianPatientsBeforeAssignment.status, 200);
+  assert.equal((await clinicianPatientsBeforeAssignment.json()).patients.some(item => item.code === "PLAYER-SMOKE"), false);
+
+  const clinicianSessionsBeforeAssignment = await request("/api/sessions", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal((await clinicianSessionsBeforeAssignment.json()).sessions.some(item => item.id === "smoke-session"), false);
+
+  const assignment = await request("/api/patients/PLAYER-SMOKE/assignment", {
+    method: "PATCH",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "reviewer-one", assigned: true })
+  });
+  assert.equal(assignment.status, 200);
+  assert.deepEqual((await assignment.json()).patient.assignedClinicians, ["reviewer-one"]);
+
+  const clinicianPatientsAfterAssignment = await request("/api/patients", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal((await clinicianPatientsAfterAssignment.json()).patients.some(item => item.code === "PLAYER-SMOKE"), true);
+
+  const clinicianSessionsAfterAssignment = await request("/api/sessions", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal((await clinicianSessionsAfterAssignment.json()).sessions.some(item => item.id === "smoke-session"), true);
+
+  const clinicianReport = await request("/api/sessions/smoke-session", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal(clinicianReport.status, 200);
+
+  const unassignment = await request("/api/patients/PLAYER-SMOKE/assignment", {
+    method: "PATCH",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "reviewer-one", assigned: false })
+  });
+  assert.equal(unassignment.status, 200);
+  const deniedAfterUnassignment = await request("/api/sessions/smoke-session", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal(deniedAfterUnassignment.status, 404);
 
   const fetched = await request("/api/sessions/smoke-session", {
     headers: { Authorization: adminAuthorization }
