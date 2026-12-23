@@ -202,6 +202,51 @@ export class SpecialistReport {
           interpretationNote: "Six trials per condition are a small prototype sample and do not establish a validated dual-task cost or clinical threshold."
         };
       })() : null;
+      const integratedReliabilitySummary = roomNumber === 20 ? (() => {
+        const familyIds = ["attention_anchor", "rule_mapping_anchor", "distractor_anchor"];
+        const families = Object.fromEntries(familyIds.map(familyId => {
+          const familyResponses = responses.filter(event => event.integratedTaskFamily === familyId);
+          const validLatencies = familyResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+          const anchors = new Map();
+          for (const response of familyResponses) {
+            const key = response.anchorItemId;
+            const pair = anchors.get(key) || [];
+            pair.push(response);
+            anchors.set(key, pair);
+          }
+          const pairs = [...anchors.values()].filter(pair => pair.length >= 2);
+          const agreementCount = pairs.filter(pair => pair[0].selectedOption === pair[1].selectedOption).length;
+          return [familyId, {
+            trialCount: startedTrials.filter(event => event.integratedTaskFamily === familyId).length,
+            responseCount: familyResponses.length,
+            correctCount: familyResponses.filter(event => event.correct === true).length,
+            accuracyRate: familyResponses.length ? Math.round(familyResponses.filter(event => event.correct === true).length / familyResponses.length * 1000) / 1000 : null,
+            meanResponseLatencyMs: validLatencies.length ? Math.round(validLatencies.reduce((sum, value) => sum + value, 0) / validLatencies.length) : null,
+            matchedAnchorPairCount: pairs.length,
+            matchedAnchorAgreementCount: agreementCount,
+            matchedAnchorAgreementRate: pairs.length ? Math.round(agreementCount / pairs.length * 1000) / 1000 : null
+          }];
+        }));
+        const allAnchors = new Map();
+        for (const response of responses.filter(event => event.integratedTaskFamily)) {
+          const key = `${response.integratedTaskFamily}:${response.anchorItemId}`;
+          const pair = allAnchors.get(key) || [];
+          pair.push(response);
+          allAnchors.set(key, pair);
+        }
+        const pairs = [...allAnchors.values()].filter(pair => pair.length >= 2);
+        const agreementCount = pairs.filter(pair => pair[0].selectedOption === pair[1].selectedOption).length;
+        return {
+          trialCount: startedTrials.filter(event => event.integratedTaskFamily).length,
+          responseCount: responses.filter(event => event.integratedTaskFamily).length,
+          families,
+          matchedAnchorPairCount: pairs.length,
+          matchedAnchorAgreementCount: agreementCount,
+          matchedAnchorAgreementRate: pairs.length ? Math.round(agreementCount / pairs.length * 1000) / 1000 : null,
+          interpretationStatus: "descriptive_prototype_only",
+          interpretationNote: "Same-session repeated-anchor agreement across simplified task families is an integrity observation only; it is not test-retest reliability, a validated psychometric coefficient, or a clinical threshold."
+        };
+      })() : null;
       const responsePatternSummary = roomNumber === 13 ? {
         baselineTrialCount: startedTrials.filter(event => event.contingencyPhase === "baseline").length,
         changedRuleTrialCount: startedTrials.filter(event => event.contingencyPhase === "changed").length,
@@ -321,6 +366,7 @@ export class SpecialistReport {
         responsePatternSummary,
         cognitiveFlexibilitySummary,
         dividedAttentionSummary,
+        integratedReliabilitySummary,
         confidenceRatingCount: confidenceEvents.length,
         flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
           const conditionResponses = responses.filter(event => event.distractorCondition === condition);
