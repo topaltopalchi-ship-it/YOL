@@ -212,6 +212,18 @@ export class SpecialistReport {
       completedRooms,
       missingRooms,
       dataQuality,
+      contextAndConfounders: {
+        collectionStatus: "not_systematically_collected",
+        collected: [],
+        notAssessed: [
+          "device and input-method latency",
+          "screen size, display conditions and audio conditions",
+          "environmental noise and interruptions",
+          "task-language comprehension and accessibility needs",
+          "fatigue, sleep, and prior task familiarity"
+        ],
+        interpretationNote: "These factors were not measured in this session and must not be assumed absent. Clinicians should consider them before interpreting response accuracy or latency."
+      },
       roomObservations: expectedRooms.map(roomId => ({
         roomId,
         observed: Boolean(rooms[roomId]),
@@ -225,7 +237,7 @@ export class SpecialistReport {
         assessment: assessmentRoomSummary[roomId] ?? null
       })),
       assessmentRooms: assessmentRoomSummary,
-      observedBehavior: "Rooms 01–20 use a shared assessment runtime with task-specific prototypes for response inhibition, attention, working memory, spatial planning, repeated information checking, ambiguity processing, social-cue interpretation, self-reported context, response latency, choice patterns, divided attention and rule switching. Counts, accuracy and latency are descriptive observations only; these prototypes are not clinically validated instruments.",
+      observedBehavior: "Rooms 01–20 use a shared assessment runtime with task-specific prototype activities. The recorded task labels identify the activity presented; they do not establish validated measurement of the named cognitive or psychological constructs. Counts, accuracy and latency are descriptive observations only, and the prototypes are not clinically validated instruments.",
       scopeLimitations: [
         "All 20 rooms now follow an assessment-only route; the shared runtime is an engineering prototype, not a standardized clinical battery.",
         "Task labels describe the activity presented and do not establish measurement of a disorder or clinical construct.",
@@ -250,7 +262,19 @@ export class SpecialistReport {
       missingRooms,
       crossRoomSummary,
       assessmentRooms: assessmentRoomSummary,
-      dataQuality
+      dataQuality,
+      contextAndConfounders: {
+        collectionStatus: "not_systematically_collected",
+        collected: [],
+        notAssessed: [
+          "تأخیر ناشی از دستگاه و روش ورود پاسخ",
+          "اندازه صفحه‌نمایش و شرایط نمایش یا صدا",
+          "نویز محیطی و وقفه‌ها",
+          "درک زبان تکلیف و نیازهای دسترس‌پذیری",
+          "خستگی، خواب و آشنایی قبلی با تکلیف"
+        ],
+        interpretationNote: "این عوامل در این جلسه اندازه‌گیری نشده‌اند و نباید نبود آن‌ها فرض شود؛ متخصص باید پیش از تفسیر دقت یا زمان پاسخ، این عوامل را در نظر بگیرد."
+      }
     };
 
     return {
