@@ -141,9 +141,22 @@ export class SpecialistReport {
         if (key) optionCounts[key] += 1;
       }
       const startedTrials = roomEvents.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED");
+      const consistencyGroups = new Map();
+      for (const response of responses.filter(event => event.itemId)) {
+        const group = consistencyGroups.get(response.itemId) || [];
+        group.push(response);
+        consistencyGroups.set(response.itemId, group);
+      }
+      const repeatedConsistencyPairs = [...consistencyGroups.values()].filter(group => group.length >= 2);
+      const consistentRepeatedPairs = repeatedConsistencyPairs.filter(group => group[0].selectedOption === group[1].selectedOption).length;
       assessmentRoomSummary[roomId] = {
         title: entry?.roomName ?? null,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
+        repeatedItemCount: roomNumber === 10 ? repeatedConsistencyPairs.length : 0,
+        matchedPairAgreementCount: roomNumber === 10 ? consistentRepeatedPairs : 0,
+        matchedPairAgreementRate: roomNumber === 10 && repeatedConsistencyPairs.length
+          ? Math.round(consistentRepeatedPairs / repeatedConsistencyPairs.length * 1000) / 1000
+          : null,
         stimulusClassCounts: {
           target: startedTrials.filter(event => event.stimulusClass === "target").length,
           nonTarget: startedTrials.filter(event => event.stimulusClass === "non_target").length
