@@ -240,6 +240,7 @@ export class AssessmentRoom {
       : this.roomNumber === 4 ? this.routeCosts.indexOf(Math.min(...this.routeCosts))
       : this.roomNumber === 13 ? 1
       : this.roomNumber === 10 ? this.consistencyTrial.expectedOption
+      : this.roomNumber === 12 ? (this.uncertaintyTrial.informationQuality === "insufficient" ? 3 : (this.trialIndex * 2 + 1) % 3)
       : this.roomNumber === 9 ? (this.trialIndex * 5 + Math.floor(this.trialIndex / 4) * 2 + 1) % 3
       : (this.trialIndex * 2 + this.roomNumber) % 3;
     const cueIndex = this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption;
@@ -333,6 +334,18 @@ export class AssessmentRoom {
   }
 
   choose(objectId) {
+    if (this.roomNumber === 12 && this.uncertaintyPhase === "confidence") {
+      if (this.completed || !OPTION_IDS.slice(0, 3).includes(objectId)) return;
+      const confidenceRating = OPTION_IDS.indexOf(objectId) + 1;
+      const response = this.responses[this.responses.length - 1];
+      if (response) response.confidenceRating = confidenceRating;
+      this.tracker.log("ASSESSMENT_CONFIDENCE_RATING", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "UNCERTAINTY_PROCESSING", taskVersion: this.taskVersion, informationQuality: this.uncertaintyTrial.informationQuality, confidenceRating, confidenceLabel: [null, "low", "moderate", "high"][confidenceRating] });
+      this.uncertaintyPhase = "decision";
+      this.trialIndex += 1;
+      if (this.trialIndex < this.trialCount) this.beginTrial();
+      else this.finishTrials();
+      return;
+    }
     if (this.completed || !OPTION_IDS.includes(objectId) || this.trialIndex >= this.trialCount) return;
     if (this.roomNumber === 18) {
       this.chooseDividedAttention(objectId);
@@ -366,9 +379,17 @@ export class AssessmentRoom {
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
       responseLatencyMs,
       recheckCount: this.roomNumber === 5 ? this.recheckCount : undefined,
-      rule: this.noGo ? "NO_GO" : this.rule
+      rule: this.noGo ? "NO_GO" : this.rule,
+      ...(this.uncertaintyTrial ? { informationQuality: this.uncertaintyTrial.informationQuality } : {})
     };
     this.responses.push(response);
+    if (this.roomNumber === 12) {
+      this.uncertaintyPhase = "confidence";
+      this.tracker.log("ASSESSMENT_RESPONSE", { roomId: this.roomId, investigationArea: this.spec.investigationArea, taskType: this.getTaskType(), taskVersion: this.taskVersion, ...response });
+      const hint = document.getElementById("pg-hint");
+      if (hint) hint.textContent = "میزان اطمینان خود را ثبت کن: چپ = کم، وسط = متوسط، راست = زیاد.";
+      return;
+    }
     this.noGoRecorded = true;
     this.tracker.log("ASSESSMENT_RESPONSE", {
       roomId: this.roomId,
