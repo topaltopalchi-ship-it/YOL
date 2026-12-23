@@ -47,7 +47,8 @@
 - [ ] `ADMIN_TOKEN` is never exposed in the game bundle or any `VITE_*` variable.
 - [ ] `CORS_ORIGIN` is configured to the exact production game origin.
 - [ ] API data directory is a persistent, access-controlled volume; backup and restore have been tested.
-- [ ] Individual clinician identities, role-based access, revocation, and audit logs are implemented. The current shared admin bearer token is only a controlled-prototype access layer.
+- [x] Individual clinician identities, admin/clinician roles, account deactivation/session revocation, and access audit logs are implemented in the prototype API.
+- [ ] Per-patient assignments, granular permissions, managed database storage, and independent security review remain release blockers.
 - [ ] Retention, export, correction, and deletion procedures for behavioral data are defined and tested.
 - [ ] Consent wording and privacy/legal requirements have been reviewed for the deployment jurisdiction.
 - [ ] Security review includes rate limiting, operational monitoring, and protection of sensitive session records.
