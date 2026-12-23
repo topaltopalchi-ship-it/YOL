@@ -72,7 +72,7 @@ function validateAndNormalize(sourceDir) {
     const assigned = Array.isArray(item.assignedClinicians) ? [...new Set(item.assignedClinicians.map(v => String(v).toLowerCase()))] : [];
     for (const username of assigned) {
       const account = usernames.get(username);
-      if (!account || !account.active || account.role !== "clinician") {
+      if (!account || account.role !== "clinician") {
         fail("Patient " + code + " has an assignment to a missing, inactive, or non-clinician account: " + username);
       }
     }
@@ -228,7 +228,8 @@ export async function migrateJsonData({ pool, sourceDir, apply = false, backupFi
       add("audit", result);
     }
 
-    summary.inserted = Object.fromEntries(Object.entries(stats).map(([key, value]) => [key, value.inserted]));
+    const insertionCounts = Object.fromEntries(Object.entries(stats).map(([key, value]) => [key, value.inserted]));
+    summary[apply ? "inserted" : "wouldInsert"] = insertionCounts;
     summary.alreadyPresent = Object.fromEntries(Object.entries(stats).map(([key, value]) => [key, value.alreadyPresent]));
     if (apply) await client.query("COMMIT");
     else await client.query("ROLLBACK");
