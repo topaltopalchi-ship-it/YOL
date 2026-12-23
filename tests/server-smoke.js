@@ -84,6 +84,10 @@ try {
   assert.equal(qualityReport.dataQuality.observedRooms.length, 1);
 
   await waitForServer();
+  for (const privateFile of ["sessions.json", "patients.json"]) {
+    const mode = fs.statSync(path.join(dataDir, privateFile)).mode & 0o777;
+    assert.equal(mode, 0o600, `${privateFile} must be owner-readable/writable only`);
+  }
 
   const health = await request("/api/health");
   assert.equal(health.status, 200);
