@@ -27,7 +27,8 @@
 - [x] Administrator/clinician role checks; only administrators can manage accounts or inspect audit logs.
 - [x] Audit events for login success/failure, logout, patient-list access, report views, account creation/deactivation, and patient creation.
 - [x] Login attempts are rate-limited per IP; account and API access use the existing API limiter.
-- [ ] Per-patient assignments and fine-grained clinician data scopes.
+- [x] Per-patient assignment enforcement on patient lists, session lists, and individual report retrieval; administrators can grant/revoke assignments.
+- [ ] Fine-grained actions within patient files and organizational/clinic-level tenancy.
 - [ ] Migrate JSON-file auth/session/audit storage to a managed database with tested backups and restore.
 - [ ] Independent security review and production deployment verification.
 
