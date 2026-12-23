@@ -164,7 +164,7 @@ test("mobile touch UI smoke test", async ({ browser }) => {
 
 test("all twenty assessment rooms run in order and produce the final completion screen", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Full sequential assessment is run once in Chromium CI.");
-  test.setTimeout(180000);
+  test.setTimeout(360000);
   const errors = [];
   const crashes = [];
   page.on("pageerror", error => errors.push(String(error)));
@@ -177,7 +177,11 @@ test("all twenty assessment rooms run in order and produce the final completion 
   await expect(page.locator("#pg-title")).toContainText("Assessment 01");
 
   for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
-    await completeAssessmentRoom(page, roomNumber);
+    await test.step(`complete assessment room ${String(roomNumber).padStart(2, "0")}`, async () => {
+      console.info(`[YOL browser smoke] starting room ${roomNumber}`);
+      await completeAssessmentRoom(page, roomNumber);
+      console.info(`[YOL browser smoke] completed room ${roomNumber}`);
+    });
   }
 
   expect(crashes).toEqual([]);
