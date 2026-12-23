@@ -374,6 +374,9 @@ const server = http.createServer((req, res) => {
     const patients = readPatients().filter(p =>
       (actor.role === "admin" || (Array.isArray(p.assignedClinicians) && p.assignedClinicians.includes(actor.username))) &&
       (!search || String(p.code).toLowerCase().includes(search) || String(p.name).toLowerCase().includes(search))
+    ).map(({ code, name, createdAt, assignedClinicians }) => actor.role === "admin"
+      ? { code, name, createdAt, assignedClinicians: Array.isArray(assignedClinicians) ? assignedClinicians : [] }
+      : { code, name, createdAt }
     );
     return send(res, 200, { patients: patients.slice(-100) });
   }
