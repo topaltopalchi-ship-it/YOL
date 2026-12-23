@@ -157,8 +157,12 @@ jobs:
       - name: Test Worker legacy scrypt compatibility
         run: node tests/worker-password-compat.test.js
 
-      - name: Check Worker module syntax
-        run: node --check workers/yol-api/src/auth.js
+      - name: Check Worker module syntax and Wrangler config
+        run: |
+          node --check workers/yol-api/src/auth.js
+          node --check workers/yol-api/src/index.js
+          node --check workers/yol-api/src/password.js
+          node --input-type=module -e 'import fs from "node:fs"; JSON.parse(fs.readFileSync("workers/yol-api/wrangler.jsonc", "utf8")); console.log("Wrangler JSON config parsed")'
 
       - name: Test assessment rooms 01–20
         run: npm run test:assessment
