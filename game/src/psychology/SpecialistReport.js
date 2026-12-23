@@ -244,7 +244,7 @@ export class SpecialistReport {
           matchedAnchorAgreementCount: agreementCount,
           matchedAnchorAgreementRate: pairs.length ? Math.round(agreementCount / pairs.length * 1000) / 1000 : null,
           interpretationStatus: "descriptive_prototype_only",
-          interpretationNote: "Same-session repeated-anchor agreement across simplified task families is an integrity observation only; it is not test-retest reliability, a validated psychometric coefficient, or a clinical threshold."
+          interpretationNote: "Same-session repeated-anchor agreement across simplified task families is an integrity observation only. A/B are presentation labels for repeated anchors, not independently developed alternate forms; this is not test-retest reliability, a validated psychometric coefficient, or a clinical threshold."
         };
       })() : null;
       const responsePatternSummary = roomNumber === 13 ? {
