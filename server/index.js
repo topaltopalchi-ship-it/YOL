@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { AuthService } from "./auth.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, "data");
@@ -26,6 +27,7 @@ if (NODE_ENV === "production") {
 fs.mkdirSync(dataDir, { recursive: true });
 if (!fs.existsSync(dataFile)) fs.writeFileSync(dataFile, "[]", "utf8");
 if (!fs.existsSync(patientsFile)) fs.writeFileSync(patientsFile, "[]", "utf8");
+const authService = new AuthService({ dataDir, adminToken: ADMIN_TOKEN });
 
 function readArrayFile(file, label) {
   try {
@@ -122,7 +124,7 @@ function send(res, status, body) {
     "Access-Control-Allow-Origin": CORS_ORIGIN,
     "Vary": "Origin",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS"
   });
   res.end(JSON.stringify(body));
 }
@@ -142,6 +144,80 @@ const server = http.createServer((req, res) => {
     return send(res, 429, { error: "Too many requests" });
   }
   if (pathname === "/api/health" && req.method === "GET") return send(res, 200, { ok: true });
+
+  if (pathname === "/api/auth/login" && req.method === "POST") {
+    let raw = "";
+    req.on("data", chunk => { raw += chunk; if (Buffer.byteLength(raw, "utf8") > 5000) { raw = ""; req.resume(); send(res, 413, { error: "Payload too large" }); } });
+    req.on("end", async () => {
+      try {
+        const body = JSON.parse(raw || "{}");
+        const result = await authService.login({ username: body.username, password: body.password, req });
+        return send(res, 200, result);
+      } catch (error) {
+        if (error?.code === "AUTH_STORAGE_FAILURE") return send(res, 500, { error: error.message });
+        return send(res, error.status || 400, { error: error.message || "Login failed" });
+      }
+    });
+    return;
+  }
+
+  if (pathname === "/api/auth/logout" && req.method === "POST") {
+    authService.logout(req);
+    return send(res, 200, { ok: true });
+  }
+
+  if (pathname === "/api/auth/me" && req.method === "GET") {
+    const actor = authService.authenticate(req);
+    return actor ? send(res, 200, { user: actor }) : send(res, 401, { error: "Unauthorized" });
+  }
+
+  if (pathname === "/api/clinicians" && req.method === "POST") {
+    let raw = "";
+    req.on("data", chunk => { raw += chunk; if (Buffer.byteLength(raw, "utf8") > 10000) { raw = ""; req.resume(); send(res, 413, { error: "Payload too large" }); } });
+    req.on("end", async () => {
+      try {
+        const body = JSON.parse(raw || "{}");
+        const actor = authService.authenticate(req);
+        const account = await authService.bootstrapOrCreate({
+          username: body.username, password: body.password, role: body.role,
+          adminToken: req.headers["x-bootstrap-token"], actor, req
+        });
+        return send(res, 201, { clinician: account });
+      } catch (error) {
+        if (error?.code === "AUTH_STORAGE_FAILURE") return send(res, 500, { error: error.message });
+        return send(res, error.status || 400, { error: error.message || "Account creation failed" });
+      }
+    });
+    return;
+  }
+
+  if (pathname === "/api/clinicians" && req.method === "GET") {
+    const actor = authService.authenticate(req);
+    if (!actor || actor.role !== "admin") return send(res, 403, { error: "Administrator role required" });
+    return send(res, 200, { clinicians: authService.listClinicians() });
+  }
+
+  if (pathname.startsWith("/api/clinicians/") && req.method === "PATCH") {
+    const actor = authService.authenticate(req);
+    if (!actor || actor.role !== "admin") return send(res, 403, { error: "Administrator role required" });
+    let username;
+    try { username = decodeURIComponent(pathname.slice("/api/clinicians/".length)); }
+    catch { return send(res, 400, { error: "Invalid username" }); }
+    try {
+      const result = authService.deactivate(username, actor, req);
+      return send(res, 200, { clinician: result });
+    } catch (error) {
+      return send(res, error.status || 500, { error: error.message || "Account update failed" });
+    }
+  }
+
+  if (pathname === "/api/audit" && req.method === "GET") {
+    const actor = authService.authenticate(req);
+    if (!actor || actor.role !== "admin") return send(res, 403, { error: "Administrator role required" });
+    const url = new URL(req.url, "http://localhost");
+    authService.recordAudit("AUDIT_LOG_VIEWED", actor.username, null, req);
+    return send(res, 200, { entries: authService.listAudit(url.searchParams.get("limit")) });
+  }
 
   if (pathname === "/api/sessions" && req.method === "POST") {
     if (!ingestAuthorized(req)) return send(res, 401, { error: "Unauthorized" });
@@ -206,7 +282,8 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === "/api/patients" && req.method === "POST") {
-    if (!adminAuthorized(req)) return send(res, 401, { error: "Unauthorized" });
+    const actor = authService.authenticate(req);
+    if (!actor) return send(res, 401, { error: "Unauthorized" });
     const MAX_PATIENT_BODY_BYTES = 10_000;
     let raw = "";
     let tooLarge = false;
@@ -246,7 +323,9 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === "/api/patients" && req.method === "GET") {
-    if (!adminAuthorized(req)) return send(res, 401, { error: "Unauthorized" });
+    const actor = authService.authenticate(req);
+    if (!actor) return send(res, 401, { error: "Unauthorized" });
+    authService.recordAudit("PATIENTS_LISTED", actor.username, null, req);
     const url = new URL(req.url, "http://localhost");
     const search = String(url.searchParams.get("search") || "").trim().toLowerCase();
     const patients = readPatients().filter(p => !search || String(p.code).toLowerCase().includes(search) || String(p.name).toLowerCase().includes(search));
@@ -254,7 +333,9 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === "/api/sessions" && req.method === "GET") {
-    if (!adminAuthorized(req)) return send(res, 401, { error: "Unauthorized" });
+    const actor = authService.authenticate(req);
+    if (!actor) return send(res, 401, { error: "Unauthorized" });
+    authService.recordAudit("SESSIONS_LISTED", actor.username, null, req);
     const url = new URL(req.url, "http://localhost");
     const patientCode = String(url.searchParams.get("patientCode") || "").trim();
     const sessions = readSessions().filter(item => !patientCode || item.playerCode === patientCode || item.report?.playerCode === patientCode).map(({ report, ...meta }) => ({
@@ -270,13 +351,16 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname.startsWith("/api/sessions/") && req.method === "GET") {
-    if (!adminAuthorized(req)) return send(res, 401, { error: "Unauthorized" });
+    const actor = authService.authenticate(req);
+    if (!actor) return send(res, 401, { error: "Unauthorized" });
     let id;
     try { id = decodeURIComponent(pathname.slice("/api/sessions/".length)); }
     catch { return send(res, 400, { error: "Invalid session ID" }); }
     if (!id || id.includes("/")) return send(res, 400, { error: "Invalid session ID" });
     const record = readSessions().find(item => item.id === id);
-    return record ? send(res, 200, record) : send(res, 404, { error: "Not found" });
+    if (!record) return send(res, 404, { error: "Not found" });
+    authService.recordAudit("SESSION_REPORT_VIEWED", actor.username, id, req, { playerCode: record.playerCode });
+    return send(res, 200, record);
   }
 
   send(res, 404, { error: "Not found" });
