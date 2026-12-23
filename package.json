@@ -16,14 +16,18 @@
     "test:postgres": "node tests/postgres-storage.test.js && node tests/postgres-auth.test.js && node tests/postgres-api-smoke.js && node tests/json-postgres-migration.test.js"
   },
   "dependencies": {
-    "@capacitor/android": "^7.4.3",
-    "@capacitor/core": "^7.4.3",
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
     "three": "^0.180.0",
     "pg": "^8.16.3"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.4.3",
+    "@capacitor/cli": "^7.6.11",
     "vite": "^7.0.0",
     "@playwright/test": "^1.56.0"
+  },
+  "overrides": {
+    "plist": "5.0.1",
+    "tar": "8.0.2"
   }
 }
