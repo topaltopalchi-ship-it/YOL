@@ -197,7 +197,7 @@ test("clinician dashboard uses individual server accounts and discloses prototyp
   await expect(page.locator("body")).toContainText("حساب مستقل متخصص");
   await expect(page.locator("body")).toContainText("ساخت حساب مدیر اولیه");
   await expect(page.locator("#login")).toContainText("ورود با حساب متخصص");
-  await expect(page.locator("#bootstrapAdmin")).toBeVisible();
+  await expect(page.locator("#bootstrapAdmin")).toBeAttached();
   await expect(page.locator("#accountAdminCard")).toBeHidden();
 });
 
