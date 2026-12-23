@@ -49,7 +49,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][trial % 3]);
       continue;
     }
-    if (room.noGo) {
+    if (room.noGo && roomNumber !== 14) {
       room.noGoDeadline = 0;
       room.update();
       continue;
@@ -62,10 +62,18 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       }
       continue;
     }
-    if (roomNumber === 14 && !room.stimulusVisible) {
-      room.choose("ASSESSMENT_OPTION_A");
+    if (roomNumber === 14) {
+      if (trial === 0) room.choose("ASSESSMENT_OPTION_A");
       room.trialInitiatedAt = performance.now() - room.stimulusDelayMs;
       room.update();
+      if (room.noGo) {
+        room.noGoDeadline = 0;
+        room.update();
+      } else {
+        const option = room.expectedOption === 1 ? "ASSESSMENT_OPTION_B" : ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption];
+        room.choose(option);
+      }
+      continue;
     }
     if (roomNumber === 5) room.recordRecheck();
     if (roomNumber === 18) {
@@ -89,7 +97,7 @@ assert.equal(dispatched.length, 21);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 196);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 13);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").every(event => event.correct === true), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.7.0", "1.8.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.7.0", "1.8.0", "1.9.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
@@ -166,8 +174,14 @@ assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postCha
 assert.ok(logged.some(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05"));
 assert.equal(report.assessmentRoomSummary.ROOM_05.recheckCount, 6);
 assert.ok(report.assessmentRoomSummary.ROOM_14.taskTypes.includes("RESPONSE_LATENCY"));
-assert.equal(report.assessmentRoomSummary.ROOM_14.prematureResponseCount, 6);
-assert.equal(report.assessmentRoomSummary.ROOM_14.meanStimulusDelayMs, 750);
+assert.equal(report.assessmentRoomSummary.ROOM_14.prematureResponseCount, 1);
+assert.equal(report.assessmentRoomSummary.ROOM_14.meanStimulusDelayMs, 1100);
+assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.simple.count, 8);
+assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.choice.count, 12);
+assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.catchTrialCount, 4);
+assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.correctCatchWithholdingCount, 4);
+assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.anticipatoryResponseCount, 1);
+assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.stimulusPresentationCount, 24);
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_PRIMARY"));
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_SECONDARY"));
 assert.equal(report.assessmentRoomSummary.ROOM_18.responseCount, 12);
