@@ -10,12 +10,13 @@
 - [x] Current shared task runtime is documented as an engineering prototype, not a standardized or clinically validated battery.
 
 ## Latest verified CI (branch `fix/yol-agent-runner-20-rooms`)
-- [x] Assessment runtime test for rooms 01–20: success (run 51105056836).
-- [x] Session API/report ingestion test: success (run 51105056836).
-- [x] Browser application production build: success (run 51105056836).
-- [x] Full Playwright browser end-to-end suite, including sequential rooms 01–20: success (run 51105056836).
-- [x] Android PR/debug APK build: success (run 51105056971).
-- [x] Android release APK and AAB builds (clinic and public variants): success (run 51105056932).
+- [x] Assessment runtime test for rooms 01–20: success (run 51120574434).
+- [x] Session API/report ingestion test: success (run 51120574434).
+- [x] Browser application production build: success (run 51120574434).
+- [x] Full Playwright browser end-to-end suite, including sequential rooms 01–20: success (run 51120574434).
+- [x] Clinician dashboard shared-token limitation disclosure test: success (run 51120574434).
+- [x] Android PR/debug APK build: previously successful (run 51107647774; earlier commit, not revalidated by run 51120574434).
+- [x] Android release APK and AAB builds (clinic and public variants): previously successful (run 51105056932; earlier commit, not revalidated by run 51120574434).
 
 ## API hardening implemented in this branch (deployment verification pending)
 - [x] Exact configured-origin check rejects browser requests from a different Origin.
