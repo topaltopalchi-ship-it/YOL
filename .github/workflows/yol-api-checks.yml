@@ -49,6 +49,30 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Report dependency audit findings
+        run: |
+          npm audit --json > /tmp/yol-npm-audit.json || true
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const audit = JSON.parse(fs.readFileSync("/tmp/yol-npm-audit.json", "utf8"));
+            const vulnerabilities = Object.entries(audit.vulnerabilities || {});
+            console.log("Dependency audit summary:", JSON.stringify(audit.metadata?.vulnerabilities || {}));
+            for (const [name, item] of vulnerabilities) {
+              console.log(JSON.stringify({
+                name,
+                severity: item.severity,
+                direct: item.isDirect,
+                installedRange: item.range,
+                fixAvailable: item.fixAvailable,
+                advisories: (item.via || []).filter(v => typeof v === "object").map(v => ({
+                  title: v.title,
+                  url: v.url,
+                  range: v.range
+                }))
+              }));
+            }
+          '
+
       - name: Test assessment rooms 01–20
         run: npm run test:assessment
 
