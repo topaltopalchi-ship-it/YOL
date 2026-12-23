@@ -43,7 +43,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -54,7 +54,7 @@ export class AssessmentRoom {
     this.trialStartedAt = 0;
     this.responses = [];
     this.expectedOption = 0;
-    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : [11, 12, 13].includes(this.roomNumber) ? 18 : this.roomNumber === 14 ? 24 : this.roomNumber === 15 ? 30 : this.roomNumber === 16 ? 12 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
+    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : [11, 12, 13].includes(this.roomNumber) ? 18 : this.roomNumber === 14 ? 24 : this.roomNumber === 15 ? 30 : [16, 17].includes(this.roomNumber) ? 12 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
     this.trialInitiatedAt = 0;
     this.stimulusDelayMs = 0;
     this.stimulusVisible = true;
@@ -91,6 +91,24 @@ export class AssessmentRoom {
       const schedule = scenarios.flatMap(scenario => [{ ...scenario, formId: "FORM_A" }, { ...scenario, formId: "FORM_B" }]);
       for (let index = schedule.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [schedule[index], schedule[swapIndex]] = [schedule[swapIndex], schedule[index]]; }
       return schedule;
+    })() : null;
+    this.delayChoiceSchedule = this.roomNumber === 17 ? (() => {
+      const conditions = [
+        { conditionId: "DELAY_01", immediate: 10, medium: 12, delayed: 15, shortDelay: "یک هفته", longDelay: "یک ماه" },
+        { conditionId: "DELAY_02", immediate: 10, medium: 14, delayed: 20, shortDelay: "یک هفته", longDelay: "یک ماه" },
+        { conditionId: "DELAY_03", immediate: 15, medium: 18, delayed: 22, shortDelay: "دو هفته", longDelay: "دو ماه" },
+        { conditionId: "DELAY_04", immediate: 15, medium: 20, delayed: 30, shortDelay: "دو هفته", longDelay: "دو ماه" },
+        { conditionId: "DELAY_05", immediate: 20, medium: 24, delayed: 28, shortDelay: "یک ماه", longDelay: "سه ماه" },
+        { conditionId: "DELAY_06", immediate: 20, medium: 26, delayed: 35, shortDelay: "یک ماه", longDelay: "سه ماه" },
+        { conditionId: "DELAY_07", immediate: 25, medium: 30, delayed: 40, shortDelay: "یک هفته", longDelay: "سه ماه" },
+        { conditionId: "DELAY_08", immediate: 25, medium: 32, delayed: 45, shortDelay: "دو هفته", longDelay: "شش ماه" },
+        { conditionId: "DELAY_09", immediate: 30, medium: 36, delayed: 50, shortDelay: "یک ماه", longDelay: "شش ماه" },
+        { conditionId: "DELAY_10", immediate: 30, medium: 40, delayed: 60, shortDelay: "دو ماه", longDelay: "شش ماه" },
+        { conditionId: "DELAY_11", immediate: 40, medium: 48, delayed: 65, shortDelay: "یک ماه", longDelay: "یک سال" },
+        { conditionId: "DELAY_12", immediate: 40, medium: 55, delayed: 80, shortDelay: "سه ماه", longDelay: "یک سال" }
+      ];
+      for (let index = conditions.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [conditions[index], conditions[swapIndex]] = [conditions[swapIndex], conditions[index]]; }
+      return conditions;
     })() : null;
     this.responseLatencySchedule = this.roomNumber === 14 ? (() => {
       const trials = [...Array.from({ length: 8 }, () => ({ trialType: "simple" })), ...Array.from({ length: 12 }, () => ({ trialType: "choice" })), ...Array.from({ length: 4 }, () => ({ trialType: "catch" }))];
@@ -208,6 +226,7 @@ export class AssessmentRoom {
     this.uncertaintyPhase = "decision";
     this.responseLatencyTrial = this.roomNumber === 14 ? this.responseLatencySchedule[this.trialIndex] : null;
     this.approachAvoidanceTrial = this.roomNumber === 16 ? this.approachAvoidanceSchedule[this.trialIndex] : null;
+    this.delayChoiceTrial = this.roomNumber === 17 ? this.delayChoiceSchedule[this.trialIndex] : null;
     this.responseInhibitionTrial = this.roomNumber === 15 ? this.responseInhibitionSchedule[this.trialIndex] : null;
     this.stimulusDelayMs = this.responseLatencyTrial?.foreperiodMs ?? 0;
     this.stimulusVisible = this.stimulusDelayMs === 0;
@@ -309,7 +328,8 @@ export class AssessmentRoom {
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
       ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, targetMapping: this.expectedOption } : {}),
       targetFrequency: this.roomNumber === 9 ? 0.75 : null,
-      ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, responseScored: false, preferenceOnly: true } : {})
+      ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, responseScored: false, preferenceOnly: true } : {}),
+      ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {})
     });
     if (this.distractorCue && this.roomNumber === 11) {
       const distractorIndex = this.flankerCondition === "congruent"
@@ -353,6 +373,7 @@ export class AssessmentRoom {
           : "به محض ظاهر شدن نشانه رنگی، گزینه هم‌رنگ آن را انتخاب کن.";
       else if (this.roomNumber === 15) hint.textContent = "در هر نوبت فقط به نشانه‌های رنگی پاسخ بده؛ وقتی نشانه تیره است هیچ گزینه‌ای را انتخاب نکن.";
       else if (this.roomNumber === 16) hint.textContent = `${this.approachAvoidanceTrial.context} · ${this.approachAvoidanceTrial.formId === "FORM_A" ? "صورت الف" : "صورت ب"}: چپ: ${this.approachAvoidanceTrial.options[0]}؛ وسط: ${this.approachAvoidanceTrial.options[1]}؛ راست: ${this.approachAvoidanceTrial.options[2]}. کدام را ترجیح می‌دهی؟ هیچ انتخاب درست یا غلطی وجود ندارد.`;
+      else if (this.roomNumber === 17) hint.textContent = `در یک موقعیت کاملاً فرضی، کدام گزینه را انتخاب می‌کنی؟ چپ: ${this.delayChoiceTrial.immediate} امتیاز فرضی همین حالا؛ وسط: ${this.delayChoiceTrial.medium} امتیاز فرضی پس از ${this.delayChoiceTrial.shortDelay}؛ راست: ${this.delayChoiceTrial.delayed} امتیاز فرضی پس از ${this.delayChoiceTrial.longDelay}. هیچ پاداش واقعی یا پاسخ درست و غلطی وجود ندارد.`;
       else if (this.roomNumber === 12) hint.textContent = this.uncertaintyTrial.informationQuality === "high"
         ? "کیفیت اطلاعات: روشن. گزینه متناظر با نشانه را انتخاب کن؛ سپس میزان اطمینانت را ثبت کن."
         : this.uncertaintyTrial.informationQuality === "medium"
@@ -430,6 +451,7 @@ export class AssessmentRoom {
       stimulusClass: this.roomNumber === 9 ? "target" : undefined,
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
       ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, selectedPreference: selectedOption, responseScored: false } : {}),
+      ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, selectedPreference: selectedOption, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {}),
       responseLatencyMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs } : {}),
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType } : {}),
