@@ -161,7 +161,7 @@ export class WorkerAuthService {
     const token = randomBytes(32).toString("base64url");
     const now = Date.now();
     await withTransaction(this.env, async client => {
-      await client.query("DELETE FROM auth_sessions WHERE username = $1 OR expires_at <= now()", [normalized]);
+      await client.query("DELETE FROM auth_sessions WHERE expires_at <= now()");
       await client.query(
         "INSERT INTO auth_sessions (token_hash, username, created_at, expires_at) VALUES ($1,$2,$3,$4)",
         [tokenHash(token), normalized, new Date(now), new Date(now + SESSION_TTL_MS)]);
