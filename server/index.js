@@ -209,6 +209,10 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, result);
       } catch (error) {
         if (error?.code === "AUTH_STORAGE_FAILURE") return send(res, 500, { error: error.message });
+        if (storage && !error.status) {
+          console.error("PostgreSQL login failed:", error);
+          return send(res, 500, { error: "Authentication storage is unavailable" });
+        }
         return send(res, error.status || 400, { error: error.message || "Login failed" });
       }
     });
@@ -250,6 +254,10 @@ const server = http.createServer(async (req, res) => {
         return send(res, 201, { clinician: account });
       } catch (error) {
         if (error?.code === "AUTH_STORAGE_FAILURE") return send(res, 500, { error: error.message });
+        if (storage && !error.status) {
+          console.error("PostgreSQL account creation failed:", error);
+          return send(res, 500, { error: "Account storage is unavailable" });
+        }
         return send(res, error.status || 400, { error: error.message || "Account creation failed" });
       }
     });
@@ -479,6 +487,10 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { patient: { code: patient.code, assignedClinicians: patient.assignedClinicians } });
       } catch (error) {
         if (error?.code === "AUTH_STORAGE_FAILURE" || error?.code === "STORAGE_READ_FAILURE") return send(res, 500, { error: error.message });
+        if (storage) {
+          console.error("PostgreSQL patient assignment failed:", error);
+          return send(res, 500, { error: "Patient assignment storage is unavailable" });
+        }
         return send(res, 400, { error: "Invalid assignment request" });
       }
     });
@@ -544,3 +556,15 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => console.log("PsychGame API listening on port " + PORT));
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.once(signal, () => {
+    server.close(async () => {
+      if (storage) {
+        try { await storage.close(); }
+        catch (error) { console.error("PostgreSQL pool shutdown failed:", error); }
+      }
+      process.exit(0);
+    });
+  });
+}
