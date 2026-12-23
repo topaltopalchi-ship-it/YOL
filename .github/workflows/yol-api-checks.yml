@@ -157,6 +157,9 @@ jobs:
       - name: Test Worker legacy scrypt compatibility
         run: node tests/worker-password-compat.test.js
 
+      - name: Test Worker route contract
+        run: node tests/worker-api-route-contract.test.js
+
       - name: Check Worker module syntax and Wrangler config
         run: |
           node --check workers/yol-api/src/auth.js
