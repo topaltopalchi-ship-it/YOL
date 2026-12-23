@@ -60,8 +60,12 @@ Use explicit, signaled rule-switching blocks with repeat and switch trials. Coun
 
 Current engineering prototype: 18 trials in six three-trial blocks, alternating between match-cue and reversed-match rules. The starting rule is randomized. Five transitions are explicitly signaled. The report summarizes repeat/switch accuracy, mean latency, rule counts, and responses consistent with perseverating under the prior rule. With only 12 repeat and five switch trials, this is a descriptive prototype, not a validated cognitive-flexibility measure; no clinical threshold or diagnostic inference is supported. More trials, counterbalanced alternate forms, independent stimulus calibration, timing quality controls, and psychometric evaluation remain required.
 
-### 20 — Integrated consistency and reliability check
-Do not simply repeat Room 19. Use alternate-form anchor trials sampled from several earlier task families, with changed surface features and balanced order. Assess response consistency, completion integrity, fatigue/time-on-task effects, and cross-task data quality. Do not combine unlike scores into a diagnostic index. Current implementation repeats a rule reversal and does not constitute an integrated reliability check.
+### 20 — Integrated consistency check
+
+Use alternate-form anchor items drawn from multiple task families. The goal is to inspect session integrity, missingness, cross-family response patterns, and within-session repeated-anchor agreement. Do not describe same-session agreement as test-retest reliability or a validated psychometric coefficient.
+
+Current engineering prototype: 18 randomized trials across three simplified families: direct cue matching, reversed rule mapping, and distractor-context matching. Each family contains three anchor items, each presented in two forms (A/B). The specialist report summarizes family-level accuracy and latency plus same-session matched-anchor agreement. This is a prototype integrity check only: the task families are simplified shared-runtime probes, not validated reproductions of the earlier rooms. It cannot establish reliability, diagnosis, or a clinical threshold. A true integrated validation requires representative alternate forms from the finalized room-specific tasks, adequate repetitions, counterbalanced ordering, timing and missingness controls, and independent psychometric validation.
+
 
 ## Cross-room reporting requirements
 
