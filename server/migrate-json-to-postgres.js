@@ -296,7 +296,12 @@ async function main() {
   if (!databaseUrl) fail("DATABASE_URL is required");
   // Validate all source files before spending time creating a database backup.
   validateAndNormalize(options.sourceDir);
-  const pool = new Pool({ connectionString: databaseUrl, max: 2, connectionTimeoutMillis: 5000 });
+  const sslMode = String(process.env.PGSSLMODE || new URL(databaseUrl).searchParams.get("sslmode") || "").toLowerCase();
+  const ssl = sslMode === "disable" ? false
+    : sslMode === "require" || sslMode === "verify-ca" || sslMode === "verify-full"
+      ? { rejectUnauthorized: sslMode !== "require" }
+      : undefined;
+  const pool = new Pool({ connectionString: databaseUrl, ssl, max: 2, connectionTimeoutMillis: 5000 });
   let backupFile = null;
   try {
     if (options.apply) backupFile = createBackup(databaseUrl, options.backupDir);
