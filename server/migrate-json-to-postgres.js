@@ -294,6 +294,8 @@ async function main() {
   }
   const databaseUrl = String(process.env.DATABASE_URL || "").trim();
   if (!databaseUrl) fail("DATABASE_URL is required");
+  // Validate all source files before spending time creating a database backup.
+  validateAndNormalize(options.sourceDir);
   const pool = new Pool({ connectionString: databaseUrl, max: 2, connectionTimeoutMillis: 5000 });
   let backupFile = null;
   try {
