@@ -55,13 +55,13 @@ function requestIp(request) {
   return (request.headers.get("CF-Connecting-IP") || "unknown").slice(0, 80);
 }
 
-function authFailure(error, fallback) {
+function authFailure(error, fallback, origin = "") {
   const status = Number.isInteger(error?.status) ? error.status : 500;
   if (status >= 500) {
     console.error(fallback, error?.message || "unknown error");
-    return json(500, { error: fallback });
+    return json(500, { error: fallback }, origin);
   }
-  return json(status, { error: error.message || fallback });
+  return json(status, { error: error.message || fallback }, origin);
 }
 
 export default {
@@ -111,7 +111,7 @@ export default {
     if (url.pathname === "/api/auth/login" && request.method === "POST") {
       let body;
       try { body = await readJson(request, 5000); }
-      catch (error) { return authFailure(error, "Invalid login request"); }
+      catch (error) { return authFailure(error, "Invalid login request", origin); }
       const username = String(body.username || "").trim().toLowerCase().slice(0, 40);
       const loginLimit = await enforceLimit(env.LOGIN_LIMITER, username || "anonymous");
       if (loginLimit === "unavailable") {
@@ -124,7 +124,7 @@ export default {
         const result = await auth.login({ username, password: body.password, request });
         return json(200, result, origin);
       } catch (error) {
-        return authFailure(error, "Authentication storage is unavailable");
+        return authFailure(error, "Authentication storage is unavailable", origin);
       }
     }
 
@@ -133,7 +133,7 @@ export default {
         await auth.logout(request);
         return json(200, { ok: true }, origin);
       } catch (error) {
-        return authFailure(error, "Authentication storage is unavailable");
+        return authFailure(error, "Authentication storage is unavailable", origin);
       }
     }
 
@@ -144,14 +144,14 @@ export default {
           ? json(200, { user: actor }, origin)
           : json(401, { error: "Unauthorized" }, origin);
       } catch (error) {
-        return authFailure(error, "Authentication storage is unavailable");
+        return authFailure(error, "Authentication storage is unavailable", origin);
       }
     }
 
     if (url.pathname === "/api/clinicians" && request.method === "POST") {
       let body;
       try { body = await readJson(request, 10000); }
-      catch (error) { return authFailure(error, "Invalid account request"); }
+      catch (error) { return authFailure(error, "Invalid account request", origin); }
       try {
         const actor = await auth.authenticate(request);
         const clinician = await auth.bootstrapOrCreate({
@@ -164,7 +164,7 @@ export default {
         });
         return json(201, { clinician }, origin);
       } catch (error) {
-        return authFailure(error, "Account storage is unavailable");
+        return authFailure(error, "Account storage is unavailable", origin);
       }
     }
 
