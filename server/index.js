@@ -164,8 +164,19 @@ const server = http.createServer((req, res) => {
   if (pathname === "/api/auth/login" && req.method === "POST") {
     if (isLoginRateLimited(req)) return send(res, 429, { error: "Too many login attempts; try again later" });
     let raw = "";
-    req.on("data", chunk => { raw += chunk; if (Buffer.byteLength(raw, "utf8") > 5000) { raw = ""; req.resume(); send(res, 413, { error: "Payload too large" }); } });
+    let tooLarge = false;
+    req.on("data", chunk => {
+      if (tooLarge) return;
+      raw += chunk;
+      if (Buffer.byteLength(raw, "utf8") > 5000) {
+        tooLarge = true;
+        raw = "";
+        req.resume();
+        send(res, 413, { error: "Payload too large" });
+      }
+    });
     req.on("end", async () => {
+      if (tooLarge) return;
       try {
         const body = JSON.parse(raw || "{}");
         const result = await authService.login({ username: body.username, password: body.password, req });
@@ -190,8 +201,19 @@ const server = http.createServer((req, res) => {
 
   if (pathname === "/api/clinicians" && req.method === "POST") {
     let raw = "";
-    req.on("data", chunk => { raw += chunk; if (Buffer.byteLength(raw, "utf8") > 10000) { raw = ""; req.resume(); send(res, 413, { error: "Payload too large" }); } });
+    let tooLarge = false;
+    req.on("data", chunk => {
+      if (tooLarge) return;
+      raw += chunk;
+      if (Buffer.byteLength(raw, "utf8") > 10000) {
+        tooLarge = true;
+        raw = "";
+        req.resume();
+        send(res, 413, { error: "Payload too large" });
+      }
+    });
     req.on("end", async () => {
+      if (tooLarge) return;
       try {
         const body = JSON.parse(raw || "{}");
         const actor = authService.authenticate(req);
