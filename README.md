@@ -183,6 +183,8 @@ Preview the import:
 DATABASE_URL="$DATABASE_URL" node server/migrate-json-to-postgres.js --source-dir=/path/to/old/server/data
 ```
 
+Before applying the import, stop the YOL API and disable incoming game uploads so that JSON files cannot change during the migration window. Take an independent copy of the complete source `DATA_DIR` and verify that the copy is readable. Keep the application in maintenance mode until the imported data has been reconciled.
+
 Only after reviewing the counts and taking an independent copy of the source directory, apply the import:
 
 ```bash
