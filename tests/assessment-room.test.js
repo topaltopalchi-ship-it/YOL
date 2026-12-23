@@ -104,7 +104,7 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 25);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.7.0", "1.8.0", "1.9.0", "1.10.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.7.0", "1.8.0", "1.9.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
