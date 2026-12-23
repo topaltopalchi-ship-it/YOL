@@ -29,6 +29,14 @@ export const ASSESSMENT_ROOM_SPECS = Object.freeze({
 
 const COLORS = [0x4b91c8, 0xc28b48, 0x7d9b78];
 const OPTION_IDS = ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C", "ASSESSMENT_OPTION_UNKNOWN"];
+const CONSISTENCY_ITEMS = Object.freeze([
+  { itemId: "SCENARIO_A", expectedOption: 0 },
+  { itemId: "SCENARIO_B", expectedOption: 2 },
+  { itemId: "SCENARIO_C", expectedOption: 1 },
+  { itemId: "SCENARIO_D", expectedOption: 2 },
+  { itemId: "SCENARIO_E", expectedOption: 0 },
+  { itemId: "SCENARIO_F", expectedOption: 1 }
+]);
 
 export class AssessmentRoom {
   constructor(scene, tracker, roomNumber) {
@@ -46,7 +54,7 @@ export class AssessmentRoom {
     this.trialStartedAt = 0;
     this.responses = [];
     this.expectedOption = 0;
-    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 || this.roomNumber === 10 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
+    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
     this.trialInitiatedAt = 0;
     this.stimulusDelayMs = 0;
     this.stimulusVisible = true;
@@ -63,6 +71,7 @@ export class AssessmentRoom {
     this.noGo = false;
     this.noGoDeadline = 0;
     this.noGoRecorded = false;
+    this.consistencyTrial = null;
   }
 
   getTaskType() {
@@ -189,13 +198,23 @@ export class AssessmentRoom {
     const preferenceOnly = [7, 8, 16, 17].includes(this.roomNumber);
     const ambiguous = this.roomNumber === 6 || (this.roomNumber === 12 && this.trialIndex % 2 === 1);
     const memoryTask = this.roomNumber === 3;
-    const consistencySequence = [0, 1, 2, 0, 1, 2, 0, 1, 2, 0];
+    const consistencyOrder = this.consistencyOrder || (this.consistencyOrder = (() => {
+      const repeated = [3, 0, 5, 2, 1, 4];
+      for (let index = repeated.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [repeated[index], repeated[swapIndex]] = [repeated[swapIndex], repeated[index]];
+      }
+      return [...[0, 1, 2, 3, 4, 5], ...repeated];
+    })());
+    this.consistencyTrial = this.roomNumber === 10
+      ? { ...CONSISTENCY_ITEMS[consistencyOrder[this.trialIndex]], repetitionIndex: this.trialIndex < 6 ? 1 : 2, formId: this.trialIndex < 6 ? "FORM_A" : "FORM_B" }
+      : null;
     this.routeCosts = this.roomNumber === 4 ? [[4,2,5],[3,5,2],[2,4,3],[5,3,4],[3,2,4],[4,5,2]][this.trialIndex] : null;
     this.expectedOption = preferenceOnly || ambiguous || this.noGo || memoryTask
       ? null
       : this.roomNumber === 4 ? this.routeCosts.indexOf(Math.min(...this.routeCosts))
       : this.roomNumber === 13 ? 1
-      : this.roomNumber === 10 ? consistencySequence[this.trialIndex]
+      : this.roomNumber === 10 ? this.consistencyTrial.expectedOption
       : this.roomNumber === 9 ? (this.trialIndex * 5 + Math.floor(this.trialIndex / 4) * 2 + 1) % 3
       : (this.trialIndex * 2 + this.roomNumber) % 3;
     const cueIndex = this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption;
@@ -218,6 +237,7 @@ export class AssessmentRoom {
       responseScored: !preferenceOnly && !ambiguous && !this.noGo,
       stimulusDelayMs: this.stimulusDelayMs,
       distractorIndex: this.roomNumber === 11 ? (cueIndex + 1) % 3 : null,
+      ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
       targetFrequency: this.roomNumber === 9 ? 0.75 : null
     });
@@ -292,6 +312,7 @@ export class AssessmentRoom {
       correct,
       responseType,
       stimulusClass: this.roomNumber === 9 ? "target" : undefined,
+      ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
       responseLatencyMs,
       recheckCount: this.roomNumber === 5 ? this.recheckCount : undefined,
       rule: this.noGo ? "NO_GO" : this.rule
