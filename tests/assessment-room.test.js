@@ -76,7 +76,10 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       continue;
     }
     if (roomNumber === 5) room.recordRecheck();
-    if (roomNumber === 19) room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+    if (roomNumber === 19) {
+      room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+      continue;
+    }
     if (roomNumber === 15) {
       room.noGoDeadline = room.noGo ? 0 : room.noGoDeadline;
       if (room.noGo) room.update();
