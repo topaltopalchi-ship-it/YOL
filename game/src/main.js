@@ -294,6 +294,7 @@ window.psychGame = {
       memoryResponseIndex: activeRoom.memoryResponseIndex,
       secondaryPhase: activeRoom.secondaryPhase,
       secondaryFlashSequenceDone: activeRoom.secondaryFlashSequenceDone,
+      secondaryFlashesShown: activeRoom.secondaryFlashesShown,
       secondaryExpectedCount: activeRoom.secondaryExpectedCount,
       completed: activeRoom.completed
     } : null
