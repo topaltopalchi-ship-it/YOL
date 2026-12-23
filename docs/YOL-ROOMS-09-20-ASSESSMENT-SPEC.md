@@ -1,0 +1,79 @@
+# YOL Assessment Design Specification — Rooms 09–20
+
+Status: design specification for implementation; **not evidence of clinical validity**.
+Scope: assessment and structured observation only. No therapy, coaching, exposure, training, rewards, or improvement goals.
+Population: adults aged 18–65, subject to future accessibility and validation work.
+Interpretation: report observed task performance and data quality only. Do not infer a disorder, diagnosis, trait, or clinical probability.
+
+## Required design contract for every room
+
+Each room must have its own task engine and task version, not merely a different title over a shared color-choice loop. Each task must define:
+- construct being sampled and explicit limits on what the task can represent;
+- at least two balanced stimulus forms, randomized with a reproducible session seed;
+- practice-free assessment trials or a separately logged comprehension check that is excluded from scoring;
+- trial-level event schema: stimulus/form, rule, target, distractor, response, correctness where objectively defined, omission/commission, response latency, timeout, trial index, and task version;
+- predeclared scoring rules, missing-data handling, and minimum usable trial count;
+- device/browser timing and interruption metadata where available;
+- neutral instructions and no performance feedback, coaching, or reward;
+- accessible alternatives and an explicit flag when an accommodation changes comparability.
+
+A room must not be marked as a completed usable assessment merely because the user reached its exit. Store completion separately from data sufficiency and task validity.
+
+## Room specifications
+
+### 09 — Sustained attention
+Use a continuous-performance style sequence with target and non-target stimuli, variable inter-stimulus intervals, balanced target frequency, and multiple blocks. Record hits, misses, false alarms, correct rejections, reaction-time distribution, response-time variability, and time-on-task change. Do not use a fixed, easily memorized target sequence. Current prototype has a short sequence and periodic no-go trials; expand and randomize it before interpretation.
+
+### 10 — Decision consistency
+Present matched scenarios/items in repeated, counterbalanced forms with controlled changes in irrelevant surface details. Measure within-person response agreement, response switching, latency differences, and missing responses. Separate objective correctness from preference or judgment items. Current prototype's fixed answer sequence is not an adequate consistency measure.
+
+### 11 — Distractor resistance
+Use a flanker-like or comparable selective-attention paradigm with congruent, incongruent, and neutral trials. Counterbalance target location and distractor direction. Record accuracy and latency separately by condition and derive interference contrasts only when sufficient valid trials exist. Current prototype displays a distractor but needs balanced congruency conditions and condition-level analysis.
+
+### 12 — Uncertainty processing
+Present graded information quality: sufficient, incomplete, and genuinely ambiguous. Include a calibrated "insufficient information" response and confidence rating. Measure evidence sensitivity, uncertainty acknowledgement, confidence calibration, and response latency. Do not score a cautious response as wrong where no objectively correct answer exists. Current prototype's binary ambiguity pattern is too small.
+
+### 13 — Repetitive response patterns
+Use a neutral, non-clinical sequence-choice task with repeated and changed contingencies. Measure perseverative responding, repetition rate, switching after a clearly signaled rule change, and latency. Do not label repetition as compulsive behavior or infer OCD. Current fixed expected option risks teaching a predictable response.
+
+### 14 — Response latency
+Use randomized simple and choice reaction-time trials, variable foreperiods, catch trials, and enough repetitions to estimate median and variability. Record stimulus-onset timing, missed responses, anticipatory responses, and device timing quality. Exclude invalid timing sessions from latency interpretation. Current fixed delay cycle and single response type are insufficient.
+
+### 15 — Response inhibition
+Use a balanced go/no-go task with randomized go and no-go trials, adequate no-go frequency, and enough trials for interpretable commission/omission estimates. Record false alarms, misses, correct withholding, latency, and response variability. Keep task instructions distinct from Room 09 to avoid redundant measurement.
+
+### 16 — Approach/avoidance choice patterns
+Use hypothetical, ethically neutral choices with matched options and counterbalanced framing. Record choice, latency, consistency, and stated rationale or confidence if collected. Treat results as preference under the presented scenario only, not a measure of fear, avoidance pathology, or real-world behavior. Current left/center/right route choice is unscored preference and cannot support an ability score.
+
+### 17 — Delay/reward choice
+Use hypothetical, clearly disclosed choices with varied amounts and delays, counterbalanced order, and comprehension checks. Record indifference patterns, choice consistency, and latency. Do not assume one preference is healthier or more correct; no real reward or deprivation. Current three-option fixed hypothetical choice is too limited for parameter estimation.
+
+### 18 — Divided attention
+Use concurrent primary and secondary tasks with independent difficulty calibration and counterbalanced task order. Record primary accuracy/latency, secondary accuracy/latency, dual-task cost against single-task baselines, and missed responses. Current simultaneous color selection plus flash counting is a useful prototype but lacks single-task baselines and balanced difficulty.
+
+### 19 — Cognitive flexibility
+Use explicit, signaled rule-switching blocks with repeat, switch, and rule-cue trials. Counterbalance rules and transition points. Record switch cost, perseverative errors, post-error behavior, accuracy, and latency. Current one-time reversal after a fixed trial index is not sufficient.
+
+### 20 — Integrated consistency and reliability check
+Do not simply repeat Room 19. Use alternate-form anchor trials sampled from several earlier task families, with changed surface features and balanced order. Assess response consistency, completion integrity, fatigue/time-on-task effects, and cross-task data quality. Do not combine unlike scores into a diagnostic index. Current implementation repeats a rule reversal and does not constitute an integrated reliability check.
+
+## Cross-room reporting requirements
+
+The specialist report must separate:
+1. raw observations (trial-level records);
+2. computed descriptive metrics and their formulas;
+3. data-quality flags and missingness;
+4. cautious interpretation limited to the task conditions;
+5. confounders actually collected versus not collected.
+
+Do not generate diagnostic labels, disorder probabilities, normative percentiles, or clinical cutoffs until independently validated for the intended population and device conditions. Cross-room summaries must not treat correlated or repeated tasks as independent evidence.
+
+## Implementation and validation gates
+
+- Gate A: task-specific engine and unit tests for each room.
+- Gate B: browser/mobile interaction tests, randomized-form reproducibility, and timing-quality checks.
+- Gate C: specialist review of instructions, construct coverage, accessibility, and confounders.
+- Gate D: pilot testing and psychometric analysis (reliability, validity, measurement error, subgroup fairness, retest effects).
+- Gate E: only after evidence and governance review, define any clinical use claims.
+
+Passing software tests proves code behavior only; it does not prove that a task measures its intended construct.
