@@ -112,16 +112,14 @@ jobs:
           VALUES ('ci-session', 'CI-PATIENT', now(), true, '{"sessionId":"ci-session","events":[]}'::jsonb);
           INSERT INTO audit_log (id, occurred_at, action, actor, target, ip_address, details)
           VALUES ('00000000-0000-4000-8000-000000000002', now(), 'CI_SCHEMA_TEST', 'ci-admin', 'CI-PATIENT', '127.0.0.1', '{}'::jsonb);
-          DO $
-          BEGIN
-            IF (SELECT count(*) FROM information_schema.tables
-                WHERE table_schema = 'public'
-                  AND table_name IN ('clinicians','auth_sessions','patients','patient_assignments','assessment_sessions','audit_log')) <> 6 THEN
-              RAISE EXCEPTION 'YOL schema is incomplete';
-            END IF;
-          END $;
+          SELECT count(*) AS yol_table_count
+          FROM information_schema.tables
+          WHERE table_schema = 'public'
+            AND table_name IN ('clinicians','auth_sessions','patients','patient_assignments','assessment_sessions','audit_log');
           ROLLBACK;
           SQL
+          table_count=$(psql -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('clinicians','auth_sessions','patients','patient_assignments','assessment_sessions','audit_log')")
+          test "$table_count" = "6"
 
       - name: Test assessment rooms 01–20
         run: npm run test:assessment
