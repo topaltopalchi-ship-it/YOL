@@ -1,44 +1,32 @@
-# YOL Production Deployment
+# YOL deployment overview
 
-## Required environment
+YOL has two independently deployed components:
 
-Configure these values on the API host, never in the browser bundle:
+1. **Browser application and specialist dashboard** — built by Vite and published to GitHub Pages from `main`.
+2. **Node API** — deployed separately as a container from `Dockerfile.api`, backed by managed PostgreSQL.
 
-- `NODE_ENV=production`
-- `AUTHOR_TOKEN` — browser-visible ingestion token; POST session submission only.
-- `ADMIN_TOKEN` — one-time initial administrator bootstrap secret, at least 32 random characters.
-- `CORS_ORIGIN` — exact public game origin.
-- `PORT` — normally 8787 behind an HTTPS reverse proxy.
-- `DATA_DIR` — persistent, access-controlled storage directory.
+The GitHub Pages workflow does not deploy the API, provision PostgreSQL, or create production secrets. See [API_DEPLOYMENT.md](API_DEPLOYMENT.md) for the operator runbook.
 
-`VITE_AUTHOR_TOKEN` is public and must only authorize session ingestion. Never expose `ADMIN_TOKEN` in any `VITE_*` variable.
+## GitHub Pages build variables
 
-## Clinician accounts
+Configure repository Actions variables only after the API is provisioned:
 
-The first administrator account is created through the specialist dashboard's bootstrap section while no clinician accounts exist. The bootstrap secret is accepted only for this first account creation. Afterward, an authenticated administrator creates further accounts and assigns either `admin` or `clinician` role.
+- `VITE_API_URL`: public HTTPS API origin/base URL.
+- `VITE_DATA_UPLOAD_ENABLED`: keep `false` or unset until the complete consent and privacy workflow is approved.
+- `VITE_AUTHOR_TOKEN`: browser-visible ingestion token; it is not secret and must authorize POST ingestion only.
 
-Passwords are stored as scrypt-derived hashes. Individual login sessions use random bearer tokens; only token hashes are persisted. Tokens expire after eight hours and are held in browser session storage. Logout revokes the token. Administrators can deactivate accounts, immediately revoking all sessions for that account, and inspect audit records for sign-ins, patient-list access, report views, account creation, and deactivation.
+Do not expose `DATABASE_URL`, `ADMIN_TOKEN`, or any privileged server credential in the browser build.
 
-Patient/session access is now restricted by explicit patient-to-clinician assignments. Administrators can grant or revoke each assignment; unassigned patients and their sessions are not visible to clinicians. Fine-grained permissions within a patient file and organizational/clinic-level tenancy are not yet implemented.
+## API host
 
-## Storage and network
+Use a managed PostgreSQL database with TLS and tested encrypted backups. Configure `STORAGE_DRIVER=postgres`, `DATABASE_URL`, `PGSSLMODE=verify-full` (or the provider's documented certificate configuration), `NODE_ENV=production`, distinct strong `AUTHOR_TOKEN` and `ADMIN_TOKEN`, and exact-origin `CORS_ORIGIN`. Apply `server/migrations/001_initial_postgres.sql` manually before starting the API. Never rely on the JSON-file default for a multi-instance production deployment.
 
-The API stores sessions, patient records, clinician accounts, authentication sessions, and audit events as JSON files in `DATA_DIR`. Use a persistent volume with strict filesystem permissions and encrypted backups. This file-backed approach is a prototype and is not a substitute for a managed database in a multi-instance deployment.
-
-The Node API expects TLS termination at an HTTPS reverse proxy. The in-memory IP limiter is per-process; use an edge/shared-store limiter and proxy-aware client-IP configuration before scaling or public clinical deployment.
-
-## Consent and privacy
+## Consent, privacy, and clinical boundaries
 
 Behavioral data collection must be preceded by explicit, deployment-appropriate consent. Define retention, export, correction, and deletion procedures. Do not use real patient data until access controls, storage, backup/restore, privacy, and security operations have been independently reviewed.
 
+All 20 rooms remain prototypes and have not undergone independent psychometric validation. YOL is an assessment-support prototype, not an automated diagnostic instrument.
+
 ## Release gate
 
-Before a production decision:
-- verify HTTPS, exact-origin CORS, and persistent storage;
-- verify bootstrap can only create the first administrator;
-- verify clinician/admin role boundaries and immediate session revocation;
-- verify audit records and backup/restore;
-- verify the player ingestion token cannot read records;
-- complete privacy/security review and independent clinical/psychometric validation.
-
-The GitHub workflow publishes the browser application only. It does not deploy the Node API or provision production credentials/storage.
+Do not approve real-patient or clinical production use until HTTPS, CORS, database operations, access controls, backup/restore, privacy/security review, and independent clinical/psychometric validation have all passed. Use synthetic/test data until then.
