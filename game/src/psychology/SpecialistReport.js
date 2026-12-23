@@ -267,6 +267,7 @@ export class SpecialistReport {
         responseLatencySummary,
         responseInhibitionSummary,
         approachAvoidanceSummary,
+        delayChoiceSummary,
         responsePatternSummary,
         confidenceRatingCount: confidenceEvents.length,
         flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
