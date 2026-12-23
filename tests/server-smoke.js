@@ -284,7 +284,15 @@ try {
   const clinicianPatientsAfterAssignment = await request("/api/patients", {
     headers: { Authorization: clinicianAuthorization }
   });
-  assert.equal((await clinicianPatientsAfterAssignment.json()).patients.some(item => item.code === "PLAYER-SMOKE"), true);
+  const clinicianPatientRows = (await clinicianPatientsAfterAssignment.json()).patients;
+  assert.equal(clinicianPatientRows.some(item => item.code === "PLAYER-SMOKE"), true);
+  assert.equal("assignedClinicians" in clinicianPatientRows.find(item => item.code === "PLAYER-SMOKE"), false);
+
+  const adminPatientsAfterAssignment = await request("/api/patients", {
+    headers: { Authorization: adminAuthorization }
+  });
+  const adminPatientRow = (await adminPatientsAfterAssignment.json()).patients.find(item => item.code === "PLAYER-SMOKE");
+  assert.deepEqual(adminPatientRow.assignedClinicians, ["reviewer-one"]);
 
   const clinicianSessionsAfterAssignment = await request("/api/sessions", {
     headers: { Authorization: clinicianAuthorization }
