@@ -43,7 +43,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = "1.7.0";
+    this.taskVersion = this.roomNumber === 12 ? "1.8.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -54,7 +54,7 @@ export class AssessmentRoom {
     this.trialStartedAt = 0;
     this.responses = [];
     this.expectedOption = 0;
-    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : this.roomNumber === 11 ? 18 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
+    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : this.roomNumber === 11 || this.roomNumber === 12 ? 18 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
     this.trialInitiatedAt = 0;
     this.stimulusDelayMs = 0;
     this.stimulusVisible = true;
@@ -72,6 +72,8 @@ export class AssessmentRoom {
     this.noGoDeadline = 0;
     this.noGoRecorded = false;
     this.consistencyTrial = null;
+    this.uncertaintyPhase = "decision";
+    this.uncertaintyTrial = null;
   }
 
   getTaskType() {
@@ -138,7 +140,7 @@ export class AssessmentRoom {
     this.cue = new THREE.Mesh(new THREE.SphereGeometry(.48, 24, 16), new THREE.MeshStandardMaterial({ color: COLORS[0], emissive: COLORS[0], emissiveIntensity: .28 }));
     this.cue.position.set(0, 2.8, -2.2);
     this.scene.add(this.cue);
-    if ([2, 11, 18].includes(this.roomNumber)) {
+    if ([2, 11, 12, 18].includes(this.roomNumber)) {
       this.distractorCue = new THREE.Mesh(new THREE.SphereGeometry(.34, 20, 12), new THREE.MeshStandardMaterial({ color: COLORS[1], emissive: COLORS[1], emissiveIntensity: .2 }));
       this.distractorCue.position.set(-2.2, 2.8, -2.0);
       this.scene.add(this.distractorCue);
@@ -178,6 +180,7 @@ export class AssessmentRoom {
     if (this.trialIndex >= this.trialCount) return;
     this.trialInitiatedAt = performance.now();
     this.recheckCount = 0;
+    this.uncertaintyPhase = "decision";
     this.stimulusDelayMs = this.roomNumber === 14 ? 500 + (this.trialIndex % 3) * 250 : 0;
     this.stimulusVisible = this.stimulusDelayMs === 0;
     this.trialStartedAt = this.stimulusVisible ? this.trialInitiatedAt : 0;
@@ -196,7 +199,7 @@ export class AssessmentRoom {
     if (this.distractorCue && this.roomNumber === 18) this.distractorCue.visible = false;
     this.rule = (this.roomNumber === 19 || this.roomNumber === 20) && this.trialIndex >= 3 ? "REVERSED_MATCH" : "MATCH_CUE";
     const preferenceOnly = [7, 8, 16, 17].includes(this.roomNumber);
-    const ambiguous = this.roomNumber === 6 || (this.roomNumber === 12 && this.trialIndex % 2 === 1);
+    const ambiguous = this.roomNumber === 6;
     const memoryTask = this.roomNumber === 3;
     const consistencyOrder = this.consistencyOrder || (this.consistencyOrder = (() => {
       const repeated = [3, 0, 5, 2, 1, 4];
@@ -217,6 +220,17 @@ export class AssessmentRoom {
       })()))
       : null;
     this.flankerCondition = this.roomNumber === 11 ? this.flankerConditions[this.trialIndex] : null;
+    const uncertaintyConditions = this.roomNumber === 12
+      ? (this.uncertaintyConditions || (this.uncertaintyConditions = (() => {
+        const conditions = ["high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient"];
+        for (let index = conditions.length - 1; index > 0; index -= 1) {
+          const swapIndex = Math.floor(Math.random() * (index + 1));
+          [conditions[index], conditions[swapIndex]] = [conditions[swapIndex], conditions[index]];
+        }
+        return conditions;
+      })()))
+      : null;
+    this.uncertaintyTrial = this.roomNumber === 12 ? { informationQuality: uncertaintyConditions[this.trialIndex] } : null;
     this.consistencyTrial = this.roomNumber === 10
       ? { ...CONSISTENCY_ITEMS[consistencyOrder[this.trialIndex]], repetitionIndex: this.trialIndex < 6 ? 1 : 2, formId: this.trialIndex < 6 ? "FORM_A" : "FORM_B" }
       : null;
@@ -229,7 +243,7 @@ export class AssessmentRoom {
       : this.roomNumber === 9 ? (this.trialIndex * 5 + Math.floor(this.trialIndex / 4) * 2 + 1) % 3
       : (this.trialIndex * 2 + this.roomNumber) % 3;
     const cueIndex = this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption;
-    const cueColor = this.noGo ? 0x252b32 : (ambiguous || preferenceOnly || memoryTask) ? 0x89919a : COLORS[cueIndex];
+    const cueColor = this.noGo ? 0x252b32 : (ambiguous || preferenceOnly || memoryTask || (this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient")) ? 0x89919a : COLORS[cueIndex];
     this.cue.material.color.setHex(cueColor);
     this.cue.material.emissive.setHex(cueColor);
     if (memoryTask) {
@@ -246,6 +260,8 @@ export class AssessmentRoom {
       taskVersion: this.taskVersion, taskType: this.getTaskType(), rule: this.noGo ? "NO_GO" : this.rule,
       cueIndex: Number.isInteger(cueIndex) ? cueIndex : null,
       responseScored: !preferenceOnly && !ambiguous && !this.noGo,
+      informationQuality: this.uncertaintyTrial?.informationQuality || null,
+      confidenceRequired: this.roomNumber === 12,
       stimulusDelayMs: this.stimulusDelayMs,
       distractorIndex: this.roomNumber === 11 ? (this.flankerCondition === "congruent" ? cueIndex : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null) : null,
       distractorCondition: this.flankerCondition,
@@ -260,6 +276,14 @@ export class AssessmentRoom {
         : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null;
       this.distractorCue.visible = Number.isInteger(distractorIndex);
       if (Number.isInteger(distractorIndex)) {
+        this.distractorCue.material.color.setHex(COLORS[distractorIndex]);
+        this.distractorCue.material.emissive.setHex(COLORS[distractorIndex]);
+      }
+    } else if (this.distractorCue && this.roomNumber === 12) {
+      const showCompetingCue = this.uncertaintyTrial.informationQuality === "medium";
+      const distractorIndex = (cueIndex + 1) % 3;
+      this.distractorCue.visible = showCompetingCue;
+      if (showCompetingCue) {
         this.distractorCue.material.color.setHex(COLORS[distractorIndex]);
         this.distractorCue.material.emissive.setHex(COLORS[distractorIndex]);
       }
@@ -278,6 +302,11 @@ export class AssessmentRoom {
     if (hint) {
       if (this.noGo) hint.textContent = "این نوبت محرک هدف وجود ندارد؛ هیچ گزینه‌ای را انتخاب نکن. نوبت بعد خودکار آغاز می‌شود.";
       else if (ambiguous) hint.textContent = "نشانه مبهم است؛ اگر اطلاعات کافی نیست، گزینه «نامشخص» را انتخاب کن.";
+      else if (this.roomNumber === 12) hint.textContent = this.uncertaintyTrial.informationQuality === "high"
+        ? "کیفیت اطلاعات: روشن. گزینه متناظر با نشانه را انتخاب کن؛ سپس میزان اطمینانت را ثبت کن."
+        : this.uncertaintyTrial.informationQuality === "medium"
+          ? "کیفیت اطلاعات: محدود و دارای نشانه رقیب. بهترین گزینه را انتخاب کن؛ سپس میزان اطمینانت را ثبت کن."
+          : "کیفیت اطلاعات: ناکافی. گزینه «نامشخص» را انتخاب کن؛ سپس میزان اطمینانت را ثبت کن.";
       else if (preferenceOnly) hint.textContent = "پاسخ درست یا غلطی وجود ندارد؛ ترجیح خود را ثبت کن.";
       else if (this.rule === "REVERSED_MATCH") hint.textContent = "قاعده تغییر کرده است: ترتیب رنگ‌ها آبی، نارنجی، سبز است؛ رنگ بعدی پس از نشانه را انتخاب کن.";
       else if (this.roomNumber === 3) hint.textContent = "دنباله رنگ‌ها را مشاهده کن؛ پس از پایان نمایش، همان ترتیب را بازسازی کن.";
@@ -320,7 +349,7 @@ export class AssessmentRoom {
     const selectedOption = OPTION_IDS.indexOf(objectId);
     const responseLatencyMs = Math.max(0, Math.round(performance.now() - this.trialStartedAt));
     const preferenceOnly = [7, 8, 16, 17].includes(this.roomNumber);
-    const ambiguous = this.roomNumber === 6 || (this.roomNumber === 12 && this.trialIndex % 2 === 1);
+    const ambiguous = this.roomNumber === 6;
     const correct = this.noGo ? false : (preferenceOnly || ambiguous ? null : selectedOption === this.expectedOption);
     const responseType = this.noGo
       ? "commission_error_on_no_go"
