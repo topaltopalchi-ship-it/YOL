@@ -20,6 +20,17 @@
 - [x] Release signing configuration, signed APK build, and AAB build steps completed successfully in both release jobs. The preliminary `Require release signing secrets` step was skipped; the subsequent keystore decode, signing configuration, and signed build steps succeeded.
 - [x] Release artifacts are attached to GitHub Actions run 51277763283: `YOL-Public-Release-APK`, `YOL-Public-Release-AAB`, `YOL-Public-Release-BIN`, `YOL-Clinic-Release-APK`, `YOL-Clinic-Release-AAB`, and `YOL-Clinic-Release-BIN`. Debug APK is attached to run 51277763057.
 
+## Individual clinician authentication implemented (deployment verification pending)
+- [x] First administrator can be bootstrapped once using the server-only `ADMIN_TOKEN`; subsequent account creation requires an authenticated administrator.
+- [x] Individual clinician passwords are stored as scrypt-derived hashes; bearer session tokens are random and only their hashes are persisted.
+- [x] Eight-hour login sessions, explicit logout, and immediate session revocation on account deactivation.
+- [x] Administrator/clinician role checks; only administrators can manage accounts or inspect audit logs.
+- [x] Audit events for login success/failure, logout, patient-list access, report views, account creation/deactivation, and patient creation.
+- [x] Login attempts are rate-limited per IP; account and API access use the existing API limiter.
+- [ ] Per-patient assignments and fine-grained clinician data scopes.
+- [ ] Migrate JSON-file auth/session/audit storage to a managed database with tested backups and restore.
+- [ ] Independent security review and production deployment verification.
+
 ## API hardening implemented in this branch (deployment verification pending)
 - [x] Exact configured-origin check rejects browser requests from a different Origin.
 - [x] In-memory per-IP API request window limits bursts to 120 requests per minute.
