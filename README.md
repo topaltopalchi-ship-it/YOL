@@ -96,6 +96,10 @@ Server variables:
 - `AUTHOR_TOKEN` — bearer token used for session ingestion (`POST /api/sessions`). It is browser-exposed when configured through `VITE_AUTHOR_TOKEN` and is not a secret.
 - `ADMIN_TOKEN` — strong server-only, one-time bootstrap secret used only to create the first administrator account. In production, it must be at least 32 characters and differ from `AUTHOR_TOKEN`.
 - `CORS_ORIGIN` — allowed CORS origin; defaults to `*` for local development. In production, the server refuses to start unless this is set to an exact origin.
+- `STORAGE_DRIVER` — `json` by default, or `postgres` to use the PostgreSQL repository.
+- `DATABASE_URL` — required when `STORAGE_DRIVER=postgres`; keep it server-side and never expose it to Vite.
+- `PGSSLMODE` — optional PostgreSQL TLS mode: `require`, `verify-ca`, `verify-full`, or `disable`.
+- `PGPOOL_MAX` — optional PostgreSQL connection-pool size; defaults to 10 and is capped at 20.
 
 If `AUTHOR_TOKEN` is enabled, the client must be configured with the matching token for uploads. Never expose `ADMIN_TOKEN` through any `VITE_*` variable.
 
@@ -108,7 +112,7 @@ A separate mobile-friendly clinician dashboard is built at `clinician.html`. It 
 
 A specialist can create a patient record, give the generated patient code to the patient, and start the game with `?patientCode=P-xxxxxx`. The game records that assigned code instead of generating a new player code.
 
-**Important:** never place `ADMIN_TOKEN` in a `VITE_*` variable. It is accepted only for the first administrator bootstrap and cannot read patient/session records. Active clinicians can access only patient records explicitly assigned to their account; administrators can grant or revoke assignments. Fine-grained permissions within a patient file and organizational/clinic-level tenancy remain unimplemented. The API still uses JSON-file storage and an in-memory IP limiter, so independent security/privacy review, managed persistent storage, retention/deletion workflows, consent, and clinical/psychometric validation remain required before real-patient use.
+**Important:** never place `ADMIN_TOKEN` in a `VITE_*` variable. It is accepted only for the first administrator bootstrap and cannot read patient/session records. Active clinicians can access only patient records explicitly assigned to their account; administrators can grant or revoke assignments. Fine-grained permissions within a patient file and organizational/clinic-level tenancy remain unimplemented. JSON remains the default storage mode; the PostgreSQL repository can be selected explicitly with `STORAGE_DRIVER=postgres`. The API uses an in-memory IP limiter. Independent security/privacy review, verified database backup/restore, retention/deletion workflows, consent, and clinical/psychometric validation remain required before real-patient use.
 
 ## Local development Session API
 
@@ -121,7 +125,7 @@ The local Node.js server exposes:
 - `POST /api/patients` — creates a protected patient record.
 - `GET /api/patients?search=...` — searches protected patient records by name or code.
 
-Session uploads are limited to 2 MB and stored locally in `server/data/sessions.json`. The server keeps the most recent 5,000 session records.
+Session uploads are limited to 2 MB and the server keeps the most recent 5,000 session records. With the default `STORAGE_DRIVER=json`, sessions and patients are stored in protected files under `DATA_DIR`. With `STORAGE_DRIVER=postgres`, the API reads and writes the PostgreSQL tables defined in `server/migrations/001_initial_postgres.sql`.
 
 The ingestion endpoint validates the session identifier, player code, and event collection before persistence. Completed records are protected from being overwritten by later progress uploads.
 
@@ -146,7 +150,7 @@ Run them locally with:
 npx playwright test
 ```
 
-The CI workflow also builds the application and runs the browser smoke suite on pushes to `main` and on manual dispatch.
+The CI workflow also validates the PostgreSQL schema and repository, tests all 20 rooms and the API, builds the browser application, and runs the browser smoke suite on the working branch and relevant pull requests.
 
 ## Privacy and interpretation
 
@@ -156,6 +160,19 @@ PsychGame is an assessment-support tool. Its behavioral observations should be i
 
 
 ## Storage and specialist access
-The game saves a local session copy and uploads only when the participant has explicitly consented and remote upload is enabled. The Node.js API currently persists sessions and patient records as JSON files; it is not a managed clinical database. The specialist page supports individual server login. The first administrator uses `ADMIN_TOKEN` once to bootstrap the initial account; later logins use personal credentials. Never put `ADMIN_TOKEN` in a `VITE_*` variable or ship it with the game.
+The game saves a local session copy and uploads only when the participant has explicitly consented and remote upload is enabled. The API supports two explicit storage modes:
 
-Individual clinician accounts, administrator/clinician roles, account deactivation, expiring sessions, access audit records, and administrator-controlled per-patient assignment are implemented in the prototype API. Clinicians can access only patients assigned to their account; administrators can access all patients. Fine-grained permissions within a patient file and organizational/clinic-level tenancy are not implemented. JSON-file storage, encryption at rest, persistent backup/restore, deletion/retention operations, independent security review, and clinical/psychometric validation remain release blockers. Use test data only.
+- `STORAGE_DRIVER=json` (default): protected JSON files under `DATA_DIR`, intended for local development and single-instance testing.
+- `STORAGE_DRIVER=postgres`: PostgreSQL-backed persistence for clinician accounts, login sessions, patients, patient assignments, assessment reports, and audit records. Set `DATABASE_URL` on the API host. The server does not automatically apply database migrations.
+
+Before starting in PostgreSQL mode, provision a database, take a backup, and apply the reviewed schema explicitly:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f server/migrations/001_initial_postgres.sql
+```
+
+The migration creates the initial schema only. It does **not** import existing JSON records. No live database has been provisioned or migrated by this repository change; create a separately reviewed, backed-up import/export procedure before moving existing records. Do not point the API at a production database until migration, backup/restore, access, retention, and deletion procedures have been tested.
+
+The specialist page supports individual server login. The first administrator uses `ADMIN_TOKEN` once to bootstrap the initial account; later logins use personal credentials. Never put `ADMIN_TOKEN` in a `VITE_*` variable or ship it with the game.
+
+Individual clinician accounts, administrator/clinician roles, account deactivation, expiring sessions, access audit records, and administrator-controlled per-patient assignment are implemented in the prototype API. Clinicians can access only patients assigned to their account; administrators can access all patients. Fine-grained permissions within a patient file and organizational/clinic-level tenancy are not implemented. The PostgreSQL adapter has CI integration coverage, but encryption-at-rest configuration, managed backup/restore, deletion/retention operations, independent security review, and clinical/psychometric validation remain release blockers. Use test data only.
