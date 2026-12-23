@@ -91,6 +91,12 @@ try {
     assert.equal(mode, 0o600, `${privateFile} must be owner-readable/writable only`);
   }
 
+  const authPrivateFiles = ["clinicians.json", "auth-sessions.json", "audit-log.json"];
+  for (const privateFile of authPrivateFiles) {
+    const mode = fs.statSync(path.join(dataDir, privateFile)).mode & 0o777;
+    assert.equal(mode, 0o600, `${privateFile} must be owner-readable/writable only`);
+  }
+
   const health = await request("/api/health");
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { ok: true });
@@ -115,6 +121,7 @@ try {
   assert.ok(persistedAdmin.passwordHash);
   assert.ok(persistedAdmin.salt);
   assert.equal("password" in persistedAdmin, false);
+  for (const privateFile of authPrivateFiles) assert.equal(fs.statSync(path.join(dataDir, privateFile)).mode & 0o777, 0o600);
 
   const bootstrapReuse = await request("/api/clinicians", {
     method: "POST",
@@ -136,6 +143,7 @@ try {
   assert.equal(persistedSessions.length, 1);
   assert.ok(persistedSessions[0].tokenHash);
   assert.equal(JSON.stringify(persistedSessions).includes(adminSession.token), false);
+  for (const privateFile of authPrivateFiles) assert.equal(fs.statSync(path.join(dataDir, privateFile)).mode & 0o777, 0o600);
   adminAuthorization = "Bearer " + adminSession.token;
 
   const me = await request("/api/auth/me", { headers: { Authorization: adminAuthorization } });
