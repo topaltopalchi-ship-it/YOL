@@ -121,6 +121,9 @@ jobs:
           table_count=$(psql -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('clinicians','auth_sessions','patients','patient_assignments','assessment_sessions','audit_log')")
           test "$table_count" = "6"
 
+      - name: Test PostgreSQL storage repository
+        run: npm run test:postgres
+
       - name: Test assessment rooms 01–20
         run: npm run test:assessment
 
