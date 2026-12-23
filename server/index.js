@@ -90,10 +90,6 @@ function ingestAuthorized(req) {
   return hasBearerToken(req, AUTHOR_TOKEN);
 }
 
-function adminAuthorized(req) {
-  return hasBearerToken(req, ADMIN_TOKEN);
-}
-
 const requestWindows = new Map();
 const loginWindows = new Map();
 const RATE_LIMIT_WINDOW_MS = 60_000;
