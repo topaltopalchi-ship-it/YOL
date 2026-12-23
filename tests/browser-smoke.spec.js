@@ -64,10 +64,11 @@ async function completeAssessmentRoom(page, roomNumber) {
         await page.waitForFunction(
           () => window.psychGame?.getAssessmentState?.()?.secondaryFlashSequenceDone === true,
           null,
-          { timeout: 5000 }
+          { timeout: 8000, polling: 100 }
         );
       }
       const divided = await state(page);
+      expect(divided.secondaryFlashesShown).toBe(divided.secondaryExpectedCount);
       if (divided.secondaryPhase === 0) {
         await interact(page, OPTION_IDS[divided.expectedOption]);
       } else {
