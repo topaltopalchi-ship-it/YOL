@@ -151,13 +151,9 @@ title.id = "pg-title";
 title.textContent = "YOL · اتاق ۰۱ — دکمه قرمز";
 const targetPrompt = document.createElement("div");
 targetPrompt.id = "pg-target";
-const exitArrow = document.createElement("div");
-exitArrow.id = "pg-exit-arrow";
-exitArrow.innerHTML = '<span id="pg-exit-arrow-icon">↑</span><span>جهت در خروج</span>';
-exitArrow.style.display = "none";
 targetPrompt.textContent = "برای تعامل، به یک شیء نگاه کنید";
 targetPrompt.style.display = "none";
-hud.append(crosshair, hint, title, targetPrompt, exitArrow);
+hud.append(crosshair, hint, title, targetPrompt);
 Object.assign(hud.style, { position:"fixed", inset:"0", pointerEvents:"none", zIndex:"5000", direction:"rtl", fontFamily:"Tahoma,Arial,sans-serif", color:"#eee" });
 document.body.appendChild(hud);
 
@@ -201,52 +197,31 @@ showConsentGate();
 if (!PsychGameConfig.dataCollectionEnabled) beginAssessmentAfterConsent();
 
 const targetLabels = {
-  RED_BUTTON: "دکمه قرمز — فشار بده",
-  EXIT_DOOR: "در — باز کن",
-  HALF_OPEN_DRAWER: "کشوی نیمه‌باز — بررسی کن",
-  KEY_FROM_DRAWER: "کلید طلایی — بردار",
-  CLOSED_BOX: "جعبه — بررسی",
-  OLD_DESK: "میز قدیمی — بررسی",
-  BROKEN_CLOCK: "ساعت خراب — بررسی",
-  OLD_PAINTING: "تابلو — بررسی",
-  PATH_LEFT: "مسیر چپ — انتخاب کن",
-  PATH_CENTER: "مسیر وسط — انتخاب کن",
-  PATH_RIGHT: "مسیر راست — انتخاب کن",
-  PATH_CLUE: "تابلو — بررسی کن",
-  WAIT_CLOCK: "ساعت — صبر کن", WAIT_SEAT: "صندلی — بررسی کن", WAIT_EXIT: "در خروج — انتخاب کن",
-  HALL_MARK: "علامت راهرو — بررسی کن", HALL_EXIT: "در انتهای راهرو — خروج",
-  MIRROR_LEFT: "آینه چپ — بررسی کن", MIRROR_CENTER: "آینه وسط — بررسی کن", MIRROR_RIGHT: "آینه راست — بررسی کن", MIRROR_EXIT: "در خروج — باز کن",
-  REC_FAMILIAR: "صدای آشنا — گوش بده", REC_UNKNOWN: "صدای ناشناس — گوش بده", REC_STATIC: "نویز — گوش بده", REC_EXIT: "در خروج — باز کن",
-  FOLLOW_COMPANION: "اعتماد به همراه — انتخاب کن", GO_ALONE: "تنهایی — انتخاب کن", COMP_EXIT: "در خروج — باز کن",
-  TRUTH_CORE: "هسته — بررسی کن", TRUTH_EXIT: "در خروج — پایان",
-  ROOM_KEY_02: "کلید اتاق — بردار", ROOM_KEY_03: "کلید اتاق — بردار", ROOM_KEY_04: "کلید اتاق — بردار", ROOM_KEY_05: "کلید اتاق — بردار", ROOM_KEY_06: "کلید اتاق — بردار", ROOM_KEY_07: "کلید اتاق — بردار", ROOM_KEY_08: "کلید اتاق — بردار",
-  KEY_CLUE_02: "نشانه — بررسی کن", KEY_CLUE_03: "نشانه — بررسی کن", KEY_CLUE_04: "نشانه — بررسی کن", KEY_CLUE_05: "نشانه — بررسی کن", KEY_CLUE_06: "نشانه — بررسی کن", KEY_CLUE_07: "نشانه — بررسی کن", KEY_CLUE_08: "نشانه — بررسی کن",
-  ASSESSMENT_OPTION_A: "گزینه سمت چپ — انتخاب کن", ASSESSMENT_OPTION_B: "گزینه میانی — انتخاب کن", ASSESSMENT_OPTION_C: "گزینه سمت راست — انتخاب کن", ASSESSMENT_OPTION_UNKNOWN: "نامشخص — انتخاب کن", ASSESSMENT_CONTINUE: "ادامه به بخش بعد", ASSESSMENT_RECHECK: "بازبینی اطلاعات"
+  ASSESSMENT_OPTION_A: "گزینه سمت چپ — انتخاب کن",
+  ASSESSMENT_OPTION_B: "گزینه میانی — انتخاب کن",
+  ASSESSMENT_OPTION_C: "گزینه سمت راست — انتخاب کن",
+  ASSESSMENT_OPTION_UNKNOWN: "نامشخص — انتخاب کن",
+  ASSESSMENT_CONTINUE: "ادامه به بخش بعد",
+  ASSESSMENT_RECHECK: "بازبینی اطلاعات"
 };
 const targetNames = {
-  RED_BUTTON: "دکمه قرمز", EXIT_DOOR: "در", HALF_OPEN_DRAWER: "کشو", KEY_FROM_DRAWER: "کلید طلایی", CLOSED_BOX: "جعبه", OLD_DESK: "میز قدیمی", BROKEN_CLOCK: "ساعت خراب", OLD_PAINTING: "تابلو",
-  PATH_LEFT: "مسیر چپ", PATH_CENTER: "مسیر وسط", PATH_RIGHT: "مسیر راست", PATH_CLUE: "تابلو", WAIT_CLOCK: "ساعت", WAIT_SEAT: "صندلی", WAIT_EXIT: "در خروج", HALL_MARK: "علامت راهرو", HALL_EXIT: "در انتهای راهرو", MIRROR_LEFT: "آینه چپ", MIRROR_CENTER: "آینه وسط", MIRROR_RIGHT: "آینه راست", MIRROR_EXIT: "در خروج",
-  REC_FAMILIAR: "صدای آشنا", REC_UNKNOWN: "صدای ناشناس", REC_STATIC: "نویز", REC_EXIT: "در خروج", FOLLOW_COMPANION: "اعتماد به همراه", GO_ALONE: "تنهایی", COMP_EXIT: "در خروج", TRUTH_CORE: "هسته", TRUTH_EXIT: "در خروج",
-  ASSESSMENT_OPTION_A: "گزینه چپ", ASSESSMENT_OPTION_B: "گزینه وسط", ASSESSMENT_OPTION_C: "گزینه راست", ASSESSMENT_OPTION_UNKNOWN: "نامشخص", ASSESSMENT_CONTINUE: "ادامه", ASSESSMENT_RECHECK: "بازبینی"
+  ASSESSMENT_OPTION_A: "گزینه چپ",
+  ASSESSMENT_OPTION_B: "گزینه وسط",
+  ASSESSMENT_OPTION_C: "گزینه راست",
+  ASSESSMENT_OPTION_UNKNOWN: "نامشخص",
+  ASSESSMENT_CONTINUE: "ادامه",
+  ASSESSMENT_RECHECK: "بازبینی"
 };
 
 window.addEventListener("psychgame-target", (event) => {
   if (gameFinished) return;
   const objectId = event.detail?.objectId;
-  const keyMatch = String(objectId || "").match(/^ROOM_KEY_\d{2}_(\d+)$/);
-  const evidenceMatch = String(objectId || "").match(/^ROOM_EVIDENCE_(\d{2})_(\d+)$/);
-  const label = keyMatch
-    ? `کلید شماره ${keyMatch[1]} — بردار`
-    : evidenceMatch
-      ? `سرنخ ${evidenceMatch[2]} — بررسی و مقایسه کن`
-      : /^KEY_CLUE_/.test(String(objectId || ""))
-        ? "یادداشت رمزآلود — بخوان"
-        : targetLabels[objectId];
-  targetPrompt.textContent = label || "برای تعامل، به یک شیء نگاه کنید";
+  const label = targetLabels[objectId];
+  targetPrompt.textContent = label || "برای تعامل، به یک گزینه نگاه کنید";
   targetPrompt.style.display = label ? "block" : "none";
   const interactButton = document.getElementById("pg-touch-interact");
   if (interactButton) {
-    interactButton.textContent = objectId ? ("تعامل: " + (targetNames[objectId] || "شیء")) : "تعامل";
+    interactButton.textContent = objectId ? ("تعامل: " + (targetNames[objectId] || "گزینه")) : "تعامل";
     interactButton.style.opacity = objectId ? "1" : ".55";
   }
 });
@@ -304,7 +279,16 @@ window.psychGame = {
 
 const clock = new THREE.Clock();
 
-function animate() { requestAnimationFrame(animate); const delta = clock.getDelta(); if (!gameFinished) { player.update(delta); activeRoom?.update?.(delta, player); } if (exitArrow) { const showExitArrow = interaction.roomNumber === 4 && activeRoom?.objects?.exit; exitArrow.style.display = showExitArrow ? "flex" : "none"; if (showExitArrow) { const dx = activeRoom.objects.exit.position.x - camera.position.x; const dz = activeRoom.objects.exit.position.z - camera.position.z; const targetYaw = Math.atan2(-dx, -dz); const relativeAngle = camera.rotation.y - targetYaw; const arrowIcon = document.getElementById("pg-exit-arrow-icon"); if (arrowIcon) arrowIcon.style.transform = `rotate(${relativeAngle}rad)`; } } interaction.update(); renderer.render(scene, camera); }
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = clock.getDelta();
+  if (!gameFinished) {
+    player.update(delta);
+    activeRoom?.update?.(delta, player);
+  }
+  interaction.update();
+  renderer.render(scene, camera);
+}
 animate();
 window.addEventListener("resize", () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
 
