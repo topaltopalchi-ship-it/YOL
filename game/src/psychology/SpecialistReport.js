@@ -152,6 +152,56 @@ export class SpecialistReport {
       const confidenceEvents = roomEvents.filter(event => event.type === "ASSESSMENT_CONFIDENCE_RATING");
       const room13Responses = responses.filter(event => event.contingencyPhase);
       const changedRuleResponses = room13Responses.filter(event => event.contingencyPhase === "changed").sort((a, b) => a.trialIndex - b.trialIndex);
+      const cognitiveFlexibilitySummary = roomNumber === 19 ? (() => {
+        const ruleResponses = responses.filter(event => event.ruleTransitionType);
+        const groups = Object.fromEntries(["repeat", "switch"].map(kind => {
+          const subset = ruleResponses.filter(event => event.ruleTransitionType === kind);
+          const validLatencies = subset.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+          return [kind, {
+            trialCount: startedTrials.filter(event => event.ruleTransitionType === kind).length,
+            responseCount: subset.length,
+            correctCount: subset.filter(event => event.correct === true).length,
+            accuracyRate: subset.length ? Math.round(subset.filter(event => event.correct === true).length / subset.length * 1000) / 1000 : null,
+            meanResponseLatencyMs: validLatencies.length ? Math.round(validLatencies.reduce((sum, value) => sum + value, 0) / validLatencies.length) : null,
+            perseverativeErrorCount: subset.filter(event => event.perseverativeResponse === true).length
+          }];
+        }));
+        const repeatMean = groups.repeat.meanResponseLatencyMs;
+        const switchMean = groups.switch.meanResponseLatencyMs;
+        return {
+          ruleChangeSignalCount: roomEvents.filter(event => event.type === "ASSESSMENT_RULE_CHANGE_SIGNALLED").length,
+          ruleCounts: { matchCue: startedTrials.filter(event => event.rule === "MATCH_CUE").length, reversedMatch: startedTrials.filter(event => event.rule === "REVERSED_MATCH").length },
+          repeat: groups.repeat, switch: groups.switch,
+          switchLatencyCostMs: repeatMean !== null && switchMean !== null ? switchMean - repeatMean : null,
+          switchAccuracyDifference: groups.repeat.accuracyRate !== null && groups.switch.accuracyRate !== null ? Math.round((groups.repeat.accuracyRate - groups.switch.accuracyRate) * 1000) / 1000 : null,
+          interpretationStatus: "descriptive_prototype_only",
+          interpretationNote: "Repeated and switched rule trials are summarized descriptively. This short prototype is not a validated cognitive-flexibility measure and has no clinical threshold."
+        };
+      })() : null;
+      const dividedAttentionSummary = roomNumber === 18 ? (() => {
+        const phases = ["primary_only", "secondary_only", "dual"];
+        const phaseStats = Object.fromEntries(phases.map(phase => {
+          const phaseResponses = responses.filter(event => event.dividedAttentionPhase === phase);
+          const primary = phaseResponses.filter(event => ["DIVIDED_ATTENTION_PRIMARY", "DIVIDED_ATTENTION_PRIMARY_BASELINE"].includes(event.taskType));
+          const secondary = phaseResponses.filter(event => event.taskType === "DIVIDED_ATTENTION_SECONDARY");
+          const rate = list => list.length ? Math.round(list.filter(event => event.correct === true).length / list.length * 1000) / 1000 : null;
+          const mean = list => { const values = list.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite); return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null; };
+          return [phase, { trialCount: startedTrials.filter(event => event.dividedAttentionPhase === phase).length, primaryResponseCount: primary.length, secondaryResponseCount: secondary.length, primaryAccuracyRate: rate(primary), secondaryAccuracyRate: rate(secondary), primaryMeanLatencyMs: mean(primary), secondaryMeanLatencyMs: mean(secondary) }];
+        }));
+        const primaryBase = phaseStats.primary_only.primaryAccuracyRate;
+        const primaryDual = phaseStats.dual.primaryAccuracyRate;
+        const secondaryBase = phaseStats.secondary_only.secondaryAccuracyRate;
+        const secondaryDual = phaseStats.dual.secondaryAccuracyRate;
+        return {
+          phases: phaseStats,
+          primaryAccuracyCost: primaryBase !== null && primaryDual !== null ? Math.round((primaryBase - primaryDual) * 1000) / 1000 : null,
+          secondaryAccuracyCost: secondaryBase !== null && secondaryDual !== null ? Math.round((secondaryBase - secondaryDual) * 1000) / 1000 : null,
+          primaryLatencyCostMs: phaseStats.primary_only.primaryMeanLatencyMs !== null && phaseStats.dual.primaryMeanLatencyMs !== null ? phaseStats.dual.primaryMeanLatencyMs - phaseStats.primary_only.primaryMeanLatencyMs : null,
+          secondaryLatencyCostMs: phaseStats.secondary_only.secondaryMeanLatencyMs !== null && phaseStats.dual.secondaryMeanLatencyMs !== null ? phaseStats.dual.secondaryMeanLatencyMs - phaseStats.secondary_only.secondaryMeanLatencyMs : null,
+          interpretationStatus: "descriptive_prototype_only",
+          interpretationNote: "Six trials per condition are a small prototype sample and do not establish a validated dual-task cost or clinical threshold."
+        };
+      })() : null;
       const responsePatternSummary = roomNumber === 13 ? {
         baselineTrialCount: startedTrials.filter(event => event.contingencyPhase === "baseline").length,
         changedRuleTrialCount: startedTrials.filter(event => event.contingencyPhase === "changed").length,
@@ -269,6 +319,8 @@ export class SpecialistReport {
         approachAvoidanceSummary,
         delayChoiceSummary,
         responsePatternSummary,
+        cognitiveFlexibilitySummary,
+        dividedAttentionSummary,
         confidenceRatingCount: confidenceEvents.length,
         flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
           const conditionResponses = responses.filter(event => event.distractorCondition === condition);
@@ -291,7 +343,7 @@ export class SpecialistReport {
           target: startedTrials.filter(event => event.stimulusClass === "target").length,
           nonTarget: startedTrials.filter(event => event.stimulusClass === "non_target").length
         },
-        primaryResponseCount: responses.filter(event => event.taskType === "DIVIDED_ATTENTION_PRIMARY").length,
+        primaryResponseCount: responses.filter(event => ["DIVIDED_ATTENTION_PRIMARY", "DIVIDED_ATTENTION_PRIMARY_BASELINE"].includes(event.taskType)).length,
         secondaryResponseCount: responses.filter(event => event.taskType === "DIVIDED_ATTENTION_SECONDARY").length,
         investigationArea: entry?.investigationArea ?? null,
         taskTypes: [...new Set(outcomes.map(event => event.taskType).filter(Boolean))],
