@@ -1,4 +1,4 @@
-import { Client } from "pg";
+import { query } from "./db.js";
 
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
@@ -38,21 +38,12 @@ export default {
       if (!env.HYPERDRIVE?.connectionString) {
         return json(503, { ok: false, error: "Database binding is not configured" }, origin);
       }
-      const client = new Client({
-        connectionString: env.HYPERDRIVE.connectionString,
-        connectionTimeoutMillis: 5000
-      });
       try {
-        await client.connect();
-        await client.query("SELECT 1");
+        await query(env, "SELECT 1");
         return json(200, { ok: true, storage: "postgres" }, origin);
       } catch (error) {
         console.error("YOL database health check failed:", error?.message || "unknown error");
         return json(503, { ok: false, error: "Database unavailable" }, origin);
-      } finally {
-        try { await client.end(); } catch (error) {
-          console.error("YOL database client close failed:", error?.message || "unknown error");
-        }
       }
     }
 
