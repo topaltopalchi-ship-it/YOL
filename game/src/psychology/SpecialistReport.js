@@ -144,6 +144,10 @@ export class SpecialistReport {
       assessmentRoomSummary[roomId] = {
         title: entry?.roomName ?? null,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
+        stimulusClassCounts: {
+          target: startedTrials.filter(event => event.stimulusClass === "target").length,
+          nonTarget: startedTrials.filter(event => event.stimulusClass === "non_target").length
+        },
         primaryResponseCount: responses.filter(event => event.taskType === "DIVIDED_ATTENTION_PRIMARY").length,
         secondaryResponseCount: responses.filter(event => event.taskType === "DIVIDED_ATTENTION_SECONDARY").length,
         investigationArea: entry?.investigationArea ?? null,
