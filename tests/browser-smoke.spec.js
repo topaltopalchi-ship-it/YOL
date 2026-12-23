@@ -239,12 +239,18 @@ test("specialist signs in with an individual server account and reads a remote r
             playerCode: "P-90001", sessionId: "REMOTE-SESSION-01", sessionStart: "2026-12-22T10:00:00.000Z",
             events: [], eventCount: 0, completedRooms: ["ROOM_01"],
             assessmentRoomSummary: { ROOM_01: { investigationArea: "response_selection_inhibition", responseCount: 4, correctResponses: 3, meanResponseLatencyMs: 520, completionStatus: "completed" } },
+            specialistReportFa: { scope: "گزارش توصیفی ۲۰ اتاق برای بازبینی متخصص.", interpretationBoundary: "این گزارش تشخیص مستقل نیست.", contextAndConfounders: { interpretationNote: "عوامل زمینه‌ای به‌صورت نظام‌مند گردآوری نشده‌اند." } },
             dataQuality: { observedRooms: ["ROOM_01"], missingRooms: [] },
             specialistReportEn: {
               title: "YOL Specialist Assessment Report", purpose: "Structured descriptive observations.",
               interpretationBoundary: "This report is not a diagnosis.", scopeLimitations: ["Prototype only."],
               observedBehavior: "Descriptive task results.", roomObservations: [],
-              assessmentRooms: { ROOM_01: { investigationArea: "response_selection_inhibition", responseCount: 4, correctResponses: 3, meanResponseLatencyMs: 520, completionStatus: "completed" } }
+              assessmentRooms: {
+                ROOM_01: { investigationArea: "response_selection_inhibition", responseCount: 4, correctResponses: 3, meanResponseLatencyMs: 520, completionStatus: "completed" },
+                ROOM_18: { responseCount: 18, dividedAttentionSummary: { primaryAccuracyCost: 0.1, secondaryAccuracyCost: 0.2, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" },
+                ROOM_19: { responseCount: 18, cognitiveFlexibilitySummary: { switchLatencyCostMs: 42, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" },
+                ROOM_20: { responseCount: 18, integratedReliabilitySummary: { matchedAnchorPairCount: 9, matchedAnchorAgreementRate: 1, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" }
+              }
             }
           }
         })
@@ -271,6 +277,11 @@ test("specialist signs in with an individual server account and reads a remote r
   await page.locator('[data-remote-session="REMOTE-SESSION-01"]').click();
   await expect(page.locator("#reportCard")).toBeVisible();
   await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-01");
+  await expect(page.locator("#reportCard")).toContainText("گزارش توصیفی ۲۰ اتاق");
+  await expect(page.locator("#reportCard")).toContainText("dividedAttentionSummary");
+  await expect(page.locator("#reportCard")).toContainText("cognitiveFlexibilitySummary");
+  await expect(page.locator("#reportCard")).toContainText("integratedReliabilitySummary");
+  await expect(page.locator("#reportCard #exportJson")).toBeVisible();
 
   expect(seenAuthorization.length).toBeGreaterThanOrEqual(3);
   expect(seenAuthorization.every(value => value === "Bearer " + sessionToken)).toBe(true);
