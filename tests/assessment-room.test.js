@@ -44,7 +44,8 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   room.start({ previousRoom: `ROOM_${String(roomNumber - 1).padStart(2, "0")}` });
   for (let trial = 0; trial < room.trialCount; trial += 1) {
     if (roomNumber === 12) {
-      room.choose("ASSESSMENT_OPTION_A");
+      const decisionOption = room.expectedOption === 3 ? "ASSESSMENT_OPTION_UNKNOWN" : ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption];
+      room.choose(decisionOption);
       room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][trial % 3]);
       continue;
     }
@@ -146,6 +147,8 @@ assert.equal(report.assessmentRoomSummary.ROOM_12.responseCount, 18);
 assert.equal(report.assessmentRoomSummary.ROOM_12.confidenceRatingCount, 18);
 assert.deepEqual(Object.fromEntries(Object.entries(report.assessmentRoomSummary.ROOM_12.informationQualitySummary).map(([key, value]) => [key, value.trialCount])), { high: 6, medium: 6, insufficient: 6 });
 assert.ok(logged.filter(event => event.type === "ASSESSMENT_CONFIDENCE_RATING" && event.roomId === "ROOM_12").every(event => [1, 2, 3].includes(event.confidenceRating)));
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_12" && event.correct === true).length, 18);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_12" && event.responseType === "insufficient_information_choice").length, 6);
 assert.ok(logged.some(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05"));
 assert.equal(report.assessmentRoomSummary.ROOM_05.recheckCount, 6);
 assert.ok(report.assessmentRoomSummary.ROOM_14.taskTypes.includes("RESPONSE_LATENCY"));
