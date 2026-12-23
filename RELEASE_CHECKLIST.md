@@ -20,7 +20,7 @@
 - [x] Playwright browser end-to-end suite passed (see run 51333402995).
 - [x] Android debug APK built and uploaded successfully after dependency remediation (run 51339483814).
 - [x] Public and clinic signed release APK, AAB, and Café Bazaar BIN outputs built and uploaded successfully after dependency remediation (run 51339483747).
-- [x] Latest release artifacts from run 51339483747: `YOL-Public-Release-APK` (17665831852), `YOL-Public-Release-AAB` (17665223823), `YOL-Public-Release-BIN` (17665052635), `YOL-Clinic-Release-APK` (17666071491), `YOL-Clinic-Release-AAB` (17665453341), and `YOL-Clinic-Release-BIN` (17665707675). Debug APK from run 51339483814 is artifact 17664153766.
+- [x] Latest release artifacts from run 51342408704: `YOL-Public-Release-APK` (17667481384), `YOL-Public-Release-AAB` (17666936494), `YOL-Public-Release-BIN` (17667720614), `YOL-Clinic-Release-APK` (17667140818), `YOL-Clinic-Release-AAB` (17665993325), and `YOL-Clinic-Release-BIN` (17667311590). Debug APK from run 51342408638 is artifact 17667246835.
 - [x] Full dependency audit completed with zero reported vulnerabilities after remediation (`npm audit`: 0 info, 0 low, 0 moderate, 0 high, 0 critical; run 51339472107).
 - [x] Production-only dependency audit completed with zero reported vulnerabilities (`npm audit --omit=dev`; run 51339472107).
 - [x] Updated Capacitor packages to 7.6.11 and pinned transitive `plist` 5.0.1 and `tar` 8.0.2 via npm overrides; all API/browser, Docker, Android debug, public/clinic release and Bazaar BIN CI builds passed on commit `83ceb99cd1a79f39715b98c5398995a04e8402fb`.
