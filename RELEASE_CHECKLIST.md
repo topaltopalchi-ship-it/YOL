@@ -9,20 +9,21 @@
 - [x] Specialist report includes English and Persian structured summaries, room coverage, task outcomes, latency, and interpretation limits.
 - [x] Current shared task runtime is documented as an engineering prototype, not a standardized or clinically validated battery.
 
-## Latest verified CI and Android artifacts (commit `ebcde0157da124b20fa03e3467f1c93c812c3366`)
-- [x] Push validation completed successfully (run 51333398082).
-- [x] Pull-request validation completed successfully (run 51333402995).
+## Latest verified CI and Android artifacts (commit `83ceb99cd1a79f39715b98c5398995a04e8402fb`)
+- [x] Push validation completed successfully after dependency remediation (run 51339472107).
+- [x] Pull-request validation completed successfully after dependency remediation (run 51339483741).
 - [x] PostgreSQL schema migration validation and PostgreSQL storage/auth/API tests passed in CI.
 - [x] Assessment-room tests for rooms 01–20 passed.
 - [x] Session API and report-ingestion smoke tests passed.
 - [x] Browser application production build passed.
 - [x] Production API Docker image built successfully using `npm install --omit=dev` (push and PR validation).
 - [x] Playwright browser end-to-end suite passed (see run 51333402995).
-- [x] Android debug APK built and uploaded successfully (run 51333402983; artifact `YOL-Android-debug-APK`, ID 17663660796).
-- [x] Public and clinic signed release APK, AAB, and Café Bazaar BIN outputs built and uploaded successfully (run 51333402865).
+- [x] Android debug APK built and uploaded successfully after dependency remediation (run 51339483814).
+- [x] Public and clinic signed release APK, AAB, and Café Bazaar BIN outputs built and uploaded successfully after dependency remediation (run 51339483747).
 - [x] Latest release artifacts: `YOL-Public-Release-APK` (17662812132), `YOL-Public-Release-AAB` (17662898197), `YOL-Public-Release-BIN` (17662494594), `YOL-Clinic-Release-APK` (17663606095), `YOL-Clinic-Release-AAB` (17661049358), and `YOL-Clinic-Release-BIN` (17661728506). Debug APK is artifact 17663660796.
-- [x] Production-only dependency audit completed with zero reported vulnerabilities (`npm audit --omit=dev`).
-- [ ] Full development/build dependency audit still reports 4 high-severity findings involving `@capacitor/cli`, `native-run`, `plist`, and `tar`; these have not been remediated. Do not treat the whole dependency tree as vulnerability-free.
+- [x] Full dependency audit completed with zero reported vulnerabilities after remediation (`npm audit`: 0 info, 0 low, 0 moderate, 0 high, 0 critical; run 51339472107).
+- [x] Production-only dependency audit completed with zero reported vulnerabilities (`npm audit --omit=dev`; run 51339472107).
+- [x] Updated Capacitor packages to 7.6.11 and pinned transitive `plist` 5.0.1 and `tar` 8.0.2 via npm overrides; all API/browser, Docker, Android debug, public/clinic release and Bazaar BIN CI builds passed on commit `83ceb99cd1a79f39715b98c5398995a04e8402fb`.
 - [ ] Downloaded artifacts have not yet been independently installed/tested on physical Android devices or submitted to Café Bazaar. CI build success is not store approval.
 
 ## Individual clinician authentication implemented (deployment verification pending)
