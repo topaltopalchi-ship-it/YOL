@@ -43,7 +43,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -54,7 +54,7 @@ export class AssessmentRoom {
     this.trialStartedAt = 0;
     this.responses = [];
     this.expectedOption = 0;
-    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : [11, 12, 13].includes(this.roomNumber) ? 18 : this.roomNumber === 14 ? 24 : this.roomNumber === 15 ? 30 : [16, 17].includes(this.roomNumber) ? 12 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
+    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : [11, 12, 13].includes(this.roomNumber) ? 18 : this.roomNumber === 14 ? 24 : this.roomNumber === 15 ? 30 : [18, 19].includes(this.roomNumber) ? 18 : [16, 17].includes(this.roomNumber) ? 12 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
     this.trialInitiatedAt = 0;
     this.stimulusDelayMs = 0;
     this.stimulusVisible = true;
@@ -74,6 +74,16 @@ export class AssessmentRoom {
     this.consistencyTrial = null;
     this.uncertaintyPhase = "decision";
     this.uncertaintyTrial = null;
+    this.dividedAttentionSchedule = this.roomNumber === 18 ? (() => {
+      const phases = [...Array(6).fill("primary_only"), ...Array(6).fill("secondary_only"), ...Array(6).fill("dual")];
+      for (let index = phases.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [phases[index], phases[swapIndex]] = [phases[swapIndex], phases[index]]; }
+      return phases;
+    })() : null;
+    this.cognitiveFlexibilitySchedule = this.roomNumber === 19 ? (() => {
+      const firstRule = Math.random() < 0.5 ? "MATCH_CUE" : "REVERSED_MATCH";
+      const secondRule = firstRule === "MATCH_CUE" ? "REVERSED_MATCH" : "MATCH_CUE";
+      return Array.from({ length: 18 }, (_, index) => Math.floor(index / 3) % 2 === 0 ? firstRule : secondRule);
+    })() : null;
     this.responseInhibitionSchedule = this.roomNumber === 15 ? (() => {
       const trials = [...Array.from({ length: 20 }, () => ({ trialType: "go" })), ...Array.from({ length: 10 }, () => ({ trialType: "no_go" }))];
       for (let index = trials.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [trials[index], trials[swapIndex]] = [trials[swapIndex], trials[index]]; }
@@ -238,16 +248,18 @@ export class AssessmentRoom {
     this.noGoDeadline = this.noGo && this.stimulusVisible ? this.trialStartedAt + (this.roomNumber === 15 ? 1000 : 1200) : 0;
     this.responseDeadline = this.roomNumber === 15 && !this.noGo ? this.trialStartedAt + 1800 : 0;
     this.noGoRecorded = false;
-    this.secondaryPhase = 0;
+    this.dividedAttentionPhase = this.roomNumber === 18 ? this.dividedAttentionSchedule[this.trialIndex] : null;
+    this.secondaryPhase = this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only" ? 1 : 0;
     this.primaryResponse = null;
     this.secondaryExpectedCount = this.roomNumber === 18 ? (this.trialIndex % 3) + 1 : null;
     this.secondaryFlashesRemaining = this.secondaryExpectedCount || 0;
     this.secondaryFlashesShown = 0;
     this.secondaryFlashOn = false;
-    this.secondaryFlashSequenceDone = this.roomNumber !== 18;
-    this.nextSecondaryFlashAt = this.roomNumber === 18 ? this.trialInitiatedAt + 180 : 0;
+    this.secondaryFlashSequenceDone = this.roomNumber !== 18 || this.dividedAttentionPhase === "primary_only";
+    this.nextSecondaryFlashAt = this.roomNumber === 18 && this.dividedAttentionPhase !== "primary_only" ? this.trialInitiatedAt + 180 : 0;
     if (this.distractorCue && this.roomNumber === 18) this.distractorCue.visible = false;
-    this.rule = (this.roomNumber === 19 || this.roomNumber === 20) && this.trialIndex >= 3 ? "REVERSED_MATCH" : "MATCH_CUE";
+    this.rule = this.roomNumber === 19 ? this.cognitiveFlexibilitySchedule[this.trialIndex] : (this.roomNumber === 20 && this.trialIndex >= 3 ? "REVERSED_MATCH" : "MATCH_CUE");
+    this.cognitiveFlexibilityRuleTransitionType = this.roomNumber === 19 ? (this.trialIndex === 0 ? "initial" : this.cognitiveFlexibilitySchedule[this.trialIndex] === this.cognitiveFlexibilitySchedule[this.trialIndex - 1] ? "repeat" : "switch") : null;
     if (this.roomNumber === 13) this.rule = this.trialIndex < 9 ? "TARGET_A" : "TARGET_B";
     const preferenceOnly = [7, 8, 16, 17].includes(this.roomNumber);
     const ambiguous = this.roomNumber === 6;
@@ -298,6 +310,7 @@ export class AssessmentRoom {
     const cueIndex = this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption;
     const cueColor = this.noGo ? 0x252b32 : (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple") ? 0xf2f2f2 : (ambiguous || preferenceOnly || memoryTask || (this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient")) ? 0x89919a : COLORS[cueIndex];
     this.cue.material.color.setHex(cueColor);
+    if (this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only") this.cue.visible = false;
     this.cue.material.emissive.setHex(cueColor);
     if (memoryTask) {
       this.memorySequence = Array.from({ length: this.trialIndex + 2 }, (_, index) => (index * 2 + this.trialIndex) % 3);
@@ -307,6 +320,9 @@ export class AssessmentRoom {
       this.memoryFlashOn = false;
       this.memoryNextAt = this.trialInitiatedAt + 350;
       this.cue.visible = false;
+    }
+    if (this.roomNumber === 19 && this.cognitiveFlexibilityRuleTransitionType === "switch") {
+      this.tracker.log("ASSESSMENT_RULE_CHANGE_SIGNALLED", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, previousRule: this.cognitiveFlexibilitySchedule[this.trialIndex - 1], newRule: this.rule, ruleChangeSignaled: true, ruleTransitionType: "switch" });
     }
     if (this.roomNumber === 13 && this.trialIndex === 9) {
       this.tracker.log("ASSESSMENT_RULE_CHANGE_SIGNALLED", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: 10, previousTargetOption: 1, newTargetOption: 2, ruleChangeSignaled: true });
@@ -327,6 +343,8 @@ export class AssessmentRoom {
       ...(this.flankerCondition ? { distractorCondition: this.flankerCondition } : {}),
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
       ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, targetMapping: this.expectedOption } : {}),
+      ...(this.roomNumber === 18 ? { dividedAttentionPhase: this.dividedAttentionPhase } : {}),
+      ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1 } : {}),
       targetFrequency: this.roomNumber === 9 ? 0.75 : null,
       ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, responseScored: false, preferenceOnly: true } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {})
@@ -372,6 +390,8 @@ export class AssessmentRoom {
           ? "به محض ظاهر شدن نشانه روشن، گزینه وسط را انتخاب کن."
           : "به محض ظاهر شدن نشانه رنگی، گزینه هم‌رنگ آن را انتخاب کن.";
       else if (this.roomNumber === 15) hint.textContent = "در هر نوبت فقط به نشانه‌های رنگی پاسخ بده؛ وقتی نشانه تیره است هیچ گزینه‌ای را انتخاب نکن.";
+      else if (this.roomNumber === 18) hint.textContent = this.dividedAttentionPhase === "primary_only" ? "خط پایه اول: فقط رنگ نشانه مرکزی را انتخاب کن." : this.dividedAttentionPhase === "secondary_only" ? "خط پایه دوم: تعداد چشمک‌های نشانه کناری را بشمار و گزارش کن." : "تکلیف هم‌زمان: رنگ مرکزی را انتخاب کن و تعداد چشمک‌های نشانه کناری را نیز گزارش کن.";
+      else if (this.roomNumber === 19) hint.textContent = this.cognitiveFlexibilityRuleTransitionType === "switch" ? (this.rule === "MATCH_CUE" ? "قاعده جدید: گزینه هم‌رنگ نشانه را انتخاب کن." : "قاعده جدید: گزینه رنگ بعدی را انتخاب کن.") : (this.rule === "MATCH_CUE" ? "قاعده فعلی: گزینه هم‌رنگ نشانه را انتخاب کن." : "قاعده فعلی: گزینه رنگ بعدی را انتخاب کن.");
       else if (this.roomNumber === 16) hint.textContent = `${this.approachAvoidanceTrial.context} · ${this.approachAvoidanceTrial.formId === "FORM_A" ? "صورت الف" : "صورت ب"}: چپ: ${this.approachAvoidanceTrial.options[0]}؛ وسط: ${this.approachAvoidanceTrial.options[1]}؛ راست: ${this.approachAvoidanceTrial.options[2]}. کدام را ترجیح می‌دهی؟ هیچ انتخاب درست یا غلطی وجود ندارد.`;
       else if (this.roomNumber === 17) hint.textContent = `در یک موقعیت کاملاً فرضی، کدام گزینه را انتخاب می‌کنی؟ چپ: ${this.delayChoiceTrial.immediate} امتیاز فرضی همین حالا؛ وسط: ${this.delayChoiceTrial.medium} امتیاز فرضی پس از ${this.delayChoiceTrial.shortDelay}؛ راست: ${this.delayChoiceTrial.delayed} امتیاز فرضی پس از ${this.delayChoiceTrial.longDelay}. هیچ پاداش واقعی یا پاسخ درست و غلطی وجود ندارد.`;
       else if (this.roomNumber === 12) hint.textContent = this.uncertaintyTrial.informationQuality === "high"
@@ -458,7 +478,8 @@ export class AssessmentRoom {
       recheckCount: this.roomNumber === 5 ? this.recheckCount : undefined,
       rule: this.noGo ? "NO_GO" : this.rule,
       ...(this.uncertaintyTrial ? { informationQuality: this.uncertaintyTrial.informationQuality } : {}),
-      ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, perseverativeResponse: this.trialIndex >= 9 && selectedOption === 1, targetMapping: this.expectedOption } : {})
+      ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, perseverativeResponse: this.trialIndex >= 9 && selectedOption === 1, targetMapping: this.expectedOption } : {}),
+      ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1 } : {})
     };
     this.responses.push(response);
     if (this.roomNumber === 12) {
@@ -517,13 +538,22 @@ export class AssessmentRoom {
     }
     const selectedOption = OPTION_IDS.indexOf(objectId);
     const responseLatencyMs = Math.max(0, Math.round(performance.now() - this.trialStartedAt));
+    if (this.dividedAttentionPhase === "primary_only") {
+      const correct = selectedOption === this.expectedOption;
+      this.responses.push({ trialIndex: this.trialIndex + 1, phase: "primary_only", dividedAttentionPhase: this.dividedAttentionPhase, selectedOption, expectedOption: this.expectedOption, correct, responseLatencyMs });
+      this.tracker.log("ASSESSMENT_RESPONSE", { roomId: this.roomId, investigationArea: this.spec.investigationArea, taskType: "DIVIDED_ATTENTION_PRIMARY_BASELINE", taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, dividedAttentionPhase: this.dividedAttentionPhase, selectedOption, expectedOption: this.expectedOption, correct, responseLatencyMs });
+      this.trialIndex += 1;
+      if (this.trialIndex < this.trialCount) this.beginTrial(); else this.finishTrials();
+      return;
+    }
+    if (this.dividedAttentionPhase === "secondary_only") this.secondaryPhase = 1;
     if (this.secondaryPhase === 0) {
       this.primaryResponse = { selectedOption, correct: selectedOption === this.expectedOption, responseLatencyMs };
       this.responses.push({ trialIndex: this.trialIndex + 1, phase: "primary", ...this.primaryResponse });
       this.tracker.log("ASSESSMENT_RESPONSE", {
         roomId: this.roomId, investigationArea: this.spec.investigationArea,
         taskType: "DIVIDED_ATTENTION_PRIMARY", taskVersion: this.taskVersion,
-        trialIndex: this.trialIndex + 1, selectedOption, expectedOption: this.expectedOption,
+        trialIndex: this.trialIndex + 1, dividedAttentionPhase: this.dividedAttentionPhase, selectedOption, expectedOption: this.expectedOption,
         correct: selectedOption === this.expectedOption, responseLatencyMs
       });
       this.secondaryPhase = 1;
@@ -544,7 +574,7 @@ export class AssessmentRoom {
     this.tracker.log("ASSESSMENT_RESPONSE", {
       roomId: this.roomId, investigationArea: this.spec.investigationArea,
       taskType: "DIVIDED_ATTENTION_SECONDARY", taskVersion: this.taskVersion,
-      trialIndex: this.trialIndex + 1, selectedOption, expectedOption: this.secondaryExpectedCount - 1,
+      trialIndex: this.trialIndex + 1, dividedAttentionPhase: this.dividedAttentionPhase, selectedOption, expectedOption: this.secondaryExpectedCount - 1,
       reportedCount, correct, responseLatencyMs, responseType: "secondary_count_report"
     });
     this.trialIndex += 1;
