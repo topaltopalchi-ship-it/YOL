@@ -347,7 +347,10 @@ const server = http.createServer((req, res) => {
         if (!/^[A-Z0-9_-]{4,64}$/.test(code)) return send(res, 400, { error: "Invalid patient code" });
         const patients = readPatients();
         if (patients.some(p => p.code === code)) return send(res, 409, { error: "Patient code already exists" });
-        const patient = { code, name, createdAt: new Date().toISOString() };
+        const patient = {
+          code, name, createdAt: new Date().toISOString(),
+          assignedClinicians: actor.role === "admin" ? [] : [actor.username]
+        };
         patients.push(patient); writePatients(patients.slice(-10000));
         authService.recordAudit("PATIENT_CREATED", actor.username, code, req);
         return send(res, 201, { ok: true, patient });
@@ -368,8 +371,56 @@ const server = http.createServer((req, res) => {
     authService.recordAudit("PATIENTS_LISTED", actor.username, null, req);
     const url = new URL(req.url, "http://localhost");
     const search = String(url.searchParams.get("search") || "").trim().toLowerCase();
-    const patients = readPatients().filter(p => !search || String(p.code).toLowerCase().includes(search) || String(p.name).toLowerCase().includes(search));
+    const patients = readPatients().filter(p =>
+      (actor.role === "admin" || (Array.isArray(p.assignedClinicians) && p.assignedClinicians.includes(actor.username))) &&
+      (!search || String(p.code).toLowerCase().includes(search) || String(p.name).toLowerCase().includes(search))
+    );
     return send(res, 200, { patients: patients.slice(-100) });
+  }
+
+  if (pathname.startsWith("/api/patients/") && pathname.endsWith("/assignment") && req.method === "PATCH") {
+    const actor = authService.authenticate(req);
+    if (!actor || actor.role !== "admin") return send(res, 403, { error: "Administrator role required" });
+    const encodedCode = pathname.slice("/api/patients/".length, -"/assignment".length);
+    let code;
+    try { code = decodeURIComponent(encodedCode); }
+    catch { return send(res, 400, { error: "Invalid patient code" }); }
+    if (!/^[A-Z0-9_-]{4,64}$/.test(code)) return send(res, 400, { error: "Invalid patient code" });
+    let raw = "";
+    let tooLarge = false;
+    req.on("data", chunk => {
+      if (tooLarge) return;
+      raw += chunk;
+      if (Buffer.byteLength(raw, "utf8") > 5000) {
+        tooLarge = true;
+        raw = "";
+        req.resume();
+        send(res, 413, { error: "Payload too large" });
+      }
+    });
+    req.on("end", () => {
+      if (tooLarge) return;
+      try {
+        const body = JSON.parse(raw || "{}");
+        const username = String(body.username || "").trim().toLowerCase();
+        const assigned = body.assigned !== false;
+        const clinician = authService.accounts().find(item => item.username === username && item.active && item.role === "clinician");
+        if (!clinician) return send(res, 404, { error: "Active clinician not found" });
+        const patients = readPatients();
+        const patient = patients.find(item => item.code === code);
+        if (!patient) return send(res, 404, { error: "Patient not found" });
+        const assignments = new Set(Array.isArray(patient.assignedClinicians) ? patient.assignedClinicians : []);
+        if (assigned) assignments.add(username); else assignments.delete(username);
+        patient.assignedClinicians = [...assignments];
+        writePatients(patients);
+        authService.recordAudit(assigned ? "PATIENT_ASSIGNED" : "PATIENT_UNASSIGNED", actor.username, code, req, { clinician: username });
+        return send(res, 200, { patient: { code: patient.code, assignedClinicians: patient.assignedClinicians } });
+      } catch (error) {
+        if (error?.code === "AUTH_STORAGE_FAILURE" || error?.code === "STORAGE_READ_FAILURE") return send(res, 500, { error: error.message });
+        return send(res, 400, { error: "Invalid assignment request" });
+      }
+    });
+    return;
   }
 
   if (pathname === "/api/sessions" && req.method === "GET") {
@@ -378,7 +429,13 @@ const server = http.createServer((req, res) => {
     authService.recordAudit("SESSIONS_LISTED", actor.username, null, req);
     const url = new URL(req.url, "http://localhost");
     const patientCode = String(url.searchParams.get("patientCode") || "").trim();
-    const sessions = readSessions().filter(item => !patientCode || item.playerCode === patientCode || item.report?.playerCode === patientCode).map(({ report, ...meta }) => ({
+    const assignedCodes = actor.role === "admin" ? null : new Set(
+      readPatients().filter(patient => Array.isArray(patient.assignedClinicians) && patient.assignedClinicians.includes(actor.username)).map(patient => patient.code)
+    );
+    const sessions = readSessions().filter(item =>
+      (actor.role === "admin" || assignedCodes.has(item.playerCode || item.report?.playerCode)) &&
+      (!patientCode || item.playerCode === patientCode || item.report?.playerCode === patientCode)
+    ).map(({ report, ...meta }) => ({
       ...meta,
       playerCode: report.playerCode,
       sessionId: report.sessionId,
@@ -399,6 +456,12 @@ const server = http.createServer((req, res) => {
     if (!id || id.includes("/")) return send(res, 400, { error: "Invalid session ID" });
     const record = readSessions().find(item => item.id === id);
     if (!record) return send(res, 404, { error: "Not found" });
+    if (actor.role !== "admin") {
+      const patient = readPatients().find(item => item.code === (record.playerCode || record.report?.playerCode));
+      if (!patient || !Array.isArray(patient.assignedClinicians) || !patient.assignedClinicians.includes(actor.username)) {
+        return send(res, 404, { error: "Not found" });
+      }
+    }
     authService.recordAudit("SESSION_REPORT_VIEWED", actor.username, id, req, { playerCode: record.playerCode });
     return send(res, 200, record);
   }
