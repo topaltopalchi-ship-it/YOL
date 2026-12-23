@@ -42,7 +42,6 @@ scene.add(rimLight);
 const session = new SessionManager();
 const tracker = session.getTracker();
 const audioManager = new AudioManager();
-const companion = { say() {}, observe() {}, createUI() {}, installVoiceUnlock() {}, destroy() {} };
 const player = new PlayerController(camera);
 const interaction = new InteractionSystem(camera, tracker, scene, mainLight);
 let activeRoom = null;
@@ -126,7 +125,6 @@ session.setConsent(false);
 function beginAssessmentAfterConsent() {
   if (activeRoom || gameFinished) return;
   startAssessmentRoom(1, null);
-  interaction.setCompanion(companion);
   if (session.hasConsent()) tracker.log("GAME_START", { playerCode: session.getPlayerCode() });
 }
 
