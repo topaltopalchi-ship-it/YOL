@@ -25,6 +25,7 @@ if (NODE_ENV === "production") {
 }
 
 fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+fs.chmodSync(dataDir, 0o700);
 
 function ensurePrivateJsonFile(file) {
   if (!fs.existsSync(file)) {
