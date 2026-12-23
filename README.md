@@ -173,6 +173,25 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f server/migrations/001_initial_postgre
 
 The migration creates the initial schema only. It does **not** import existing JSON records. No live database has been provisioned or migrated by this repository change; create a separately reviewed, backed-up import/export procedure before moving existing records. Do not point the API at a production database until migration, backup/restore, access, retention, and deletion procedures have been tested.
 
+### Import existing JSON records into PostgreSQL
+
+The importer is deliberately **dry-run by default**. It reads `patients.json`, `sessions.json`, and (when present) `clinicians.json`, `auth-sessions.json`, and `audit-log.json` from the source `DATA_DIR`. It validates references and data shape, then opens a database transaction and rolls it back in preview mode. No source JSON file is modified or deleted.
+
+Preview the import:
+
+```bash
+DATABASE_URL="$DATABASE_URL" node server/migrate-json-to-postgres.js --source-dir=/path/to/old/server/data
+```
+
+Only after reviewing the counts and taking an independent copy of the source directory, apply the import:
+
+```bash
+DATABASE_URL="$DATABASE_URL" node server/migrate-json-to-postgres.js --apply --source-dir=/path/to/old/server/data --backup-dir=/path/to/secure/backups
+```
+
+Apply mode first runs `pg_dump` to create a mode-0600 custom-format database backup. If the backup command fails, import is not started. The importer runs all inserts in one transaction, preserves existing records only when their stored content exactly matches the source, and rolls back on conflicting IDs/keys or invalid references. Re-running the same import is safe and reports already-present records. Keep the JSON source and backup until a separate restore test and manual record-count/content reconciliation have succeeded. The importer does not delete or alter source JSON files, and it does not switch the live API to PostgreSQL automatically.
+
+
 The specialist page supports individual server login. The first administrator uses `ADMIN_TOKEN` once to bootstrap the initial account; later logins use personal credentials. Never put `ADMIN_TOKEN` in a `VITE_*` variable or ship it with the game.
 
 Individual clinician accounts, administrator/clinician roles, account deactivation, expiring sessions, access audit records, and administrator-controlled per-patient assignment are implemented in the prototype API. Clinicians can access only patients assigned to their account; administrators can access all patients. Fine-grained permissions within a patient file and organizational/clinic-level tenancy are not implemented. The PostgreSQL adapter has CI integration coverage, but encryption-at-rest configuration, managed backup/restore, deletion/retention operations, independent security review, and clinical/psychometric validation remain release blockers. Use test data only.
