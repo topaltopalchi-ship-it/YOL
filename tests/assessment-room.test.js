@@ -102,7 +102,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
 assert.equal(dispatched.length, 21);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 226);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 25);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true), true);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
 assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.7.0", "1.8.0", "1.9.0", "1.10.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
@@ -130,7 +130,7 @@ assert.equal(report.specialistReportEn.contextAndConfounders.collectionStatus, "
 assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 0);
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
 assert.match(report.specialistReportEn.observedBehavior, /not clinically validated instruments|not clinically validated/i);
-assert.equal(report.decisionCount, 210);
+assert.equal(report.decisionCount, 226);
 assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.7.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.7.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.responseCount, 9);
@@ -193,6 +193,8 @@ assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goTr
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoTrialCount, 10);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goHitCount, 20);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.correctWithholdingCount, 10);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoCommissionErrorCount, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.scheduleIntegrity, "expected_2_to_1_go_no_go_mix");
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoCommissionErrorCount, 0);
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_PRIMARY"));
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_SECONDARY"));
