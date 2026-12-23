@@ -212,6 +212,219 @@ export default {
       }
     }
 
+
+    if (url.pathname === "/api/patients" && request.method === "POST") {
+      let body;
+      try { body = await readJson(request, 10000); }
+      catch (error) { return authFailure(error, "Invalid patient request", origin); }
+      try {
+        const actor = await auth.authenticate(request);
+        if (!actor) return json(401, { error: "Unauthorized" }, origin);
+        const name = String(body.name || "").trim();
+        let code = String(body.code || "").trim().toUpperCase();
+        if (!name || name.length > 200) return json(400, { error: "Invalid patient name" }, origin);
+        if (!code) code = "P-" + String(Math.floor(100000 + Math.random() * 900000));
+        if (!/^[A-Z0-9_-]{4,64}$/.test(code)) return json(400, { error: "Invalid patient code" }, origin);
+        const createdAt = new Date().toISOString();
+        await withTransaction(env, async client => {
+          await client.query("INSERT INTO patients (code, name, created_at) VALUES ($1,$2,$3)", [code, name, createdAt]);
+          if (actor.role !== "admin") {
+            await client.query(
+              "INSERT INTO patient_assignments (patient_code, clinician_username, assigned_by) VALUES ($1,$2,$3)",
+              [code, actor.username, actor.username]
+            );
+          }
+        });
+        await auth.recordAudit("PATIENT_CREATED", actor.username, code, request);
+        const patient = { code, name, createdAt, assignedClinicians: actor.role === "admin" ? [] : [actor.username] };
+        return json(201, { ok: true, patient }, origin);
+      } catch (error) {
+        if (error?.code === "23505") return json(409, { error: "Patient code already exists" }, origin);
+        return authFailure(error, "Patient storage is unavailable", origin);
+      }
+    }
+
+    if (url.pathname === "/api/patients" && request.method === "GET") {
+      try {
+        const actor = await auth.authenticate(request);
+        if (!actor) return json(401, { error: "Unauthorized" }, origin);
+        const search = String(url.searchParams.get("search") || "").trim().toLowerCase().slice(0, 200);
+        const values = [search];
+        let access = "";
+        if (actor.role !== "admin") {
+          values.push(actor.username);
+          access = "AND EXISTS (SELECT 1 FROM patient_assignments mine WHERE mine.patient_code = p.code AND mine.clinician_username = $2)";
+        }
+        const result = await query(env,
+          `SELECT p.code, p.name, p.created_at,
+             COALESCE(array_agg(a.clinician_username) FILTER (WHERE a.clinician_username IS NOT NULL), ARRAY[]::text[]) AS assigned
+           FROM patients p LEFT JOIN patient_assignments a ON a.patient_code = p.code
+           WHERE ($1 = '' OR lower(p.code) LIKE '%' || $1 || '%' OR lower(p.name) LIKE '%' || $1 || '%')
+             ${access}
+           GROUP BY p.code ORDER BY p.created_at DESC LIMIT 100`, values);
+        await auth.recordAudit("PATIENTS_LISTED", actor.username, null, request);
+        const patients = result.rows.map(row => actor.role === "admin"
+          ? { code: row.code, name: row.name, createdAt: new Date(row.created_at).toISOString(), assignedClinicians: row.assigned }
+          : { code: row.code, name: row.name, createdAt: new Date(row.created_at).toISOString() });
+        return json(200, { patients }, origin);
+      } catch (error) {
+        return authFailure(error, "Patient storage is unavailable", origin);
+      }
+    }
+
+    if (url.pathname.startsWith("/api/patients/") && url.pathname.endsWith("/assignment") && request.method === "PATCH") {
+      let code;
+      try { code = decodeURIComponent(url.pathname.slice("/api/patients/".length, -"/assignment".length)); }
+      catch { return json(400, { error: "Invalid patient code" }, origin); }
+      if (!/^[A-Z0-9_-]{4,64}$/.test(code)) return json(400, { error: "Invalid patient code" }, origin);
+      let body;
+      try { body = await readJson(request, 5000); }
+      catch (error) { return authFailure(error, "Invalid assignment request", origin); }
+      try {
+        const actor = await auth.authenticate(request);
+        if (!actor || actor.role !== "admin") return json(403, { error: "Administrator role required" }, origin);
+        const username = String(body.username || "").trim().toLowerCase();
+        const assigned = body.assigned !== false;
+        const clinician = await query(env,
+          "SELECT username FROM clinicians WHERE username = $1 AND active = true AND role = 'clinician'", [username]);
+        if (!clinician.rowCount) return json(404, { error: "Active clinician not found" }, origin);
+        const result = await withTransaction(env, async client => {
+          const patient = await client.query("SELECT code FROM patients WHERE code = $1 FOR UPDATE", [code]);
+          if (!patient.rowCount) return null;
+          if (assigned) {
+            await client.query(
+              "INSERT INTO patient_assignments (patient_code, clinician_username, assigned_by) VALUES ($1,$2,$3) ON CONFLICT (patient_code, clinician_username) DO NOTHING",
+              [code, username, actor.username]);
+          } else {
+            await client.query("DELETE FROM patient_assignments WHERE patient_code = $1 AND clinician_username = $2", [code, username]);
+          }
+          const assignments = await client.query(
+            "SELECT clinician_username FROM patient_assignments WHERE patient_code = $1 ORDER BY clinician_username", [code]);
+          return { code, assignedClinicians: assignments.rows.map(row => row.clinician_username) };
+        });
+        if (!result) return json(404, { error: "Patient not found" }, origin);
+        await auth.recordAudit(assigned ? "PATIENT_ASSIGNED" : "PATIENT_UNASSIGNED", actor.username, code, request, { clinician: username });
+        return json(200, { patient: result }, origin);
+      } catch (error) {
+        return authFailure(error, "Patient assignment storage is unavailable", origin);
+      }
+    }
+
+    if (url.pathname === "/api/sessions" && request.method === "POST") {
+      const expected = String(env.AUTHOR_TOKEN || "");
+      const suppliedHeader = request.headers.get("Authorization") || "";
+      const supplied = suppliedHeader.startsWith("Bearer ") ? suppliedHeader.slice(7) : "";
+      const a = new TextEncoder().encode(supplied);
+      const b = new TextEncoder().encode(expected);
+      let tokenMatches = a.length > 0 && a.length === b.length;
+      if (tokenMatches) {
+        let diff = 0;
+        for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+        tokenMatches = diff === 0;
+      }
+      if (!expected || expected.length < 32 || !tokenMatches) {
+        return json(401, { error: "Unauthorized" }, origin);
+      }
+      let payload;
+      try { payload = await readJson(request, 2_000_000); }
+      catch (error) { return authFailure(error, "Invalid session request", origin); }
+      const report = payload.report;
+      if (!report || typeof report !== "object" || typeof report.sessionId !== "string" ||
+          !report.sessionId.length || report.sessionId.length > 128 ||
+          typeof report.playerCode !== "string" || !report.playerCode.length ||
+          report.playerCode.length > 128 || !Array.isArray(report.events) || report.events.length > 10000) {
+        return json(400, { error: "Invalid session report" }, origin);
+      }
+      try {
+        const id = report.sessionId;
+        const playerCode = report.playerCode;
+        const completed = Boolean(payload.completed);
+        const receivedAt = new Date().toISOString();
+        const result = await query(env,
+          `INSERT INTO assessment_sessions (id, player_code, received_at, completed, report)
+           VALUES ($1,$2,$3,$4,$5::jsonb)
+           ON CONFLICT (id) DO UPDATE SET
+             player_code = EXCLUDED.player_code,
+             received_at = EXCLUDED.received_at,
+             completed = EXCLUDED.completed,
+             report = EXCLUDED.report
+           WHERE assessment_sessions.completed = false OR EXCLUDED.completed = true
+           RETURNING id`,
+          [id, playerCode, receivedAt, completed, JSON.stringify(report)]);
+        if (!result.rowCount) return json(200, { ok: true, id, preservedCompleted: true }, origin);
+        await query(env,
+          "DELETE FROM assessment_sessions WHERE id IN (SELECT id FROM assessment_sessions ORDER BY received_at DESC OFFSET 5000)");
+        return json(201, { ok: true, id, created: true }, origin);
+      } catch (error) {
+        return authFailure(error, "Session storage is unavailable", origin);
+      }
+    }
+
+    if (url.pathname === "/api/sessions" && request.method === "GET") {
+      try {
+        const actor = await auth.authenticate(request);
+        if (!actor) return json(401, { error: "Unauthorized" }, origin);
+        const patientCode = String(url.searchParams.get("patientCode") || "").trim();
+        const values = [];
+        let where = "";
+        if (actor.role !== "admin") {
+          values.push(actor.username);
+          where = "WHERE EXISTS (SELECT 1 FROM patient_assignments a WHERE a.patient_code = s.player_code AND a.clinician_username = $1)";
+        }
+        if (patientCode) {
+          values.push(patientCode);
+          where += where ? " AND " : "WHERE ";
+          where += "s.player_code = $" + values.length;
+        }
+        values.push(5000);
+        const result = await query(env,
+          "SELECT s.id, s.player_code, s.received_at, s.completed, s.report FROM assessment_sessions s " +
+          where + " ORDER BY s.received_at DESC LIMIT $" + values.length, values);
+        await auth.recordAudit("SESSIONS_LISTED", actor.username, null, request);
+        const sessions = result.rows.map(row => {
+          const report = row.report || {};
+          return {
+            id: row.id, playerCode: row.player_code,
+            receivedAt: new Date(row.received_at).toISOString(), completed: row.completed,
+            playerCodeFromReport: report.playerCode, sessionId: report.sessionId,
+            eventCount: report.eventCount, sessionDurationMs: report.sessionDurationMs,
+            completedRooms: report.completedRooms, path: report.path
+          };
+        });
+        return json(200, { sessions }, origin);
+      } catch (error) {
+        return authFailure(error, "Session storage is unavailable", origin);
+      }
+    }
+
+    if (url.pathname.startsWith("/api/sessions/") && request.method === "GET") {
+      let id;
+      try { id = decodeURIComponent(url.pathname.slice("/api/sessions/".length)); }
+      catch { return json(400, { error: "Invalid session ID" }, origin); }
+      if (!id || id.includes("/")) return json(400, { error: "Invalid session ID" }, origin);
+      try {
+        const actor = await auth.authenticate(request);
+        if (!actor) return json(401, { error: "Unauthorized" }, origin);
+        const result = await query(env, "SELECT * FROM assessment_sessions WHERE id = $1", [id]);
+        const row = result.rows[0];
+        if (!row) return json(404, { error: "Not found" }, origin);
+        if (actor.role !== "admin") {
+          const access = await query(env,
+            "SELECT 1 FROM patient_assignments WHERE patient_code = $1 AND clinician_username = $2",
+            [row.player_code, actor.username]);
+          if (!access.rowCount) return json(404, { error: "Not found" }, origin);
+        }
+        await auth.recordAudit("SESSION_REPORT_VIEWED", actor.username, id, request, { playerCode: row.player_code });
+        return json(200, {
+          id: row.id, playerCode: row.player_code,
+          receivedAt: new Date(row.received_at).toISOString(),
+          completed: row.completed, report: row.report
+        }, origin);
+      } catch (error) {
+        return authFailure(error, "Session storage is unavailable", origin);
+      }
+    }
+
     return json(503, {
       error: "YOL Worker API migration is incomplete",
       code: "API_MIGRATION_PENDING"
