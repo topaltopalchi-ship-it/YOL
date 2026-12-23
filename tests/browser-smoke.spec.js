@@ -282,6 +282,10 @@ test("specialist signs in with an individual server account and reads a remote r
   await expect(page.locator("#reportCard")).toContainText("cognitiveFlexibilitySummary");
   await expect(page.locator("#reportCard")).toContainText("integratedReliabilitySummary");
   await expect(page.locator("#reportCard #exportJson")).toBeVisible();
+  const jsonDownloadPromise = page.waitForEvent("download");
+  await page.locator("#reportCard #exportJson").click();
+  const jsonDownload = await jsonDownloadPromise;
+  expect(jsonDownload.suggestedFilename()).toMatch(/\.json$/);
 
   expect(seenAuthorization.length).toBeGreaterThanOrEqual(3);
   expect(seenAuthorization.every(value => value === "Bearer " + sessionToken)).toBe(true);
