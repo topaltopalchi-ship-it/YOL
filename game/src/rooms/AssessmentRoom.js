@@ -43,7 +43,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -54,7 +54,7 @@ export class AssessmentRoom {
     this.trialStartedAt = 0;
     this.responses = [];
     this.expectedOption = 0;
-    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : [11, 12, 13].includes(this.roomNumber) ? 18 : this.roomNumber === 14 ? 24 : this.roomNumber === 15 ? 30 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
+    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : [11, 12, 13].includes(this.roomNumber) ? 18 : this.roomNumber === 14 ? 24 : this.roomNumber === 15 ? 30 : this.roomNumber === 16 ? 12 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
     this.trialInitiatedAt = 0;
     this.stimulusDelayMs = 0;
     this.stimulusVisible = true;
@@ -78,6 +78,19 @@ export class AssessmentRoom {
       const trials = [...Array.from({ length: 20 }, () => ({ trialType: "go" })), ...Array.from({ length: 10 }, () => ({ trialType: "no_go" }))];
       for (let index = trials.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [trials[index], trials[swapIndex]] = [trials[swapIndex], trials[index]]; }
       return trials;
+    })() : null;
+    this.approachAvoidanceSchedule = this.roomNumber === 16 ? (() => {
+      const scenarios = [
+        { scenarioId: "ROUTE_CONTEXT_01", context: "مسیر رسیدن به یک کتابخانه محلی", options: ["کوتاه‌تر، با پله بیشتر", "زمان متوسط، سطح هموار", "طولانی‌تر، بدون پله"] },
+        { scenarioId: "ROUTE_CONTEXT_02", context: "انتخاب مسیر پیاده‌روی تا یک فروشگاه", options: ["مسیر خلوت‌تر و کمی طولانی‌تر", "مسیر با رفت‌وآمد متوسط", "مسیر کوتاه‌تر و شلوغ‌تر"] },
+        { scenarioId: "ROUTE_CONTEXT_03", context: "مسیر فرضی در یک پارک عمومی", options: ["مسیر مستقیم با سطح ناهموار", "مسیر متوسط با سطح معمولی", "مسیر دورتر با سطح صاف"] },
+        { scenarioId: "ROUTE_CONTEXT_04", context: "رسیدن به یک ایستگاه حمل‌ونقل", options: ["پیاده‌روی کوتاه و انتظار بیشتر", "پیاده‌روی و انتظار متوسط", "پیاده‌روی بیشتر و انتظار کمتر"] },
+        { scenarioId: "ROUTE_CONTEXT_05", context: "انتخاب مسیر بین دو ساختمان عمومی", options: ["مسیر کوتاه با چند پیچ", "مسیر متوسط و مستقیم", "مسیر طولانی با نشانه‌های بیشتر"] },
+        { scenarioId: "ROUTE_CONTEXT_06", context: "مسیر فرضی کنار یک فضای سبز", options: ["مسیر کوتاه‌تر با شیب بیشتر", "مسیر متوسط با شیب کم", "مسیر طولانی و تقریباً هموار"] }
+      ];
+      const schedule = scenarios.flatMap(scenario => [{ ...scenario, formId: "FORM_A" }, { ...scenario, formId: "FORM_B" }]);
+      for (let index = schedule.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [schedule[index], schedule[swapIndex]] = [schedule[swapIndex], schedule[index]]; }
+      return schedule;
     })() : null;
     this.responseLatencySchedule = this.roomNumber === 14 ? (() => {
       const trials = [...Array.from({ length: 8 }, () => ({ trialType: "simple" })), ...Array.from({ length: 12 }, () => ({ trialType: "choice" })), ...Array.from({ length: 4 }, () => ({ trialType: "catch" }))];
@@ -194,6 +207,7 @@ export class AssessmentRoom {
     this.recheckCount = 0;
     this.uncertaintyPhase = "decision";
     this.responseLatencyTrial = this.roomNumber === 14 ? this.responseLatencySchedule[this.trialIndex] : null;
+    this.approachAvoidanceTrial = this.roomNumber === 16 ? this.approachAvoidanceSchedule[this.trialIndex] : null;
     this.responseInhibitionTrial = this.roomNumber === 15 ? this.responseInhibitionSchedule[this.trialIndex] : null;
     this.stimulusDelayMs = this.responseLatencyTrial?.foreperiodMs ?? 0;
     this.stimulusVisible = this.stimulusDelayMs === 0;
@@ -291,10 +305,12 @@ export class AssessmentRoom {
       distractorIndex: this.roomNumber === 11 ? (this.flankerCondition === "congruent" ? cueIndex : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null) : null,
       distractorCondition: this.flankerCondition,
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
+      ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, selectedPreference: selectedOption, responseScored: false } : {}),
       ...(this.flankerCondition ? { distractorCondition: this.flankerCondition } : {}),
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
       ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, targetMapping: this.expectedOption } : {}),
-      targetFrequency: this.roomNumber === 9 ? 0.75 : null
+      targetFrequency: this.roomNumber === 9 ? 0.75 : null,
+      ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, responseScored: false, preferenceOnly: true } : {})
     });
     if (this.distractorCue && this.roomNumber === 11) {
       const distractorIndex = this.flankerCondition === "congruent"
@@ -337,12 +353,13 @@ export class AssessmentRoom {
           ? "به محض ظاهر شدن نشانه روشن، گزینه وسط را انتخاب کن."
           : "به محض ظاهر شدن نشانه رنگی، گزینه هم‌رنگ آن را انتخاب کن.";
       else if (this.roomNumber === 15) hint.textContent = "در هر نوبت فقط به نشانه‌های رنگی پاسخ بده؛ وقتی نشانه تیره است هیچ گزینه‌ای را انتخاب نکن.";
+      else if (this.roomNumber === 16) hint.textContent = `${this.approachAvoidanceTrial.context} · ${this.approachAvoidanceTrial.formId === "FORM_A" ? "صورت الف" : "صورت ب"}: چپ: ${this.approachAvoidanceTrial.options[0]}؛ وسط: ${this.approachAvoidanceTrial.options[1]}؛ راست: ${this.approachAvoidanceTrial.options[2]}. کدام را ترجیح می‌دهی؟ هیچ انتخاب درست یا غلطی وجود ندارد.`;
       else if (this.roomNumber === 12) hint.textContent = this.uncertaintyTrial.informationQuality === "high"
         ? "کیفیت اطلاعات: روشن. گزینه متناظر با نشانه را انتخاب کن؛ سپس میزان اطمینانت را ثبت کن."
         : this.uncertaintyTrial.informationQuality === "medium"
           ? "کیفیت اطلاعات: محدود و دارای نشانه رقیب. بهترین گزینه را انتخاب کن؛ سپس میزان اطمینانت را ثبت کن."
           : "کیفیت اطلاعات: ناکافی. گزینه «نامشخص» را انتخاب کن؛ سپس میزان اطمینانت را ثبت کن.";
-      else if (preferenceOnly) hint.textContent = "پاسخ درست یا غلطی وجود ندارد؛ ترجیح خود را ثبت کن.";
+      else if (preferenceOnly && this.roomNumber !== 16) hint.textContent = "پاسخ درست یا غلطی وجود ندارد؛ ترجیح خود را ثبت کن.";
       else if (this.rule === "REVERSED_MATCH") hint.textContent = "قاعده تغییر کرده است: ترتیب رنگ‌ها آبی، نارنجی، سبز است؛ رنگ بعدی پس از نشانه را انتخاب کن.";
       else if (this.roomNumber === 3) hint.textContent = "دنباله رنگ‌ها را مشاهده کن؛ پس از پایان نمایش، همان ترتیب را بازسازی کن.";
       else if (this.roomNumber === 4) hint.textContent = `هزینه مسیرها: چپ ${this.routeCosts[0]}، وسط ${this.routeCosts[1]}، راست ${this.routeCosts[2]}؛ مسیر کم‌هزینه‌تر را انتخاب کن.`;
