@@ -148,6 +148,50 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/clinicians" && request.method === "GET") {
+      try {
+        const actor = await auth.authenticate(request);
+        if (!actor || actor.role !== "admin") {
+          return json(403, { error: "Administrator role required" }, origin);
+        }
+        return json(200, { clinicians: await auth.listClinicians() }, origin);
+      } catch (error) {
+        return authFailure(error, "Clinician storage is unavailable", origin);
+      }
+    }
+
+    if (url.pathname.startsWith("/api/clinicians/") && request.method === "PATCH") {
+      let username;
+      try { username = decodeURIComponent(url.pathname.slice("/api/clinicians/".length)); }
+      catch { return json(400, { error: "Invalid username" }, origin); }
+      if (!username || username.includes("/")) {
+        return json(400, { error: "Invalid username" }, origin);
+      }
+      try {
+        const actor = await auth.authenticate(request);
+        if (!actor || actor.role !== "admin") {
+          return json(403, { error: "Administrator role required" }, origin);
+        }
+        const clinician = await auth.deactivate(username, actor, request);
+        return json(200, { clinician }, origin);
+      } catch (error) {
+        return authFailure(error, "Clinician update failed", origin);
+      }
+    }
+
+    if (url.pathname === "/api/audit" && request.method === "GET") {
+      try {
+        const actor = await auth.authenticate(request);
+        if (!actor || actor.role !== "admin") {
+          return json(403, { error: "Administrator role required" }, origin);
+        }
+        await auth.recordAudit("AUDIT_LOG_VIEWED", actor.username, null, request);
+        return json(200, { entries: await auth.listAudit(url.searchParams.get("limit")) }, origin);
+      } catch (error) {
+        return authFailure(error, "Audit log is unavailable", origin);
+      }
+    }
+
     if (url.pathname === "/api/clinicians" && request.method === "POST") {
       let body;
       try { body = await readJson(request, 10000); }
