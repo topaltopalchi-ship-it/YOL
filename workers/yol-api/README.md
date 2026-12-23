@@ -18,7 +18,7 @@ All 14 API routes from the current Node API have Worker handlers:
 - Exact `CORS_ORIGIN` allowlist when an Origin header is present.
 - PostgreSQL access only through the private Hyperdrive binding.
 - Login uses the legacy scrypt hash format and returns an 8-hour hashed bearer-token session.
-- Login retains other valid sessions for the same clinician; this is a deliberate multi-session behavior change from the current Node PostgreSQL adapter, which deletes that clinician's prior sessions on login. Confirm this policy before rollout.
+- Login revokes the clinician's prior sessions and removes expired sessions, matching the current Node PostgreSQL adapter's single-session policy.
 - Admin-only clinician listing/deactivation and audit log routes.
 - Patient and assessment report reads enforce clinician-to-patient assignment checks.
 - Session ingestion requires a distinct `AUTHOR_TOKEN` of at least 32 characters.
@@ -33,7 +33,7 @@ All 14 API routes from the current Node API have Worker handlers:
 4. Add/run Worker runtime integration tests against synthetic data for all 14 routes, role checks, assignment isolation, token handling, request limits, concurrency, and database failures.
 5. Verify scrypt CPU cost on the actual Workers plan. A successful Node test does not prove production CPU headroom.
 6. Review privacy/consent/retention, backup/restore, access logs, incident response, and clinical validation before any real patient data.
-7. Confirm whether multi-session login behavior is desired and align the Node and Worker APIs before release.
+7. Keep the single-session login policy covered by `tests/worker-session-parity.test.js`; rerun this test whenever either auth implementation changes.
 
 ## Local commands
 
