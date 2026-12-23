@@ -84,11 +84,35 @@ jobs:
                 direct: item.isDirect,
                 installedRange: item.range,
                 fixAvailable: item.fixAvailable,
+                via: item.via || [],
+                effects: item.effects || [],
+                nodes: item.nodes || [],
                 advisories: (item.via || []).filter(v => typeof v === "object").map(v => ({
                   title: v.title,
                   url: v.url,
                   range: v.range
                 }))
+              }));
+            }
+          '
+
+      - name: Report production dependency audit findings
+        run: |
+          npm audit --omit=dev --json > /tmp/yol-npm-audit-production.json || true
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const audit = JSON.parse(fs.readFileSync("/tmp/yol-npm-audit-production.json", "utf8"));
+            console.log("Production dependency audit summary:", JSON.stringify(audit.metadata?.vulnerabilities || {}));
+            for (const [name, item] of Object.entries(audit.vulnerabilities || {})) {
+              console.log(JSON.stringify({
+                name,
+                severity: item.severity,
+                direct: item.isDirect,
+                range: item.range,
+                via: item.via || [],
+                effects: item.effects || [],
+                nodes: item.nodes || [],
+                fixAvailable: item.fixAvailable
               }));
             }
           '
