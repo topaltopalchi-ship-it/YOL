@@ -299,9 +299,7 @@ export class PostgresStorage {
           Boolean(record.completed), JSON.stringify(record.report)]
       );
       if (!result.rowCount) return { ok: true, id: record.id, preservedCompleted: true };
-      await client.query(
-        "DELETE FROM assessment_sessions WHERE id IN (SELECT id FROM assessment_sessions ORDER BY received_at DESC OFFSET 5000)"
-      );
+      // Assessment history is clinical data: never prune records automatically.
       return { ok: true, id: record.id, created: true };
     });
   }
