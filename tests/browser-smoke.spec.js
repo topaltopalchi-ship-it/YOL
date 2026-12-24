@@ -1,23 +1,141 @@
 import { test, expect } from "@playwright/test";
 
+const OPTION_IDS = ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C", "ASSESSMENT_OPTION_UNKNOWN"];
+
+async function state(page) {
+  return page.evaluate(() => window.psychGame?.getAssessmentState?.());
+}
+
+async function interact(page, objectId) {
+  const result = await page.evaluate(id => window.psychGame?.interactObject?.(id) === true, objectId);
+  expect(result, `assessment interaction ${objectId}`).toBe(true);
+}
+
+async function waitForTrialAdvance(page, previousIndex) {
+  await page.waitForFunction(
+    previous => {
+      const current = window.psychGame?.getAssessmentState?.();
+      return current && current.trialIndex > previous;
+    },
+    previousIndex,
+    { timeout: 5000 }
+  );
+}
+
+async function completeAssessmentRoom(page, roomNumber) {
+  let safety = 0;
+  while (true) {
+    const current = await state(page);
+    expect(current?.roomNumber).toBe(roomNumber);
+    if (current.trialIndex >= current.trialCount) break;
+    safety += 1;
+    expect(safety, `room ${roomNumber} should advance through its trials`).toBeLessThan(60);
+
+    if (current.noGo) {
+      await waitForTrialAdvance(page, current.trialIndex);
+      continue;
+    }
+
+    if (roomNumber === 3) {
+      if (current.memoryPhase !== "recall") {
+        await page.waitForFunction(
+          () => window.psychGame?.getAssessmentState?.()?.memoryPhase === "recall",
+          null,
+          { timeout: 8000 }
+        );
+      }
+      const memory = await state(page);
+      const expected = memory.memorySequence[memory.memoryResponseIndex];
+      await interact(page, OPTION_IDS[expected]);
+      continue;
+    }
+
+    if (roomNumber === 14 && !current.stimulusVisible) {
+      await page.waitForFunction(
+        () => window.psychGame?.getAssessmentState?.()?.stimulusVisible === true,
+        null,
+        { timeout: 4000 }
+      );
+      continue;
+    }
+
+    if (roomNumber === 18) {
+      if (!current.secondaryFlashSequenceDone) {
+        await page.waitForFunction(
+          () => window.psychGame?.getAssessmentState?.()?.secondaryFlashSequenceDone === true,
+          null,
+          { timeout: 8000, polling: 100 }
+        );
+      }
+      const divided = await state(page);
+      if (divided.dividedAttentionPhase === "primary_only") {
+        expect(divided.secondaryFlashesShown).toBe(0);
+      } else {
+        expect(divided.secondaryFlashesShown).toBe(divided.secondaryExpectedCount);
+      }
+      if (divided.secondaryPhase === 0) {
+        await interact(page, OPTION_IDS[divided.expectedOption]);
+      } else {
+        await interact(page, OPTION_IDS[divided.secondaryExpectedCount - 1]);
+      }
+      continue;
+    }
+
+    if (roomNumber === 5 && current.trialIndex === 0) {
+      await interact(page, "ASSESSMENT_RECHECK");
+    }
+
+    if (roomNumber === 12 && current.uncertaintyPhase === "confidence") {
+      await interact(page, "ASSESSMENT_OPTION_B");
+    } else if (roomNumber === 6 || (roomNumber === 12 && current.trialIndex % 2 === 1)) {
+      await interact(page, "ASSESSMENT_OPTION_UNKNOWN");
+    } else if ([7, 8, 16, 17].includes(roomNumber)) {
+      await interact(page, "ASSESSMENT_OPTION_B");
+    } else {
+      await interact(page, OPTION_IDS[Math.max(0, Math.min(2, current.expectedOption ?? 0))]);
+    }
+  }
+
+  await interact(page, "ASSESSMENT_CONTINUE");
+  if (roomNumber < 20) {
+    await expect(page.locator("#pg-title")).toContainText(
+      `Assessment ${String(roomNumber + 1).padStart(2, "0")}`,
+      { timeout: 8000 }
+    );
+  } else {
+    await expect(page.locator("#pg-title")).toContainText("پایان", { timeout: 8000 });
+  }
+}
+
 test("explicit consent gate is shown before telemetry starts", async ({ page }) => {
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.locator("#pg-entry-start").click();
+  await expect(page.locator("#pg-entry")).toHaveClass(/hide/);
   await expect(page.locator("#pg-consent")).toBeVisible();
   await expect(page.locator("#pg-consent-accept")).toBeVisible();
   await expect(page.locator("#pg-consent-decline")).toBeVisible();
   const before = await page.evaluate(() => window.psychGame?.getPlayerCode?.());
   expect(before).toBeTruthy();
+  expect(await page.evaluate(() => window.psychGame?.getAssessmentState?.())).toBeNull();
   await page.locator("#pg-consent-decline").click();
   await expect(page.locator("#pg-consent")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.psychGame?.getAssessmentState?.()?.roomNumber)).toBe(1);
+  const unconsentedSession = await page.evaluate(() => {
+    const code = window.psychGame?.getPlayerCode?.();
+    return code ? localStorage.getItem(`psychgame_${code}`) : null;
+  });
+  expect(unconsentedSession).toBeNull();
 });
 
 test("desktop browser smoke test", async ({ page }) => {
   const errors = [];
-  page.on("pageerror", (error) => errors.push(String(error)));
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
+  page.on("pageerror", error => errors.push(String(error)));
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.locator("#pg-entry-start").click();
+  await expect(page.locator("#pg-entry")).toHaveClass(/hide/);
   await page.locator("#pg-consent-accept").click();
   await expect(page.locator("canvas")).toBeVisible();
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
+  await expect(page.locator("#pg-title")).toContainText("Assessment 01");
   expect(errors).toEqual([]);
 });
 
@@ -30,176 +148,259 @@ test("mobile touch UI smoke test", async ({ browser }) => {
   });
   const page = await context.newPage();
   const errors = [];
-  page.on("pageerror", (error) => errors.push(String(error)));
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
+  page.on("pageerror", error => errors.push(String(error)));
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.locator("#pg-entry-start").click();
+  await expect(page.locator("#pg-entry")).toHaveClass(/hide/);
   await page.locator("#pg-consent-accept").click();
   await expect(page.locator("canvas")).toBeVisible();
   await expect(page.locator("#pg-joystick")).toBeVisible();
   await expect(page.locator("#pg-touch-look")).toBeVisible();
   await expect(page.locator("#pg-touch-interact")).toBeVisible();
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
+  await expect(page.locator("#pg-title")).toContainText("Assessment 01");
   expect(errors).toEqual([]);
   await context.close();
 });
 
-async function collectThreeKeys(page, roomNumber) {
-  const room = String(roomNumber).padStart(2, "0");
-  for (const keyNumber of [1, 2, 3]) {
-    expect(await page.evaluate(({ room, keyNumber }) => window.psychGame?.interactObject?.(`ROOM_KEY_${room}_${keyNumber}`) === true, { room, keyNumber })).toBe(true);
+test("all twenty assessment rooms run in order and produce the final completion screen", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Full sequential assessment is run once in Chromium CI.");
+  test.setTimeout(360000);
+  const errors = [];
+  const crashes = [];
+  page.on("pageerror", error => errors.push(String(error)));
+  page.on("crash", () => crashes.push("PAGE_CRASH"));
+
+  await page.goto("./?browserSmoke=1", { waitUntil: "networkidle" });
+  await page.locator("#pg-entry-start").click();
+  await expect(page.locator("#pg-entry")).toHaveClass(/hide/);
+  await page.locator("#pg-consent-accept").click();
+  await expect(page.locator("#pg-title")).toContainText("Assessment 01");
+
+  for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
+    await test.step(`complete assessment room ${String(roomNumber).padStart(2, "0")}`, async () => {
+      console.info(`[YOL browser smoke] starting room ${roomNumber}`);
+      await completeAssessmentRoom(page, roomNumber);
+      console.info(`[YOL browser smoke] completed room ${roomNumber}`);
+    });
   }
-}
 
-async function completeRoom01(page) {
-  // Use stable object ids here too; movement/camera timing is intentionally
-  // covered by the dedicated UI smoke tests, while gameplay transitions
-  // should remain deterministic across browser engines.
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("RED_BUTTON") === true)).toBe(true);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("HALF_OPEN_DRAWER") === true)).toBe(true);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("KEY_FROM_DRAWER") === true)).toBe(true);
-  await collectThreeKeys(page, 1);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("EXIT_DOOR") === true)).toBe(true);
-}
-
-async function interactCenter(page, xRatio = 0.5, yRatios = [0.45, 0.5, 0.55, 0.6]) {
-  return page.evaluate(({ xRatio, yRatios }) => {
-    return yRatios.some((ratio) =>
-      window.psychGame?.interactAt?.(
-        window.innerWidth * xRatio,
-        window.innerHeight * ratio
-      ) === true
-    );
-  }, { xRatio, yRatios });
-}
-
-async function walk(page, key, ms) {
-  await page.keyboard.down(key);
-  await page.waitForTimeout(ms);
-  await page.keyboard.up(key);
-}
-
-async function completeRooms04To08(page) {
-  // Browser smoke targets stable object ids directly; movement is covered by Room 01/02 tests.
-  // This keeps the full-room release check deterministic and avoids browser-specific camera timing.
-  await collectThreeKeys(page, 4);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("HALL_EXIT") === true)).toBe(true);
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۵", { timeout: 5000 });
-
-  await collectThreeKeys(page, 5);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("MIRROR_CENTER") === true)).toBe(true);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("MIRROR_EXIT") === true)).toBe(true);
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۶", { timeout: 5000 });
-
-  await collectThreeKeys(page, 6);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("REC_FAMILIAR") === true)).toBe(true);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("REC_EXIT") === true)).toBe(true);
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۷", { timeout: 5000 });
-
-  await collectThreeKeys(page, 7);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("FOLLOW_COMPANION") === true)).toBe(true);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("COMP_EXIT") === true)).toBe(true);
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۸", { timeout: 5000 });
-
-  await collectThreeKeys(page, 8);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("TRUTH_CORE") === true)).toBe(true);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("TRUTH_EXIT") === true)).toBe(true);
-  await expect(page.locator("#pg-title")).toContainText("پایان", { timeout: 5000 });
-}
-
-test("Room 01 gameplay completes and transitions to Room 02", async ({ page }) => {
-  const errors = [];
-  page.on("pageerror", (error) => errors.push(String(error)));
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
-
-  await completeRoom01(page);
-
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۲", { timeout: 8000 });
-  expect(errors).toEqual([]);
-});
-
-test("Room 02 gameplay completes and transitions to Room 03", async ({ page }) => {
-  test.setTimeout(45000);
-  const errors = [];
-  const crashes = [];
-  page.on("pageerror", (error) => errors.push(String(error)));
-  page.on("crash", () => crashes.push("PAGE_CRASH"));
-
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
-
-  await completeRoom01(page);
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۲", { timeout: 8000 });
-
-  await collectThreeKeys(page, 2);
-  const pathInteracted = await page.evaluate(() =>
-    window.psychGame?.interactObject?.("PATH_CENTER") === true
-  );
-  expect(pathInteracted).toBe(true);
-
-  await page.waitForTimeout(1500);
-  expect(crashes).toEqual([]);
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۳", { timeout: 5000 });
-  expect(errors).toEqual([]);
-});
-
-test("Rooms 03 through 08 complete and Room 08 ends the game", async ({ page }) => {
-  test.setTimeout(120000);
-  const errors = [];
-  const crashes = [];
-  page.on("pageerror", (error) => errors.push(String(error)));
-  page.on("crash", () => crashes.push("PAGE_CRASH"));
-
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
-
-  await completeRoom01(page);
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۲", { timeout: 8000 });
-
-  await collectThreeKeys(page, 2);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("PATH_CENTER") === true)).toBe(true);
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۳", { timeout: 5000 });
-
-  // Room 03 completes after collecting all keys and explicitly choosing the exit.
-  await collectThreeKeys(page, 3);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("WAIT_EXIT") === true)).toBe(true);
-  await page.waitForTimeout(3500);
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۴", { timeout: 5000 });
-
-  await completeRooms04To08(page);
   expect(crashes).toEqual([]);
   expect(errors).toEqual([]);
-
-  const sessionSnapshot = await page.evaluate(() => {
+  const snapshot = await page.evaluate(() => {
     const playerCode = window.psychGame?.getPlayerCode?.();
     const raw = playerCode ? localStorage.getItem(`psychgame_${playerCode}`) : null;
     if (!raw) return null;
     const session = JSON.parse(raw);
     return {
-      playerCode,
-      eventTypes: Array.isArray(session.events) ? session.events.map((event) => event.type) : [],
-      eventCount: Array.isArray(session.events) ? session.events.length : 0
+      events: session.events || [],
+      completedRooms: (session.events || []).filter(event => event.type === "ROOM_COMPLETED").map(event => event.roomId)
     };
   });
-
-  expect(sessionSnapshot).not.toBeNull();
-  expect(sessionSnapshot.eventCount).toBeGreaterThan(0);
-  expect(sessionSnapshot.eventTypes).toContain("ROOM_08_FINAL_SEQUENCE");
+  expect(snapshot).not.toBeNull();
+  expect(snapshot.completedRooms).toHaveLength(20);
+  expect(snapshot.events.some(event => String(event.type).startsWith("TRAINING_"))).toBe(false);
 });
 
-test("Room 01 requires all three keys in order before opening the exit", async ({ page }) => {
-  await page.goto("/?browserSmoke=1", { waitUntil: "networkidle" });
-  await page.locator("#pg-consent-accept").click();
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
 
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("ROOM_KEY_01_2") === true)).toBe(true);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("EXIT_DOOR") === true)).toBe(true);
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۱");
+test("clinician dashboard requires server authentication and labels local mode as a prototype", async ({ page }) => {
+  await page.goto("./clinician.html", { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveTitle(/YOL/);
+  await expect(page.locator("body")).toContainText("حساب مستقل متخصص");
+  await expect(page.locator("body")).toContainText("ساخت حساب مدیر اولیه");
+  await expect(page.locator("#login")).toContainText("ورود با حساب متخصص");
+  await expect(page.locator("#bootstrapAdmin")).toBeAttached();
+  await expect(page.locator("#localLogin")).toBeAttached();
+  await expect(page.locator("#accountAdminCard")).toBeHidden();
 
-  await collectThreeKeys(page, 1);
-  expect(await page.evaluate(() => window.psychGame?.interactObject?.("EXIT_DOOR") === true)).toBe(true);
-  await expect(page.locator("#pg-title")).toContainText("اتاق ۰۲", { timeout: 8000 });
+  await page.locator("#username").fill("reviewer-one");
+  await page.locator("#pin").fill("short");
+  await page.locator("#login").click();
+  await expect(page.locator("#authStatus")).toContainText("حداقل ۱۲ نویسه");
+  expect(loginRequests).toBe(0);
+
+  await page.locator("#pin").fill("YOL-reviewer-password-2026!");
+  await page.locator("#login").click();
+  expect(loginRequests).toBe(1);
+  await expect(page.locator("#authStatus")).toContainText("نشانی API را وارد کنید");
+  await expect(page.locator("#app")).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("yol_local_specialist_auth_v2"))).toBeNull();
+
+  await page.locator("#apiUrl").fill("https://api.yol.test/path");
+  await page.locator("#login").click();
+  await expect(page.locator("#authStatus")).toContainText("فقط نشانی پایهٔ سرور");
+  expect(await page.evaluate(() => localStorage.getItem("yol_local_specialist_auth_v2"))).toBeNull();
 });
 
+test("specialist signs in with an individual server account and reads a remote report", async ({ page }) => {
+  const sessionToken = "individual-session-token-test";
+  const seenAuthorization = [];
+  let loginRequests = 0;
+  await page.route("https://api.yol.test/**", async route => {
+    const request = route.request();
+    const cors = {
+      "access-control-allow-origin": "http://127.0.0.1:4173",
+      "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+      "access-control-allow-headers": "Content-Type, Authorization, X-Bootstrap-Token"
+    };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors, body: "" });
+      return;
+    }
+    const url = new URL(request.url());
+    if (url.pathname === "/api/auth/login") {
+      loginRequests += 1;
+      await route.fulfill({
+        status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ token: sessionToken, expiresInSeconds: 28800, user: { id: "clinician-1", username: "reviewer-one", role: "clinician" } })
+      });
+      return;
+    }
+    seenAuthorization.push(request.headers().authorization);
+    if (url.pathname === "/api/patients") {
+      await route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({ patients: [{ code: "P-90001", name: "Remote Test Patient" }] }) });
+      return;
+    }
+    if (url.pathname === "/api/sessions/REMOTE-SESSION-01") {
+      await route.fulfill({
+        status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({
+          id: "REMOTE-SESSION-01", playerCode: "P-90001", completed: true,
+          report: {
+            playerCode: "P-90001", sessionId: "REMOTE-SESSION-01", sessionStart: "2026-12-22T10:00:00.000Z",
+            events: [], eventCount: 0, completedRooms: ["ROOM_01"],
+            assessmentRoomSummary: { ROOM_01: { investigationArea: "response_selection_inhibition", responseCount: 4, correctResponses: 3, meanResponseLatencyMs: 520, completionStatus: "completed" } },
+            specialistReportFa: { scope: "گزارش توصیفی ۲۰ اتاق برای بازبینی متخصص.", interpretationBoundary: "این گزارش تشخیص مستقل نیست.", contextAndConfounders: { interpretationNote: "عوامل زمینه‌ای به‌صورت نظام‌مند گردآوری نشده‌اند." } },
+            dataQuality: { observedRooms: ["ROOM_01"], missingRooms: [] },
+            specialistReportEn: {
+              title: "YOL Specialist Assessment Report", purpose: "Structured descriptive observations.",
+              interpretationBoundary: "This report is not a diagnosis.", scopeLimitations: ["Prototype only."],
+              observedBehavior: "Descriptive task results.", roomObservations: [],
+              assessmentRooms: {
+                ROOM_01: { investigationArea: "response_selection_inhibition", responseCount: 4, correctResponses: 3, meanResponseLatencyMs: 520, completionStatus: "completed" },
+                ROOM_18: { responseCount: 18, dividedAttentionSummary: { primaryAccuracyCost: 0.1, secondaryAccuracyCost: 0.2, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" },
+                ROOM_19: { responseCount: 18, cognitiveFlexibilitySummary: { switchLatencyCostMs: 42, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" },
+                ROOM_20: { responseCount: 18, integratedReliabilitySummary: { matchedAnchorPairCount: 9, matchedAnchorAgreementRate: 1, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" }
+              }
+            }
+          }
+        })
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200, headers: cors, contentType: "application/json",
+      body: JSON.stringify({ sessions: [{ id: "REMOTE-SESSION-01", sessionId: "REMOTE-SESSION-01", playerCode: "P-90001", receivedAt: "2026-12-22T10:00:00.000Z", completed: true, eventCount: 12 }] })
+    });
+  });
+
+  await page.goto("./clinician.html", { waitUntil: "networkidle" });
+  await page.locator("#apiUrl").fill("https://api.yol.test");
+  await page.locator("#username").fill("reviewer-one");
+  await page.locator("#pin").fill("YOL-reviewer-password-2026!");
+  await page.locator("#login").click();
+
+  await expect(page.locator("#app")).toBeVisible();
+  await expect(page.locator("#authStatus")).toContainText("reviewer-one");
+  await expect(page.locator("#results")).toContainText("Remote Test Patient");
+  await page.locator('[data-record-code="P-90001"]').click();
+  await expect(page.locator("#patientCard")).toContainText("REMOTE-SESSION-01");
+  await page.locator('[data-remote-session="REMOTE-SESSION-01"]').click();
+  await expect(page.locator("#reportCard")).toBeVisible();
+  await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-01");
+  await expect(page.locator("#reportCard")).toContainText("گزارش توصیفی ۲۰ اتاق");
+  await expect(page.locator("#reportCard")).toContainText("توجه تقسیم‌شده");
+  await expect(page.locator("#reportCard")).toContainText("انعطاف‌پذیری شناختی");
+  await expect(page.locator("#reportCard")).toContainText("بررسی یکپارچگی");
+  await expect(page.locator("#reportCard #exportJson")).toBeVisible();
+  await expect(page.locator("#reportCard")).toContainText("نمونه اولیه؛ صرفاً توصیفی");
+  const jsonDownloadPromise = page.waitForEvent("download");
+  await page.locator("#reportCard #exportJson").click();
+  const jsonDownload = await jsonDownloadPromise;
+  expect(jsonDownload.suggestedFilename()).toMatch(/\.json$/);
+
+  expect(seenAuthorization.length).toBeGreaterThanOrEqual(3);
+  expect(seenAuthorization.every(value => value === "Bearer " + sessionToken)).toBe(true);
+  const persisted = await page.evaluate(() => ({
+    local: Object.keys(localStorage).some(key => /token/i.test(key)),
+    session: sessionStorage.getItem("yol_access_token")
+  }));
+  expect(persisted.local).toBe(false);
+  expect(persisted.session).toBe(sessionToken);
+});
+
+
+test("administrator can assign and revoke a patient from a clinician in the dashboard", async ({ page }) => {
+  let assignedClinicians = [];
+  const assignmentChanges = [];
+  await page.route("https://api.yol.test/**", async route => {
+    const request = route.request();
+    const cors = {
+      "access-control-allow-origin": "http://127.0.0.1:4173",
+      "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+      "access-control-allow-headers": "Content-Type, Authorization, X-Bootstrap-Token"
+    };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors, body: "" });
+      return;
+    }
+    const url = new URL(request.url());
+    if (url.pathname === "/api/auth/login") {
+      await route.fulfill({
+        status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ token: "admin-session-token-test", expiresInSeconds: 28800, user: { id: "admin-1", username: "yol-admin", role: "admin" } })
+      });
+      return;
+    }
+    if (url.pathname === "/api/patients" && request.method() === "GET") {
+      await route.fulfill({
+        status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ patients: [{ code: "P-90002", name: "Assignment Test Patient", assignedClinicians }] })
+      });
+      return;
+    }
+    if (url.pathname === "/api/sessions" && request.method() === "GET") {
+      await route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({ sessions: [] }) });
+      return;
+    }
+    if (url.pathname === "/api/clinicians" && request.method() === "GET") {
+      await route.fulfill({
+        status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ clinicians: [{ username: "yol-admin", role: "admin", active: true }, { username: "reviewer-one", role: "clinician", active: true }] })
+      });
+      return;
+    }
+    if (url.pathname === "/api/patients/P-90002/assignment" && request.method() === "PATCH") {
+      const body = request.postDataJSON();
+      assignmentChanges.push(body);
+      assignedClinicians = body.assigned ? [body.username] : assignedClinicians.filter(name => name !== body.username);
+      await route.fulfill({
+        status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ patient: { code: "P-90002", name: "Assignment Test Patient", assignedClinicians } })
+      });
+      return;
+    }
+    await route.fulfill({ status: 404, headers: cors, contentType: "application/json", body: JSON.stringify({ error: "Not found" }) });
+  });
+
+  page.on("dialog", dialog => dialog.accept("reviewer-one"));
+  await page.goto("./clinician.html", { waitUntil: "networkidle" });
+  await page.locator("#apiUrl").fill("https://api.yol.test");
+  await page.locator("#username").fill("yol-admin");
+  await page.locator("#pin").fill("YOL-admin-password-2026!");
+  await page.locator("#login").click();
+
+  await expect(page.locator("#app")).toBeVisible();
+  await expect(page.locator("#accountAdminCard")).toBeVisible();
+  await page.locator('[data-record-code="P-90002"]').click();
+  await expect(page.locator("#patientCard")).toContainText("هیچ متخصصی");
+  await page.locator("#assignClinicianToPatient").click();
+  await expect(page.locator("#patientCard")).toContainText("reviewer-one");
+  expect(assignmentChanges).toEqual([{ username: "reviewer-one", assigned: true }]);
+
+  await page.locator("#unassignClinicianFromPatient").click();
+  await expect(page.locator("#patientCard")).toContainText("هیچ متخصصی");
+  expect(assignmentChanges).toEqual([
+    { username: "reviewer-one", assigned: true },
+    { username: "reviewer-one", assigned: false }
+  ]);
+});

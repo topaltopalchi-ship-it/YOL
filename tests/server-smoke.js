@@ -47,6 +47,7 @@ async function assertProductionGuard(envPatch, expectedMessage) {
 }
 
 const base = `http://127.0.0.1:${port}`;
+let adminAuthorization = "Bearer admin-token";
 
 async function waitForServer() {
   for (let i = 0; i < 50; i += 1) {
@@ -65,8 +66,10 @@ async function request(url, options = {}) {
 
 try {
   await assertProductionGuard({ AUTHOR_TOKEN: "", CORS_ORIGIN: "http://test.local" }, "AUTHOR_TOKEN must be configured in production");
-  await assertProductionGuard({ AUTHOR_TOKEN: "production-test-token", ADMIN_TOKEN: "", CORS_ORIGIN: "http://test.local" }, "ADMIN_TOKEN must be configured in production");
-  await assertProductionGuard({ AUTHOR_TOKEN: "production-test-token", ADMIN_TOKEN: "admin-test-token", CORS_ORIGIN: "*" }, "CORS_ORIGIN must be an exact origin in production");
+  await assertProductionGuard({ AUTHOR_TOKEN: "A".repeat(40), ADMIN_TOKEN: "", CORS_ORIGIN: "http://test.local" }, "ADMIN_TOKEN must be configured in production");
+  await assertProductionGuard({ AUTHOR_TOKEN: "short-token", ADMIN_TOKEN: "B".repeat(40), CORS_ORIGIN: "http://test.local" }, "AUTHOR_TOKEN must be at least 32 characters in production");
+  await assertProductionGuard({ AUTHOR_TOKEN: "A".repeat(40), ADMIN_TOKEN: "A".repeat(40), CORS_ORIGIN: "http://test.local" }, "AUTHOR_TOKEN and ADMIN_TOKEN must be different in production");
+  await assertProductionGuard({ AUTHOR_TOKEN: "A".repeat(40), ADMIN_TOKEN: "B".repeat(40), CORS_ORIGIN: "*" }, "CORS_ORIGIN must be an exact origin in production");
 
   const qualityReport = SpecialistReport.build({
     sessionId: "quality-smoke",
@@ -81,16 +84,113 @@ try {
   assert.equal(qualityReport.dataQuality.observedRooms.length, 1);
 
   await waitForServer();
+  const dataDirectoryMode = fs.statSync(dataDir).mode & 0o777;
+  assert.equal(dataDirectoryMode, 0o700, "data directory must not be accessible to group or other users");
+  for (const privateFile of ["sessions.json", "patients.json"]) {
+    const mode = fs.statSync(path.join(dataDir, privateFile)).mode & 0o777;
+    assert.equal(mode, 0o600, `${privateFile} must be owner-readable/writable only`);
+  }
+
+  const authPrivateFiles = ["clinicians.json", "auth-sessions.json", "audit-log.json"];
+  for (const privateFile of authPrivateFiles) {
+    const mode = fs.statSync(path.join(dataDir, privateFile)).mode & 0o777;
+    assert.equal(mode, 0o600, `${privateFile} must be owner-readable/writable only`);
+  }
 
   const health = await request("/api/health");
   assert.equal(health.status, 200);
-  assert.deepEqual(await health.json(), { ok: true });
+  assert.deepEqual(await health.json(), { ok: true, storage: "json" });
 
   const healthCors = health.headers.get("access-control-allow-origin");
   assert.equal(healthCors, "http://test.local");
+  assert.equal(health.headers.get("cache-control"), "no-store");
+
+  assert.equal(health.headers.get("x-content-type-options"), "nosniff");
+
+  const bootstrap = await request("/api/clinicians", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Bootstrap-Token": "admin-token"
+    },
+    body: JSON.stringify({ username: "yol-admin", password: "YOL-admin-password-2026!" })
+  });
+  assert.equal(bootstrap.status, 201);
+  assert.equal((await bootstrap.json()).clinician.role, "admin");
+  const persistedAdmin = JSON.parse(fs.readFileSync(path.join(dataDir, "clinicians.json"), "utf8"))[0];
+  assert.ok(persistedAdmin.passwordHash);
+  assert.ok(persistedAdmin.salt);
+  assert.equal("password" in persistedAdmin, false);
+  for (const privateFile of authPrivateFiles) assert.equal(fs.statSync(path.join(dataDir, privateFile)).mode & 0o777, 0o600);
+
+  const bootstrapReuse = await request("/api/clinicians", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Bootstrap-Token": "admin-token" },
+    body: JSON.stringify({ username: "second-bootstrap", password: "YOL-second-admin-password!" })
+  });
+  assert.equal(bootstrapReuse.status, 403);
+
+  const adminLogin = await request("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "yol-admin", password: "YOL-admin-password-2026!" })
+  });
+  assert.equal(adminLogin.status, 200);
+  const adminSession = await adminLogin.json();
+  assert.ok(adminSession.token);
+  assert.equal(adminSession.user.role, "admin");
+  const persistedSessions = JSON.parse(fs.readFileSync(path.join(dataDir, "auth-sessions.json"), "utf8"));
+  assert.equal(persistedSessions.length, 1);
+  assert.ok(persistedSessions[0].tokenHash);
+  assert.equal(JSON.stringify(persistedSessions).includes(adminSession.token), false);
+  for (const privateFile of authPrivateFiles) assert.equal(fs.statSync(path.join(dataDir, privateFile)).mode & 0o777, 0o600);
+  adminAuthorization = "Bearer " + adminSession.token;
+
+  const me = await request("/api/auth/me", { headers: { Authorization: adminAuthorization } });
+  assert.equal(me.status, 200);
+  assert.equal((await me.json()).user.username, "yol-admin");
+
+  const createdClinician = await request("/api/clinicians", {
+    method: "POST",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "reviewer-one", password: "YOL-reviewer-password-2026!", role: "clinician" })
+  });
+  assert.equal(createdClinician.status, 201);
+  assert.equal((await createdClinician.json()).clinician.role, "clinician");
+
+  const clinicianLogin = await request("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "reviewer-one", password: "YOL-reviewer-password-2026!" })
+  });
+  assert.equal(clinicianLogin.status, 200);
+  const clinicianSession = await clinicianLogin.json();
+  const clinicianAuthorization = "Bearer " + clinicianSession.token;
+
+  const clinicianCannotManageAccounts = await request("/api/clinicians", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal(clinicianCannotManageAccounts.status, 403);
+  const clinicianCannotReadAudit = await request("/api/audit", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal(clinicianCannotReadAudit.status, 403);
+
+  const adminCanListAccounts = await request("/api/clinicians", { headers: { Authorization: adminAuthorization } });
+  assert.equal(adminCanListAccounts.status, 200);
+  assert.equal((await adminCanListAccounts.json()).clinicians.length, 2);
+
 
   const unauthorized = await request("/api/sessions");
   assert.equal(unauthorized.status, 401);
+  const adminTokenCannotReadSessionData = await request("/api/sessions", {
+    headers: { Authorization: "Bearer admin-token" }
+  });
+  assert.equal(adminTokenCannotReadSessionData.status, 401);
+  const adminTokenCannotReadPatients = await request("/api/patients", {
+    headers: { Authorization: "Bearer admin-token" }
+  });
+  assert.equal(adminTokenCannotReadPatients.status, 401);
 
   const preflight = await request("/api/sessions", {
     method: "OPTIONS",
@@ -105,15 +205,48 @@ try {
   assert.match(preflight.headers.get("access-control-allow-methods") || "", /POST/);
   assert.match(preflight.headers.get("access-control-allow-headers") || "", /Authorization/);
 
-  const report = {
+  const rejectedOrigin = await request("/api/health", {
+    headers: { Origin: "https://attacker.invalid" }
+  });
+  assert.equal(rejectedOrigin.status, 403);
+
+  const rejectedPrefixRoute = await request("/api/patients-extra", {
+    headers: { Authorization: adminAuthorization }
+  });
+  assert.equal(rejectedPrefixRoute.status, 404);
+
+  const oversizedPatient = await request("/api/patients", {
+    method: "POST",
+    headers: {
+      Authorization: adminAuthorization,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ name: "x".repeat(12_000) })
+  });
+  assert.equal(oversizedPatient.status, 413);
+
+  const report = SpecialistReport.build({
     sessionId: "smoke-session",
     playerCode: "PLAYER-SMOKE",
-    events: [],
-    eventCount: 0,
-    sessionDurationMs: 0,
-    completedRooms: [],
-    path: []
-  };
+    sessionStart: new Date().toISOString(),
+    events: [
+      { eventIndex: 0, type: "ROOM_ENTER", roomId: "ROOM_01", elapsedMs: 100 },
+      { eventIndex: 1, type: "RED_BUTTON_PRESS", roomId: "ROOM_01", elapsedMs: 1200 }
+    ],
+    analysis: {
+      exploration: "LOW",
+      riskTaking: "MODERATE",
+      persistence: "LOW",
+      strategyChange: "NOT_OBSERVED",
+      decisionLatency: "NOT_OBSERVED",
+      helpSeeking: "NOT_OBSERVED",
+      roomBehavior: {}
+    }
+  });
+  assert.equal(report.sessionId, "smoke-session");
+  assert.equal(report.playerCode, "PLAYER-SMOKE");
+  assert.equal(report.events.length, 2);
+  assert.ok(Array.isArray(report.completedRooms));
 
   const invalid = await request("/api/sessions", {
     method: "POST",
@@ -135,8 +268,69 @@ try {
   });
   assert.equal(created.status, 201);
 
+  const patientCreated = await request("/api/patients", {
+    method: "POST",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Assigned test patient", code: "PLAYER-SMOKE" })
+  });
+  assert.equal(patientCreated.status, 201);
+  assert.deepEqual((await patientCreated.json()).patient.assignedClinicians, []);
+
+  const clinicianPatientsBeforeAssignment = await request("/api/patients", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal(clinicianPatientsBeforeAssignment.status, 200);
+  assert.equal((await clinicianPatientsBeforeAssignment.json()).patients.some(item => item.code === "PLAYER-SMOKE"), false);
+
+  const clinicianSessionsBeforeAssignment = await request("/api/sessions", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal((await clinicianSessionsBeforeAssignment.json()).sessions.some(item => item.id === "smoke-session"), false);
+
+  const assignment = await request("/api/patients/PLAYER-SMOKE/assignment", {
+    method: "PATCH",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "reviewer-one", assigned: true })
+  });
+  assert.equal(assignment.status, 200);
+  assert.deepEqual((await assignment.json()).patient.assignedClinicians, ["reviewer-one"]);
+
+  const clinicianPatientsAfterAssignment = await request("/api/patients", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  const clinicianPatientRows = (await clinicianPatientsAfterAssignment.json()).patients;
+  assert.equal(clinicianPatientRows.some(item => item.code === "PLAYER-SMOKE"), true);
+  assert.equal("assignedClinicians" in clinicianPatientRows.find(item => item.code === "PLAYER-SMOKE"), false);
+
+  const adminPatientsAfterAssignment = await request("/api/patients", {
+    headers: { Authorization: adminAuthorization }
+  });
+  const adminPatientRow = (await adminPatientsAfterAssignment.json()).patients.find(item => item.code === "PLAYER-SMOKE");
+  assert.deepEqual(adminPatientRow.assignedClinicians, ["reviewer-one"]);
+
+  const clinicianSessionsAfterAssignment = await request("/api/sessions", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal((await clinicianSessionsAfterAssignment.json()).sessions.some(item => item.id === "smoke-session"), true);
+
+  const clinicianReport = await request("/api/sessions/smoke-session", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal(clinicianReport.status, 200);
+
+  const unassignment = await request("/api/patients/PLAYER-SMOKE/assignment", {
+    method: "PATCH",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "reviewer-one", assigned: false })
+  });
+  assert.equal(unassignment.status, 200);
+  const deniedAfterUnassignment = await request("/api/sessions/smoke-session", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal(deniedAfterUnassignment.status, 404);
+
   const fetched = await request("/api/sessions/smoke-session", {
-    headers: { Authorization: "Bearer admin-token" }
+    headers: { Authorization: adminAuthorization }
   });
   assert.equal(fetched.status, 200);
   const stored = await fetched.json();
@@ -155,7 +349,7 @@ try {
   assert.equal((await progressAfterCompletion.json()).preservedCompleted, true);
 
   const listed = await request("/api/sessions", {
-    headers: { Authorization: "Bearer admin-token" }
+    headers: { Authorization: adminAuthorization }
   });
   assert.equal(listed.status, 200);
   const listedSessions = await listed.json();
@@ -196,7 +390,7 @@ try {
   assert.equal(retentionCreated.status, 201);
 
   const retentionList = await request("/api/sessions", {
-    headers: { Authorization: "Bearer admin-token" }
+    headers: { Authorization: adminAuthorization }
   });
   const retentionSessions = await retentionList.json();
   assert.equal(retentionSessions.sessions.length, 5000);
@@ -237,6 +431,7 @@ try {
     },
     body: JSON.stringify({ completed: false, report: tooManyEventsReport })
   });
+
   assert.equal(tooManyEvents.status, 400);
 
   const oversized = await request("/api/sessions", {
@@ -255,6 +450,73 @@ try {
     })
   });
   assert.equal(oversized.status, 413);
+
+  // Corrupt persisted files must fail closed instead of being treated as empty arrays.
+  const sessionsFile = path.join(dataDir, "sessions.json");
+  const corruptedSessions = "{not valid json";
+  fs.writeFileSync(sessionsFile, corruptedSessions, "utf8");
+  const corruptSessionList = await request("/api/sessions", {
+    headers: { Authorization: adminAuthorization }
+  });
+  assert.equal(corruptSessionList.status, 500);
+  const corruptSessionWrite = await request("/api/sessions", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer test-token",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ completed: false, report: retentionReport })
+  });
+  assert.equal(corruptSessionWrite.status, 500);
+  assert.equal(fs.readFileSync(sessionsFile, "utf8"), corruptedSessions);
+
+  const patientsFile = path.join(dataDir, "patients.json");
+  const corruptedPatients = "{not valid json";
+  fs.writeFileSync(patientsFile, corruptedPatients, "utf8");
+  const corruptPatientList = await request("/api/patients", {
+    headers: { Authorization: adminAuthorization }
+  });
+  assert.equal(corruptPatientList.status, 500);
+  const corruptPatientWrite = await request("/api/patients", {
+    method: "POST",
+    headers: {
+      Authorization: adminAuthorization,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ name: "Test patient", code: "TEST-001" })
+  });
+  assert.equal(corruptPatientWrite.status, 500);
+  assert.equal(fs.readFileSync(patientsFile, "utf8"), corruptedPatients);
+
+  const deactivate = await request("/api/clinicians/reviewer-one", {
+    method: "PATCH",
+    headers: { Authorization: adminAuthorization }
+  });
+  assert.equal(deactivate.status, 200);
+  const revokedSession = await request("/api/auth/me", {
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal(revokedSession.status, 401);
+
+  const audit = await request("/api/audit?limit=100", {
+    headers: { Authorization: adminAuthorization }
+  });
+  assert.equal(audit.status, 200);
+  const auditEntries = (await audit.json()).entries;
+  assert.ok(auditEntries.some(item => item.action === "SESSION_REPORT_VIEWED" && item.actor === "yol-admin"));
+  assert.ok(auditEntries.some(item => item.action === "CLINICIAN_DEACTIVATED" && item.target === "reviewer-one"));
+
+  let rateLimited;
+  for (let index = 0; index < 130; index += 1) {
+    rateLimited = await request("/api/sessions", {
+      headers: { Authorization: adminAuthorization }
+    });
+    if (rateLimited.status === 429) break;
+  }
+  assert.equal(rateLimited?.status, 429);
+
+
+
 
   console.log("PsychGame API smoke test passed");
 } finally {

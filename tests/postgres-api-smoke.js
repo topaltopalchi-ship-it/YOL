@@ -1,0 +1,224 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import net from "node:net";
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+
+const suffix = randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase();
+const adminUsername = "pgapi-admin-" + suffix.toLowerCase();
+const clinicianUsername = "pgapi-clinician-" + suffix.toLowerCase();
+const patientCode = "PG-" + suffix;
+const sessionId = "pg-api-session-" + suffix;
+const bootstrapToken = "pg-api-bootstrap-" + randomUUID();
+const authorToken = "pg-api-author-" + randomUUID();
+const pgHost = process.env.PGHOST || "127.0.0.1";
+const pgPort = Number(process.env.PGPORT || 5432);
+const pgUser = process.env.PGUSER || "yol";
+const pgPassword = process.env.PGPASSWORD || "yol-ci-password";
+const pgDatabase = process.env.PGDATABASE || "yol_test";
+const databaseUrl = "postgresql://" + encodeURIComponent(pgUser) + ":" + encodeURIComponent(pgPassword) +
+  "@" + pgHost + ":" + pgPort + "/" + encodeURIComponent(pgDatabase);
+
+async function freePort() {
+  const listener = net.createServer();
+  await new Promise((resolve, reject) => listener.once("error", reject).listen(0, "127.0.0.1", resolve));
+  const port = listener.address().port;
+  await new Promise(resolve => listener.close(resolve));
+  return port;
+}
+
+const port = await freePort();
+const base = "http://127.0.0.1:" + port;
+const env = {
+  ...process.env,
+  NODE_ENV: "test",
+  STORAGE_DRIVER: "postgres",
+  DATABASE_URL: databaseUrl,
+  AUTHOR_TOKEN: authorToken,
+  ADMIN_TOKEN: bootstrapToken,
+  CORS_ORIGIN: "http://test.local",
+  PORT: String(port)
+};
+let child;
+
+async function startServer() {
+  child = spawn(process.execPath, ["server/index.js"], {
+    cwd: process.cwd(), env, stdio: ["ignore", "pipe", "pipe"]
+  });
+  let output = "";
+  child.stdout.on("data", chunk => { output += chunk.toString(); });
+  child.stderr.on("data", chunk => { output += chunk.toString(); });
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    if (child.exitCode !== null) throw new Error("PostgreSQL API exited during startup: " + output);
+    try {
+      const response = await fetch(base + "/api/health");
+      if (response.ok) {
+        const body = await response.json();
+        assert.equal(body.storage, "postgres");
+        return;
+      }
+    } catch (_) {}
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error("PostgreSQL API did not become ready: " + output);
+}
+
+async function stopServer() {
+  if (!child || child.exitCode !== null) return;
+  await new Promise(resolve => {
+    child.once("exit", resolve);
+    child.kill("SIGTERM");
+    setTimeout(resolve, 3000).unref();
+  });
+}
+
+async function request(path, options = {}) {
+  return fetch(base + path, {
+    ...options,
+    headers: { ...(options.headers || {}) }
+  });
+}
+
+let adminAuthorization = "";
+let clinicianAuthorization = "";
+
+try {
+  await startServer();
+
+  const bootstrap = await request("/api/clinicians", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Bootstrap-Token": bootstrapToken },
+    body: JSON.stringify({ username: adminUsername, password: "YOL-postgres-api-admin-password!" })
+  });
+  assert.equal(bootstrap.status, 201);
+  assert.equal((await bootstrap.json()).clinician.role, "admin");
+
+  const adminLogin = await request("/api/auth/login", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: adminUsername, password: "YOL-postgres-api-admin-password!" })
+  });
+  assert.equal(adminLogin.status, 200);
+  adminAuthorization = "Bearer " + (await adminLogin.json()).token;
+
+  const createClinician = await request("/api/clinicians", {
+    method: "POST",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ username: clinicianUsername, password: "YOL-postgres-api-clinician-password!", role: "clinician" })
+  });
+  assert.equal(createClinician.status, 201);
+
+  const clinicianLogin = await request("/api/auth/login", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: clinicianUsername, password: "YOL-postgres-api-clinician-password!" })
+  });
+  assert.equal(clinicianLogin.status, 200);
+  clinicianAuthorization = "Bearer " + (await clinicianLogin.json()).token;
+
+  const report = {
+    sessionId, playerCode: patientCode, events: [{ eventIndex: 0, type: "ROOM_COMPLETED", roomId: "ROOM_01" }],
+    completedRooms: ["ROOM_01"], eventCount: 1
+  };
+  const ingest = await request("/api/sessions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + authorToken, "Content-Type": "application/json" },
+    body: JSON.stringify({ completed: true, report })
+  });
+  assert.equal(ingest.status, 201);
+
+  const malformedSession = await request("/api/sessions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + authorToken, "Content-Type": "application/json" },
+    body: "{"
+  });
+  assert.equal(malformedSession.status, 400);
+
+  const malformedPatient = await request("/api/patients", {
+    method: "POST",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: "{"
+  });
+  assert.equal(malformedPatient.status, 400);
+
+  const patient = await request("/api/patients", {
+    method: "POST",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ code: patientCode, name: "PostgreSQL API patient" })
+  });
+  assert.equal(patient.status, 201);
+  assert.deepEqual((await patient.json()).patient.assignedClinicians, []);
+
+  const hiddenPatient = await request("/api/patients", { headers: { Authorization: clinicianAuthorization } });
+  assert.equal((await hiddenPatient.json()).patients.some(item => item.code === patientCode), false);
+  const hiddenSession = await request("/api/sessions", { headers: { Authorization: clinicianAuthorization } });
+  assert.equal((await hiddenSession.json()).sessions.some(item => item.id === sessionId), false);
+
+  const assignment = await request("/api/patients/" + patientCode + "/assignment", {
+    method: "PATCH",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ username: clinicianUsername, assigned: true })
+  });
+  assert.equal(assignment.status, 200);
+  assert.deepEqual((await assignment.json()).patient.assignedClinicians, [clinicianUsername]);
+
+  const visiblePatient = await request("/api/patients", { headers: { Authorization: clinicianAuthorization } });
+  assert.equal((await visiblePatient.json()).patients.some(item => item.code === patientCode), true);
+  const visibleSessions = await request("/api/sessions", { headers: { Authorization: clinicianAuthorization } });
+  assert.equal((await visibleSessions.json()).sessions.some(item => item.id === sessionId), true);
+  const visibleReport = await request("/api/sessions/" + sessionId, { headers: { Authorization: clinicianAuthorization } });
+  assert.equal(visibleReport.status, 200);
+
+  const incompleteRetry = await request("/api/sessions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + authorToken, "Content-Type": "application/json" },
+    body: JSON.stringify({ completed: false, report: { ...report, events: [] } })
+  });
+  assert.equal(incompleteRetry.status, 200);
+  assert.equal((await incompleteRetry.json()).preservedCompleted, true);
+
+  const authorCannotRead = await request("/api/sessions", { headers: { Authorization: "Bearer " + authorToken } });
+  assert.equal(authorCannotRead.status, 401);
+  const clinicianCannotAudit = await request("/api/audit", { headers: { Authorization: clinicianAuthorization } });
+  assert.equal(clinicianCannotAudit.status, 403);
+
+  await stopServer();
+  await startServer();
+
+  const persistedAuth = await request("/api/auth/me", { headers: { Authorization: clinicianAuthorization } });
+  assert.equal(persistedAuth.status, 200);
+  const persistedReport = await request("/api/sessions/" + sessionId, { headers: { Authorization: clinicianAuthorization } });
+  assert.equal(persistedReport.status, 200);
+
+  const unassignment = await request("/api/patients/" + patientCode + "/assignment", {
+    method: "PATCH",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ username: clinicianUsername, assigned: false })
+  });
+  assert.equal(unassignment.status, 200);
+  const deniedReport = await request("/api/sessions/" + sessionId, { headers: { Authorization: clinicianAuthorization } });
+  assert.equal(deniedReport.status, 404);
+
+  const deactivation = await request("/api/clinicians/" + clinicianUsername, {
+    method: "PATCH", headers: { Authorization: adminAuthorization }
+  });
+  assert.equal(deactivation.status, 200);
+  const revoked = await request("/api/auth/me", { headers: { Authorization: clinicianAuthorization } });
+  assert.equal(revoked.status, 401);
+
+  const audit = await request("/api/audit?limit=100", { headers: { Authorization: adminAuthorization } });
+  assert.equal(audit.status, 200);
+  assert.equal((await audit.json()).entries.some(item => item.action === "SESSION_REPORT_VIEWED"), true);
+
+  console.log("PostgreSQL API end-to-end test passed");
+} finally {
+  await stopServer();
+  const pool = new Pool({ host: pgHost, port: pgPort, user: pgUser, password: pgPassword, database: pgDatabase });
+  try {
+    await pool.query("DELETE FROM audit_log WHERE actor = ANY($1::text[]) OR target = ANY($1::text[])", [[adminUsername, clinicianUsername, "bootstrap"]]);
+    await pool.query("DELETE FROM assessment_sessions WHERE id = $1", [sessionId]);
+    await pool.query("DELETE FROM patients WHERE code = $1", [patientCode]);
+    await pool.query("DELETE FROM auth_sessions WHERE username = ANY($1::text[])", [[adminUsername, clinicianUsername]]);
+    await pool.query("DELETE FROM clinicians WHERE username = ANY($1::text[])", [[adminUsername, clinicianUsername]]);
+  } finally {
+    await pool.end();
+  }
+}

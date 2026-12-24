@@ -1,42 +1,80 @@
-# PsychGame Release Checklist
+# YOL Release Checklist
 
-## Release candidate
-- Current release scope: Rooms 01-08 observation only.
-- Rooms 09-20 remain reserved for the future specialist-assigned training phase.
-- Package version: 0.1.0.
+## Current product scope
+- [x] All 20 rooms run in one sequential assessment-only flow.
+- [x] Legacy training engine, training plans, and training-room source modules are removed from this branch.
+- [x] Task-level observations are descriptive only; no automated diagnosis or disorder probability is produced.
+- [x] Participant-facing flow asks for consent before behavioral event collection when collection is enabled.
+- [x] Remote upload is disabled by default and requires consent plus explicit deployment configuration.
+- [x] Specialist report includes English and Persian structured summaries, room coverage, task outcomes, latency, and interpretation limits.
+- [x] Current shared task runtime is documented as an engineering prototype, not a standardized or clinically validated battery.
 
-## Required validation
-- [x] `npm install` completes cleanly in CI (the repository intentionally does not commit a package-lock.json).
-- [x] `npm run build` succeeds in CI.
-- [x] `npm run test:api` succeeds in CI.
-- [x] `npx playwright install --with-deps chromium firefox webkit` succeeds in CI.
-- [x] Browser smoke succeeds on Chromium, Firefox, and WebKit (Browser Smoke #123).
-- [x] Full Room 01-08 smoke path reaches the Room 08 ending (Browser Smoke #123).
-- [x] Session telemetry persists locally through completion (Browser Smoke #123).
-- [x] Upload queue retry, deduplication, partial failure, concurrency, and storage failure tests pass (Browser Smoke #123).
+## Latest verified CI and Android artifacts (commit `83ceb99cd1a79f39715b98c5398995a04e8402fb`)
+- [x] Push validation completed successfully after dependency remediation (run 51339472107).
+- [x] Pull-request validation completed successfully after dependency remediation (run 51339483741).
+- [x] PostgreSQL schema migration validation and PostgreSQL storage/auth/API tests passed in CI.
+- [x] Assessment-room tests for rooms 01–20 passed.
+- [x] Session API and report-ingestion smoke tests passed.
+- [x] Browser application production build passed.
+- [x] Production API Docker image built successfully using `npm install --omit=dev` (push and PR validation).
+- [x] Playwright browser end-to-end suite passed (see run 51333402995).
+- [x] Android debug APK built and uploaded successfully after dependency remediation (run 51339483814).
+- [x] Public and clinic signed release APK, AAB, and Café Bazaar BIN outputs built and uploaded successfully after dependency remediation (run 51339483747).
+- [x] Latest verified release artifacts from run 51344606871 on commit `dad13d36a937a5685a4561a739c7fecd879d67f6`: `YOL-Public-Release-APK` (17667014924), `YOL-Public-Release-AAB` (17668540098), `YOL-Public-Release-BIN` (17667871350), `YOL-Clinic-Release-APK` (17668106836), `YOL-Clinic-Release-AAB` (17667279677), and `YOL-Clinic-Release-BIN` (17668366090). Debug APK from run 51344607107 is artifact 17666984893. All seven artifacts were checked and were not expired at verification time.
+- [x] Full dependency audit completed with zero reported vulnerabilities after remediation (`npm audit`: 0 info, 0 low, 0 moderate, 0 high, 0 critical; run 51339472107).
+- [x] Production-only dependency audit completed with zero reported vulnerabilities (`npm audit --omit=dev`; run 51339472107).
+- [x] Updated Capacitor packages to 7.6.11 and pinned transitive `plist` 5.0.1 and `tar` 8.0.2 via npm overrides; all API/browser, Docker, Android debug, public/clinic release and Bazaar BIN CI builds passed on commit `83ceb99cd1a79f39715b98c5398995a04e8402fb`.
+- [ ] Downloaded artifacts have not yet been independently installed/tested on physical Android devices or submitted to Café Bazaar. CI build success is not store approval.
+- [x] On commit `44422b40015ed91eecbd5fca75bc632aa49417b7`, release APK/AAB/BIN jobs succeeded for both public and clinic variants (run 51343681659); Android debug APK build succeeded (run 51343681625).
+- [x] On commit `44422b40015ed91eecbd5fca75bc632aa49417b7`, push validation run 51343670393 completed successfully, including all 11 Playwright browser end-to-end tests.
+- [x] On commit `dad13d36a937a5685a4561a739c7fecd879d67f6`, PostgreSQL schema/storage tests, room 01–20 tests, API/report-ingestion tests, browser build, and API Docker image build passed; browser end-to-end tests are the final pending step in PR validation run 51344606930.
+- [ ] PR validation run 51344606930 has not yet reported a final conclusion; wait for its Playwright browser end-to-end result.
 
-## Production configuration
-- [ ] `NODE_ENV=production` in the target deployment.
-- [ ] `AUTHOR_TOKEN` is configured for session ingestion (browser-exposed; not a secret).
-- [ ] `CORS_ORIGIN` is the exact production game origin.
-- [ ] A separate production API deployment exists for `server/index.js` with persistent storage.
-- [ ] API and game are served over HTTPS.
-- [x] `VITE_AUTHOR_TOKEN` is explicitly documented as a browser-exposed, non-secret token.
-- [ ] Session storage has appropriate filesystem access controls and backups.
-- [ ] Retention policy for behavioral data is defined and enforced operationally.
-- [ ] Consent procedure is explicit and appropriate for the deployment context.
+## Individual clinician authentication implemented (deployment verification pending)
+- [x] First administrator can be bootstrapped once using the server-only `ADMIN_TOKEN`; subsequent account creation requires an authenticated administrator.
+- [x] Individual clinician passwords are stored as scrypt-derived hashes; bearer session tokens are random and only their hashes are persisted.
+- [x] Eight-hour login sessions, explicit logout, and immediate session revocation on account deactivation.
+- [x] Administrator/clinician role checks; only administrators can manage accounts or inspect audit logs.
+- [x] Audit events for login success/failure, logout, patient-list access, report views, account creation/deactivation, and patient creation.
+- [x] Login attempts are rate-limited per IP; account and API access use the existing API limiter.
+- [x] Per-patient assignment enforcement on patient lists, session lists, and individual report retrieval; administrators can grant/revoke assignments.
+- [ ] Fine-grained actions within patient files and organizational/clinic-level tenancy.
+- [ ] Migrate JSON-file auth/session/audit storage to a managed database with tested backups and restore.
+- [ ] Independent security review and production deployment verification.
 
-## Release boundaries
-- [x] Rooms 09-20 are not part of the current observation release scope.
-- [x] Player-facing flow does not expose specialist behavioral interpretation or diagnostic conclusions.
-- [ ] `ADMIN_TOKEN` is a strong server-only secret and production access to collected behavioral data is restricted to authorized personnel.
-- [ ] `VITE_API_URL` points to the verified HTTPS production API origin.
+## API hardening implemented in this branch (deployment verification pending)
+- [x] Exact configured-origin check rejects browser requests from a different Origin.
+- [x] In-memory per-IP API request window limits bursts to 120 requests per minute.
+- [x] Patient and session collection routes use exact path matching.
+- [x] Session IDs are decoded and checked before lookup.
+- [x] Oversized patient payloads receive a controlled HTTP 413 response.
+- [ ] Replace the in-memory limiter with an edge/reverse-proxy or shared-store limiter for multi-instance production.
+- [ ] Verify proxy-aware client IP handling and operational alerting before public exposure.
 
-## Final release gate
-A release is ready only when the validation checks above pass in the target deployment environment and the production configuration has been reviewed.
+## Deployment and security gates — NOT YET VERIFIED
+- [ ] Production API is deployed at a stable HTTPS origin.
+- [ ] `NODE_ENV=production` is set on the API host.
+- [ ] `AUTHOR_TOKEN` and `ADMIN_TOKEN` are distinct, strong server environment secrets (at least 32 characters).
+- [ ] `ADMIN_TOKEN` is never exposed in the game bundle or any `VITE_*` variable.
+- [ ] `CORS_ORIGIN` is configured to the exact production game origin.
+- [ ] API data directory is a persistent, access-controlled volume; backup and restore have been tested.
+- [x] Individual clinician identities, admin/clinician roles, account deactivation/session revocation, and access audit logs are implemented in the prototype API.
+- [ ] Per-patient assignments, granular permissions, managed database storage, and independent security review remain release blockers.
+- [ ] Retention, export, correction, and deletion procedures for behavioral data are defined and tested.
+- [ ] Consent wording and privacy/legal requirements have been reviewed for the deployment jurisdiction.
+- [ ] Security review includes rate limiting, operational monitoring, and protection of sensitive session records.
 
-### Current verified CI gate
-- Release commit: `088caf91cb14faad2507eee557d77c068d8c2026`
-- Browser Smoke #123: success
-- Deploy #662: success on the same commit
-- Last known failing smoke (#121) is superseded by the successful #123 run.
+## Clinical and psychometric gates — NOT YET VERIFIED
+- [ ] Each task has a finalized protocol, operational definition, scoring rules, and documented confounders.
+- [ ] Independent psychometric validation, reliability, and test–retest studies are completed.
+- [ ] Normative data and population-appropriate interpretation boundaries are established where applicable.
+- [ ] Qualified specialists review the report format and interpretation guidance.
+- [ ] No diagnostic or treatment claims are made before the relevant evidence and approvals exist.
+
+## Repository safety
+- [x] Changes remain on `fix/yol-agent-runner-20-rooms`.
+- [x] PR #22 remains open and unmerged.
+- [x] `main` has not been modified by this work.
+
+## Release decision
+**Not approved for real-patient or clinical production use yet.** The current branch has a working assessment-flow prototype and passing software CI, but production identity/security, durable data infrastructure, privacy operations, and independent clinical/psychometric validation remain release blockers. Use synthetic/test data until those gates are completed.

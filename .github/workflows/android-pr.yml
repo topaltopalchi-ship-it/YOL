@@ -9,6 +9,10 @@ on:
       - "capacitor.config.json"
       - ".github/workflows/android-pr.yml"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -42,11 +46,8 @@ jobs:
       - name: Install project dependencies
         run: npm install
 
-      - name: Test behavior, story, and specialist report
-        run: |
-          npm run test:behavior
-          npm run test:story
-          npm run test:report
+      - name: Test session API
+        run: npm run test:api
 
       - name: Install Capacitor Android tools
         run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7

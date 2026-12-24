@@ -1,0 +1,189 @@
+name: YOL API and application validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "workers/yol-api/**"
+      - "game/src/**"
+      - "game/clinician.html"
+      - "README.md"
+      - "API_DEPLOYMENT.md"
+      - "DEPLOYMENT.md"
+      - ".github/workflows/deploy-pages.yml"
+      - "tests/**"
+      - "package.json"
+      - "Dockerfile.api"
+      - "vite.config.js"
+      - "playwright.config.js"
+      - ".github/workflows/yol-api-checks.yml"
+  push:
+    branches:
+      - "fix/yol-agent-runner-20-rooms"
+    paths:
+      - "server/**"
+      - "workers/yol-api/**"
+      - "game/src/**"
+      - "game/clinician.html"
+      - "README.md"
+      - "tests/**"
+      - "package.json"
+      - "vite.config.js"
+      - ".github/workflows/yol-api-checks.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: yol
+          POSTGRES_PASSWORD: yol-ci-password
+          POSTGRES_DB: yol_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U yol -d yol_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: yol
+      PGPASSWORD: yol-ci-password
+      PGDATABASE: yol_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Report dependency audit findings
+        run: |
+          npm audit --json > /tmp/yol-npm-audit.json || true
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const audit = JSON.parse(fs.readFileSync("/tmp/yol-npm-audit.json", "utf8"));
+            const vulnerabilities = Object.entries(audit.vulnerabilities || {});
+            console.log("Dependency audit summary:", JSON.stringify(audit.metadata?.vulnerabilities || {}));
+            for (const [name, item] of vulnerabilities) {
+              console.log(JSON.stringify({
+                name,
+                severity: item.severity,
+                direct: item.isDirect,
+                installedRange: item.range,
+                fixAvailable: item.fixAvailable,
+                via: item.via || [],
+                effects: item.effects || [],
+                nodes: item.nodes || [],
+                advisories: (item.via || []).filter(v => typeof v === "object").map(v => ({
+                  title: v.title,
+                  url: v.url,
+                  range: v.range
+                }))
+              }));
+            }
+          '
+
+      - name: Report production dependency audit findings
+        run: |
+          npm audit --omit=dev --json > /tmp/yol-npm-audit-production.json || true
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const audit = JSON.parse(fs.readFileSync("/tmp/yol-npm-audit-production.json", "utf8"));
+            console.log("Production dependency audit summary:", JSON.stringify(audit.metadata?.vulnerabilities || {}));
+            for (const [name, item] of Object.entries(audit.vulnerabilities || {})) {
+              console.log(JSON.stringify({
+                name,
+                severity: item.severity,
+                direct: item.isDirect,
+                range: item.range,
+                via: item.via || [],
+                effects: item.effects || [],
+                nodes: item.nodes || [],
+                fixAvailable: item.fixAvailable
+              }));
+            }
+          '
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Validate PostgreSQL schema migration
+        run: |
+          psql -v ON_ERROR_STOP=1 -f server/migrations/001_initial_postgres.sql
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          INSERT INTO clinicians (id, username, role, active, created_at, created_by, password_salt, password_hash)
+          VALUES ('00000000-0000-4000-8000-000000000001', 'ci-admin', 'admin', true, now(), 'bootstrap', 'salt', 'hash');
+          INSERT INTO patients (code, name, created_at) VALUES ('CI-PATIENT', 'CI schema test', now());
+          INSERT INTO patient_assignments (patient_code, clinician_username, assigned_by)
+          VALUES ('CI-PATIENT', 'ci-admin', 'ci-admin');
+          INSERT INTO assessment_sessions (id, player_code, received_at, completed, report)
+          VALUES ('ci-session', 'CI-PATIENT', now(), true, '{"sessionId":"ci-session","events":[]}'::jsonb);
+          INSERT INTO audit_log (id, occurred_at, action, actor, target, ip_address, details)
+          VALUES ('00000000-0000-4000-8000-000000000002', now(), 'CI_SCHEMA_TEST', 'ci-admin', 'CI-PATIENT', '127.0.0.1', '{}'::jsonb);
+          SELECT count(*) AS yol_table_count
+          FROM information_schema.tables
+          WHERE table_schema = 'public'
+            AND table_name IN ('clinicians','auth_sessions','patients','patient_assignments','assessment_sessions','audit_log');
+          ROLLBACK;
+          SQL
+          table_count=$(psql -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('clinicians','auth_sessions','patients','patient_assignments','assessment_sessions','audit_log')")
+          test "$table_count" = "6"
+
+      - name: Test PostgreSQL storage repository
+        run: npm run test:postgres
+
+      - name: Test Worker legacy scrypt compatibility
+        run: node tests/worker-password-compat.test.js
+
+      - name: Test Worker route contract
+        run: node tests/worker-api-route-contract.test.js
+
+      - name: Test Worker session parity
+        run: node tests/worker-session-parity.test.js
+
+      - name: Check Worker module syntax and Wrangler config
+        run: |
+          node --check workers/yol-api/src/auth.js
+          node --check workers/yol-api/src/index.js
+          node --check workers/yol-api/src/password.js
+          node --input-type=module -e 'import fs from "node:fs"; JSON.parse(fs.readFileSync("workers/yol-api/wrangler.jsonc", "utf8")); console.log("Wrangler JSON config parsed")'
+
+      - name: Test assessment rooms 01–20
+        run: npm run test:assessment
+
+      - name: Test session API and report ingestion
+        run: npm run test:api
+
+      - name: Build browser application
+        run: npm run build
+
+      - name: Build production API Docker image
+        run: docker build --file Dockerfile.api --tag yol-api-ci .
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser end-to-end tests
+        run: npm run test:browser

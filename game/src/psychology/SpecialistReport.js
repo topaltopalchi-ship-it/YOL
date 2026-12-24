@@ -58,12 +58,12 @@ export class SpecialistReport {
           interactionStats[key].attempts += 1;
         }
         if (type === "FAILURE") room.failures++;
-        if (type.includes("CHOICE") || type.includes("EXIT_CHECKED")) {
+        if (type.includes("CHOICE") || type.includes("EXIT_CHECKED") || type === "ASSESSMENT_RESPONSE") {
           room.decisions++;
-          room.lastChoice = event.choice ?? event.path ?? event.firstChoice ?? event.lastChoice ?? room.lastChoice;
-          if (!room.firstChoice) room.firstChoice = event.firstChoice ?? event.path ?? event.choice ?? null;
+          room.lastChoice = event.selectedOption ?? event.choice ?? event.path ?? event.firstChoice ?? event.lastChoice ?? room.lastChoice;
+          if (room.firstChoice === null) room.firstChoice = event.selectedOption ?? event.firstChoice ?? event.path ?? event.choice ?? null;
         }
-        if (type.includes("INSPECTED") || type.includes("CHECKED")) room.inspections++;
+        if (type.includes("INSPECTED") || type.includes("CHECKED") || type === "ASSESSMENT_INFORMATION_RECHECK") room.inspections++;
         room.switches += Number(event.choiceSwitches || 0) + Number(event.switchCount || 0);
       }
 
@@ -83,7 +83,10 @@ export class SpecialistReport {
           elapsedMs: Number.isFinite(event.elapsedMs) ? event.elapsedMs : null,
           timestamp: event.timestamp ?? null,
           objectId: event.objectId ?? null,
-          choice: event.choice ?? event.path ?? null,
+          choice: event.selectedOption ?? event.choice ?? event.path ?? null,
+          taskType: event.taskType ?? null,
+          correct: typeof event.correct === "boolean" ? event.correct : null,
+          responseLatencyMs: event.responseLatencyMs ?? null,
           durationMs: event.durationMs ?? null,
           attempt: event.attempt ?? null
         });
@@ -102,13 +105,13 @@ export class SpecialistReport {
     }));
     const repeatedInteractions = Object.values(interactionStats).filter(stat => stat.attempts > 1).sort((a,b) => b.attempts - a.attempts);
     const decisionEvents = events.filter(event =>
-      String(event?.type || "").includes("CHOICE") || String(event?.type || "").includes("EXIT_CHECKED")
+      String(event?.type || "").includes("CHOICE") || String(event?.type || "").includes("EXIT_CHECKED") || event?.type === "ASSESSMENT_RESPONSE"
     );
     const roomDurations = Object.fromEntries(Object.entries(rooms).map(([id, room]) => [id, room.durationMs]));
     const completedRooms = Object.entries(rooms).filter(([, room]) => room.completed > 0).map(([id]) => id);
     const lastEvent = events[events.length - 1];
     const firstDecision = decisionEvents[0];
-    const expectedRooms = ["ROOM_01", "ROOM_02", "ROOM_03", "ROOM_04", "ROOM_05", "ROOM_06", "ROOM_07", "ROOM_08"];
+    const expectedRooms = Array.from({ length: 20 }, (_, index) => `ROOM_${String(index + 1).padStart(2, "0")}`);
     const observedRooms = expectedRooms.filter((roomId) => rooms[roomId]);
     const missingRooms = expectedRooms.filter((roomId) => !rooms[roomId]);
     const dataQuality = {
@@ -117,146 +120,406 @@ export class SpecialistReport {
       missingRooms,
       completeRoomCount: completedRooms.length,
       eventCount: events.length,
-      hasDecisionLatency: events.some((event) => Number.isFinite(event?.reactionTimeMs)),
+      hasDecisionLatency: events.some((event) => Number.isFinite(event?.reactionTimeMs) || Number.isFinite(event?.responseLatencyMs)),
       hasRoomDurations: observedRooms.filter((roomId) => Number.isFinite(rooms[roomId]?.durationMs)).length,
       note: missingRooms.length
         ? "این گزارش بر اساس اتاق‌ها و رویدادهای ثبت‌شده تهیه شده است؛ برای اتاق یا شاخص ثبت‌نشده، نتیجه‌ای استنباط نشده است."
-        : "پوشش رویدادهای اتاق‌های ۰۱ تا ۰۸ در این جلسه ثبت شده است."
+        : "هر ۲۰ اتاق در گزارش ثبت شده‌اند؛ تکمیل هر اتاق و شاخص‌های مفقود جداگانه بررسی می‌شوند."
     };
-    const latestEventOfType = (type, roomId) => {
-      for (let i = events.length - 1; i >= 0; i--) {
-        const event = events[i];
-        if (event?.type === type && (!roomId || inferRoomId(event) === roomId)) return event;
+    const assessmentRoomSummary = {};
+    for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
+      const roomId = `ROOM_${String(roomNumber).padStart(2, "0")}`;
+      const roomEvents = events.filter(event => inferRoomId(event) === roomId);
+      const responses = roomEvents.filter(event => event.type === "ASSESSMENT_RESPONSE");
+      const outcomes = roomEvents.filter(event => event.type === "ASSESSMENT_RESPONSE" || event.type === "ASSESSMENT_NO_RESPONSE");
+      const entry = roomEvents.find(event => event.type === "ROOM_ENTER");
+      const completed = roomEvents.some(event => event.type === "ROOM_COMPLETED");
+      const latencies = outcomes.filter(event => event.responseLatencyMs !== null && event.responseLatencyMs !== undefined).map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+      const optionCounts = { A: 0, B: 0, C: 0, UNKNOWN: 0 };
+      for (const response of responses) {
+        const key = ["A", "B", "C", "UNKNOWN"][Number(response.selectedOption)];
+        if (key) optionCounts[key] += 1;
       }
-      return null;
+      const startedTrials = roomEvents.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED");
+      const consistencyGroups = new Map();
+      for (const response of responses.filter(event => event.itemId)) {
+        const group = consistencyGroups.get(response.itemId) || [];
+        group.push(response);
+        consistencyGroups.set(response.itemId, group);
+      }
+      const repeatedConsistencyPairs = [...consistencyGroups.values()].filter(group => group.length >= 2);
+      const consistentRepeatedPairs = repeatedConsistencyPairs.filter(group => group[0].selectedOption === group[1].selectedOption).length;
+      const confidenceEvents = roomEvents.filter(event => event.type === "ASSESSMENT_CONFIDENCE_RATING");
+      const room13Responses = responses.filter(event => event.contingencyPhase);
+      const changedRuleResponses = room13Responses.filter(event => event.contingencyPhase === "changed").sort((a, b) => a.trialIndex - b.trialIndex);
+      const cognitiveFlexibilitySummary = roomNumber === 19 ? (() => {
+        const ruleResponses = responses.filter(event => event.ruleTransitionType);
+        const groups = Object.fromEntries(["repeat", "switch"].map(kind => {
+          const subset = ruleResponses.filter(event => event.ruleTransitionType === kind);
+          const validLatencies = subset.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+          return [kind, {
+            trialCount: startedTrials.filter(event => event.ruleTransitionType === kind).length,
+            responseCount: subset.length,
+            correctCount: subset.filter(event => event.correct === true).length,
+            accuracyRate: subset.length ? Math.round(subset.filter(event => event.correct === true).length / subset.length * 1000) / 1000 : null,
+            meanResponseLatencyMs: validLatencies.length ? Math.round(validLatencies.reduce((sum, value) => sum + value, 0) / validLatencies.length) : null,
+            perseverativeErrorCount: subset.filter(event => event.perseverativeResponse === true).length
+          }];
+        }));
+        const repeatMean = groups.repeat.meanResponseLatencyMs;
+        const switchMean = groups.switch.meanResponseLatencyMs;
+        return {
+          ruleChangeSignalCount: roomEvents.filter(event => event.type === "ASSESSMENT_RULE_CHANGE_SIGNALLED").length,
+          ruleCounts: { matchCue: startedTrials.filter(event => event.rule === "MATCH_CUE").length, reversedMatch: startedTrials.filter(event => event.rule === "REVERSED_MATCH").length },
+          repeat: groups.repeat, switch: groups.switch,
+          switchLatencyCostMs: repeatMean !== null && switchMean !== null ? switchMean - repeatMean : null,
+          switchAccuracyDifference: groups.repeat.accuracyRate !== null && groups.switch.accuracyRate !== null ? Math.round((groups.repeat.accuracyRate - groups.switch.accuracyRate) * 1000) / 1000 : null,
+          interpretationStatus: "descriptive_prototype_only",
+          interpretationNote: "Repeated and switched rule trials are summarized descriptively. This short prototype is not a validated cognitive-flexibility measure and has no clinical threshold."
+        };
+      })() : null;
+      const dividedAttentionSummary = roomNumber === 18 ? (() => {
+        const phases = ["primary_only", "secondary_only", "dual"];
+        const phaseStats = Object.fromEntries(phases.map(phase => {
+          const phaseResponses = responses.filter(event => event.dividedAttentionPhase === phase);
+          const primary = phaseResponses.filter(event => ["DIVIDED_ATTENTION_PRIMARY", "DIVIDED_ATTENTION_PRIMARY_BASELINE"].includes(event.taskType));
+          const secondary = phaseResponses.filter(event => event.taskType === "DIVIDED_ATTENTION_SECONDARY");
+          const rate = list => list.length ? Math.round(list.filter(event => event.correct === true).length / list.length * 1000) / 1000 : null;
+          const mean = list => { const values = list.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite); return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null; };
+          return [phase, { trialCount: startedTrials.filter(event => event.dividedAttentionPhase === phase).length, primaryResponseCount: primary.length, secondaryResponseCount: secondary.length, primaryAccuracyRate: rate(primary), secondaryAccuracyRate: rate(secondary), primaryMeanLatencyMs: mean(primary), secondaryMeanLatencyMs: mean(secondary) }];
+        }));
+        const primaryBase = phaseStats.primary_only.primaryAccuracyRate;
+        const primaryDual = phaseStats.dual.primaryAccuracyRate;
+        const secondaryBase = phaseStats.secondary_only.secondaryAccuracyRate;
+        const secondaryDual = phaseStats.dual.secondaryAccuracyRate;
+        return {
+          phases: phaseStats,
+          primaryAccuracyCost: primaryBase !== null && primaryDual !== null ? Math.round((primaryBase - primaryDual) * 1000) / 1000 : null,
+          secondaryAccuracyCost: secondaryBase !== null && secondaryDual !== null ? Math.round((secondaryBase - secondaryDual) * 1000) / 1000 : null,
+          primaryLatencyCostMs: phaseStats.primary_only.primaryMeanLatencyMs !== null && phaseStats.dual.primaryMeanLatencyMs !== null ? phaseStats.dual.primaryMeanLatencyMs - phaseStats.primary_only.primaryMeanLatencyMs : null,
+          secondaryLatencyCostMs: phaseStats.secondary_only.secondaryMeanLatencyMs !== null && phaseStats.dual.secondaryMeanLatencyMs !== null ? phaseStats.dual.secondaryMeanLatencyMs - phaseStats.secondary_only.secondaryMeanLatencyMs : null,
+          interpretationStatus: "descriptive_prototype_only",
+          interpretationNote: "Six trials per condition are a small prototype sample and do not establish a validated dual-task cost or clinical threshold."
+        };
+      })() : null;
+      const integratedReliabilitySummary = roomNumber === 20 ? (() => {
+        const familyIds = ["attention_anchor", "rule_mapping_anchor", "distractor_anchor"];
+        const families = Object.fromEntries(familyIds.map(familyId => {
+          const familyResponses = responses.filter(event => event.integratedTaskFamily === familyId);
+          const validLatencies = familyResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+          const anchors = new Map();
+          for (const response of familyResponses) {
+            const key = response.anchorItemId;
+            const pair = anchors.get(key) || [];
+            pair.push(response);
+            anchors.set(key, pair);
+          }
+          const pairs = [...anchors.values()].filter(pair => pair.length >= 2);
+          const agreementCount = pairs.filter(pair => pair[0].selectedOption === pair[1].selectedOption).length;
+          return [familyId, {
+            trialCount: startedTrials.filter(event => event.integratedTaskFamily === familyId).length,
+            responseCount: familyResponses.length,
+            correctCount: familyResponses.filter(event => event.correct === true).length,
+            accuracyRate: familyResponses.length ? Math.round(familyResponses.filter(event => event.correct === true).length / familyResponses.length * 1000) / 1000 : null,
+            meanResponseLatencyMs: validLatencies.length ? Math.round(validLatencies.reduce((sum, value) => sum + value, 0) / validLatencies.length) : null,
+            matchedAnchorPairCount: pairs.length,
+            matchedAnchorAgreementCount: agreementCount,
+            matchedAnchorAgreementRate: pairs.length ? Math.round(agreementCount / pairs.length * 1000) / 1000 : null
+          }];
+        }));
+        const allAnchors = new Map();
+        for (const response of responses.filter(event => event.integratedTaskFamily)) {
+          const key = `${response.integratedTaskFamily}:${response.anchorItemId}`;
+          const pair = allAnchors.get(key) || [];
+          pair.push(response);
+          allAnchors.set(key, pair);
+        }
+        const pairs = [...allAnchors.values()].filter(pair => pair.length >= 2);
+        const agreementCount = pairs.filter(pair => pair[0].selectedOption === pair[1].selectedOption).length;
+        return {
+          trialCount: startedTrials.filter(event => event.integratedTaskFamily).length,
+          responseCount: responses.filter(event => event.integratedTaskFamily).length,
+          families,
+          matchedAnchorPairCount: pairs.length,
+          matchedAnchorAgreementCount: agreementCount,
+          matchedAnchorAgreementRate: pairs.length ? Math.round(agreementCount / pairs.length * 1000) / 1000 : null,
+          interpretationStatus: "descriptive_prototype_only",
+          interpretationNote: "Same-session repeated-anchor agreement across simplified task families is an integrity observation only. A/B are presentation labels for repeated anchors, not independently developed alternate forms; this is not test-retest reliability, a validated psychometric coefficient, or a clinical threshold."
+        };
+      })() : null;
+      const responsePatternSummary = roomNumber === 13 ? {
+        baselineTrialCount: startedTrials.filter(event => event.contingencyPhase === "baseline").length,
+        changedRuleTrialCount: startedTrials.filter(event => event.contingencyPhase === "changed").length,
+        ruleChangeSignalCount: roomEvents.filter(event => event.type === "ASSESSMENT_RULE_CHANGE_SIGNALLED").length,
+        baselineResponseCount: room13Responses.filter(event => event.contingencyPhase === "baseline").length,
+        changedRuleResponseCount: changedRuleResponses.length,
+        perseverativeErrorCount: changedRuleResponses.filter(event => event.perseverativeResponse === true).length,
+        perseverativeErrorsFirstThreeTrials: changedRuleResponses.slice(0, 3).filter(event => event.perseverativeResponse === true).length,
+        postChangeAccuracyRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.correct === true).length / changedRuleResponses.length * 1000) / 1000 : null,
+        postChangeResponseSwitchRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.selectedOption !== 1).length / changedRuleResponses.length * 1000) / 1000 : null
+      } : null;
+      const approachAvoidanceSummary = roomNumber === 16 ? (() => {
+        const preferenceResponses = responses.filter(event => event.responseType === "preference_choice");
+        const byScenario = new Map();
+        for (const response of preferenceResponses) { const group = byScenario.get(response.scenarioId) || []; group.push(response); byScenario.set(response.scenarioId, group); }
+        const matchedPairs = [...byScenario.values()].filter(group => group.length >= 2);
+        const agreementCount = matchedPairs.filter(group => group[0].selectedOption === group[1].selectedOption).length;
+        const latencies = preferenceResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+        return {
+          scenarioCount: new Set(startedTrials.map(event => event.scenarioId).filter(Boolean)).size,
+          trialCount: startedTrials.length, responseCount: preferenceResponses.length,
+          formACount: startedTrials.filter(event => event.formId === "FORM_A").length,
+          formBCount: startedTrials.filter(event => event.formId === "FORM_B").length,
+          optionCounts: { left: preferenceResponses.filter(event => event.selectedOption === 0).length, center: preferenceResponses.filter(event => event.selectedOption === 1).length, right: preferenceResponses.filter(event => event.selectedOption === 2).length },
+          matchedScenarioPairCount: matchedPairs.length, matchedPairAgreementCount: agreementCount,
+          matchedPairAgreementRate: matchedPairs.length ? Math.round(agreementCount / matchedPairs.length * 1000) / 1000 : null,
+          meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null,
+          preferenceOnly: true, scoringStatus: "not_scored",
+          interpretationNote: "Choices describe preferences only under the displayed hypothetical scenarios. They do not measure fear, avoidance pathology, ability, or real-world behavior; no choice is correct or incorrect."
+        };
+      })() : null;
+      const delayChoiceSummary = roomNumber === 17 ? (() => {
+        const choices = responses.filter(event => event.responseType === "preference_choice");
+        const optionCounts = { immediate: choices.filter(event => event.selectedOption === 0).length, shortDelay: choices.filter(event => event.selectedOption === 1).length, longDelay: choices.filter(event => event.selectedOption === 2).length };
+        const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+        const conditions = new Set(startedTrials.map(event => event.conditionId).filter(Boolean));
+        return {
+          conditionCount: conditions.size, trialCount: startedTrials.length, responseCount: choices.length,
+          optionCounts, missingResponseCount: Math.max(0, startedTrials.length - choices.length),
+          meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null,
+          hypotheticalOnly: true, scoringStatus: "not_scored",
+          interpretationNote: "These are choices among hypothetical point amounts and delays only. They are not real rewards, a validated measure of impulsivity, or a clinical indicator; no diagnostic inference is supported."
+        };
+      })() : null;
+      const responseInhibitionSummary = roomNumber === 15 ? (() => {
+        const goTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "go");
+        const noGoTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "no_go");
+        const goResponses = responses.filter(event => event.responseInhibitionTrialType === "go");
+        const noGoResponses = responses.filter(event => event.responseInhibitionTrialType === "no_go");
+        const goLatencies = goResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+        const mean = goLatencies.length ? goLatencies.reduce((sum, value) => sum + value, 0) / goLatencies.length : null;
+        return {
+          goTrialCount: goTrials.length, noGoTrialCount: noGoTrials.length,
+          goHitCount: goResponses.filter(event => event.correct === true).length,
+          goCommissionErrorCount: goResponses.filter(event => event.correct === false).length,
+          goOmissionCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_go_response").length,
+          noGoCommissionErrorCount: noGoResponses.filter(event => event.correct === false).length,
+          correctWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseInhibitionTrialType === "no_go").length,
+          goResponseLatencyMeanMs: mean === null ? null : Math.round(mean),
+          goResponseLatencyStandardDeviationMs: mean === null ? null : Math.round(Math.sqrt(goLatencies.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / goLatencies.length)),
+          noGoRate: startedTrials.length ? Math.round(noGoTrials.length / startedTrials.length * 1000) / 1000 : null,
+          scheduleIntegrity: goTrials.length === 20 && noGoTrials.length === 10 ? "expected_2_to_1_go_no_go_mix" : "incomplete_or_unexpected_mix",
+          interpretationNote: "Descriptive prototype counts only; trial count, response window and task parameters are not clinically validated."
+        };
+      })() : null;
+      const responseLatencySummary = roomNumber === 14 ? (() => {
+        const latencyResponses = responses.filter(event => ["simple", "choice"].includes(event.responseLatencyTrialType) && Number.isFinite(event.responseLatencyMs));
+        const valuesFor = type => latencyResponses.filter(event => event.responseLatencyTrialType === type).map(event => Number(event.responseLatencyMs)).sort((a, b) => a - b);
+        const stats = values => {
+          if (!values.length) return { count: 0, medianMs: null, meanMs: null, standardDeviationMs: null };
+          const middle = Math.floor(values.length / 2);
+          const medianMs = values.length % 2 ? values[middle] : Math.round((values[middle - 1] + values[middle]) / 2);
+          const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+          return { count: values.length, medianMs, meanMs: Math.round(mean), standardDeviationMs: Math.round(Math.sqrt(values.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / values.length)) };
+        };
+        const presented = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED");
+        const onsetLateness = presented.map(event => Number(event.stimulusOnsetLatenessMs)).filter(Number.isFinite);
+        const catchTrials = startedTrials.filter(event => event.responseLatencyTrialType === "catch");
+        const catchResponses = responses.filter(event => event.responseLatencyTrialType === "catch");
+        const anticipatory = roomEvents.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE");
+        return {
+          simple: stats(valuesFor("simple")), choice: stats(valuesFor("choice")),
+          catchTrialCount: catchTrials.length,
+          catchFalseAlarmCount: catchResponses.filter(event => event.correct === false).length,
+          correctCatchWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseLatencyTrialType === "catch").length,
+          omittedResponseCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_response_timeout").length,
+          anticipatoryResponseCount: anticipatory.length,
+          foreperiodCounts: Object.fromEntries([700, 900, 1200, 1600].map(value => [String(value), startedTrials.filter(event => event.foreperiodMs === value).length])),
+          stimulusPresentationCount: presented.length,
+          meanStimulusOnsetLatenessMs: onsetLateness.length ? Math.round(onsetLateness.reduce((sum, value) => sum + value, 0) / onsetLateness.length) : null,
+          stimulusOnsetOver100MsCount: onsetLateness.filter(value => value > 100).length,
+          timingQuality: onsetLateness.length === presented.length && onsetLateness.length > 0 && onsetLateness.every(value => value <= 100) ? "within_provisional_100ms_threshold" : "review_required_or_incomplete",
+          timingThresholdNote: "The 100 ms flag is an engineering review threshold, not a validated clinical cutoff. Browser scheduling and input-device latency remain unmeasured."
+        };
+      })() : null;
+      const informationQualitySummary = roomNumber === 12 ? Object.fromEntries(["high", "medium", "insufficient"].map(quality => {
+        const qualityResponses = responses.filter(event => event.informationQuality === quality);
+        const qualityConfidence = confidenceEvents.filter(event => event.informationQuality === quality);
+        const scored = qualityResponses.filter(event => typeof event.correct === "boolean");
+        return [quality, {
+          trialCount: startedTrials.filter(event => event.informationQuality === quality).length,
+          responseCount: qualityResponses.length,
+          confidenceRatingCount: qualityConfidence.length,
+          meanConfidenceRating: qualityConfidence.length ? Math.round(qualityConfidence.reduce((sum, event) => sum + event.confidenceRating, 0) / qualityConfidence.length * 100) / 100 : null,
+          correctCount: scored.filter(event => event.correct).length,
+          accuracyRate: scored.length ? Math.round(scored.filter(event => event.correct).length / scored.length * 1000) / 1000 : null
+        }];
+      })) : null;
+      assessmentRoomSummary[roomId] = {
+        title: entry?.roomName ?? null,
+        startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
+        informationQualitySummary,
+        responseLatencySummary,
+        responseInhibitionSummary,
+        approachAvoidanceSummary,
+        delayChoiceSummary,
+        responsePatternSummary,
+        cognitiveFlexibilitySummary,
+        dividedAttentionSummary,
+        integratedReliabilitySummary,
+        confidenceRatingCount: confidenceEvents.length,
+        flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
+          const conditionResponses = responses.filter(event => event.distractorCondition === condition);
+          const conditionLatencies = conditionResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+          return [condition, {
+            trialCount: startedTrials.filter(event => event.distractorCondition === condition).length,
+            responseCount: conditionResponses.length,
+            correctCount: conditionResponses.filter(event => event.correct === true).length,
+            meanResponseLatencyMs: conditionLatencies.length
+              ? Math.round(conditionLatencies.reduce((sum, value) => sum + value, 0) / conditionLatencies.length)
+              : null
+          }];
+        })) : null,
+        repeatedItemCount: roomNumber === 10 ? repeatedConsistencyPairs.length : 0,
+        matchedPairAgreementCount: roomNumber === 10 ? consistentRepeatedPairs : 0,
+        matchedPairAgreementRate: roomNumber === 10 && repeatedConsistencyPairs.length
+          ? Math.round(consistentRepeatedPairs / repeatedConsistencyPairs.length * 1000) / 1000
+          : null,
+        stimulusClassCounts: {
+          target: startedTrials.filter(event => event.stimulusClass === "target").length,
+          nonTarget: startedTrials.filter(event => event.stimulusClass === "non_target").length
+        },
+        primaryResponseCount: responses.filter(event => ["DIVIDED_ATTENTION_PRIMARY", "DIVIDED_ATTENTION_PRIMARY_BASELINE"].includes(event.taskType)).length,
+        secondaryResponseCount: responses.filter(event => event.taskType === "DIVIDED_ATTENTION_SECONDARY").length,
+        investigationArea: entry?.investigationArea ?? null,
+        taskTypes: [...new Set(outcomes.map(event => event.taskType).filter(Boolean))],
+        taskVersion: entry?.taskVersion ?? null,
+        trialOutcomes: outcomes.length,
+        responseCount: responses.length,
+        withheldResponses: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length,
+        recheckCount: roomEvents.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK").length,
+        prematureResponseCount: roomEvents.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE" || event.type === "ASSESSMENT_PREMATURE_SECONDARY_RESPONSE").length,
+        meanStimulusDelayMs: (() => {
+          const delays = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED").map(event => Number(event.stimulusDelayMs)).filter(Number.isFinite);
+          return delays.length ? Math.round(delays.reduce((sum, value) => sum + value, 0) / delays.length) : null;
+        })(),
+        correctResponses: outcomes.filter(event => event.correct === true).length,
+        incorrectResponses: outcomes.filter(event => event.correct === false).length,
+        unscoredResponses: outcomes.filter(event => event.correct === null || event.correct === undefined).length,
+        meanResponseLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null,
+        optionCounts,
+        completionStatus: completed ? "completed" : roomEvents.length ? "incomplete" : "not_observed"
+      };
+    }
+
+    const allAssessmentOutcomes = events.filter(event => event.type === "ASSESSMENT_RESPONSE" || event.type === "ASSESSMENT_NO_RESPONSE");
+    const scoredAssessmentOutcomes = allAssessmentOutcomes.filter(event => typeof event.correct === "boolean");
+    const allAssessmentLatencies = allAssessmentOutcomes
+      .filter(event => event.responseLatencyMs !== null && event.responseLatencyMs !== undefined)
+      .map(event => Number(event.responseLatencyMs))
+      .filter(Number.isFinite);
+    const crossRoomSummary = {
+      completedRoomCount: completedRooms.length,
+      expectedRoomCount: 20,
+      trialOutcomeCount: allAssessmentOutcomes.length,
+      scoredOutcomeCount: scoredAssessmentOutcomes.length,
+      correctResponses: scoredAssessmentOutcomes.filter(event => event.correct).length,
+      incorrectResponses: scoredAssessmentOutcomes.filter(event => !event.correct).length,
+      unscoredOutcomes: allAssessmentOutcomes.filter(event => event.correct === null || event.correct === undefined).length,
+      withheldResponses: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length,
+      recheckCount: events.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK").length,
+      prematureResponseCount: events.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE" || event.type === "ASSESSMENT_PREMATURE_SECONDARY_RESPONSE").length,
+      accuracyPercent: scoredAssessmentOutcomes.length
+        ? Math.round(scoredAssessmentOutcomes.filter(event => event.correct).length / scoredAssessmentOutcomes.length * 1000) / 10
+        : null,
+      meanResponseLatencyMs: allAssessmentLatencies.length
+        ? Math.round(allAssessmentLatencies.reduce((sum, value) => sum + value, 0) / allAssessmentLatencies.length)
+        : null,
+      taskTypes: [...new Set(allAssessmentOutcomes.map(event => event.taskType).filter(Boolean))]
     };
 
-
-    const specialistReportFa = {
-      schemaVersion: 1,
-      language: "fa-IR",
-      title: "گزارش رفتاری بازی برای متخصص",
-      scope: "توصیف رفتارهای مشاهده‌شده در بازی برای استفاده متخصص؛ بدون تشخیص بالینی.",
-      methodology: "این گزارش بر پایه شاخص‌های رفتاری ثبت‌شده در روند بازی تهیه شده است و تشخیص بالینی یا نتیجه‌گیری قطعی درباره وضعیت روان‌شناختی بازیکن نیست.",
+    const specialistReportEn = {
+      schemaVersion: 2,
+      language: "en",
+      title: "YOL Specialist Assessment Report",
+      purpose: "Structured description of observed task behavior for clinician review.",
+      interpretationBoundary: "This report is not a diagnosis, does not estimate disorder probability, and must not be used as a standalone diagnostic instrument. Task-level patterns require clinical context and validated assessment tools.",
       session: {
         playerCode: sessionData?.playerCode ?? null,
         sessionId: sessionData?.sessionId ?? null,
-        تعداد_رویدادها: events.length,
-        مدت_جلسه_میلی_ثانیه: Number.isFinite(lastEvent?.elapsedMs) ? lastEvent.elapsedMs : null,
-        تعداد_تصمیم‌ها: decisionEvents.length,
-        زمان_تا_اولین_تصمیم_میلی_ثانیه: Number.isFinite(firstDecision?.elapsedMs) ? firstDecision.elapsedMs : null
+        sessionStart: sessionData?.sessionStart ?? null,
+        eventCount: events.length,
+        completedRoomCount: completedRooms.length,
+        expectedRoomCount: 20
       },
-      مسیر_اتاق‌ها: path,
-      اتاق‌های_تکمیل‌شده: completedRooms,
-      کیفیت_داده: dataQuality,
-      خلاصه_اتاق‌ها: {
-        ROOM_01: {
-          عنوان: "اتاق ۰۱",
-          مدت_حضور_میلی_ثانیه: rooms.ROOM_01?.durationMs ?? null,
-          فشردن_دکمه_قرمز: sessionData?.analysis?.phase1Profile?.observed?.room01?.redButtonPresses ?? 0,
-          تلاش_مجدد_پس_از_شکست: sessionData?.analysis?.phase1Profile?.observed?.room01?.retriesAfterFailure ?? 0,
-          تعامل_با_اشیا: sessionData?.analysis?.phase1Profile?.observed?.room01?.objectInteractions ?? 0,
-          زمان_واکنش_اولین_تصمیم_میلی_ثانیه: sessionData?.analysis?.phase1Profile?.observed?.room01?.firstDecisionReactionTimeMs ?? null
-        },
-        ROOM_02: {
-          عنوان: "اتاق ۰۲",
-          مدت_حضور_میلی_ثانیه: rooms.ROOM_02?.durationMs ?? null,
-          تعداد_انتخاب_مسیر: sessionData?.analysis?.phase1Profile?.observed?.room02?.pathChoices ?? 0,
-          تعداد_مسیر_منحصربه‌فرد: sessionData?.analysis?.phase1Profile?.observed?.room02?.uniquePaths ?? 0,
-          تغییر_مسیر: sessionData?.analysis?.phase1Profile?.observed?.room02?.pathSwitches ?? 0,
-          رویدادهای_بی‌کاری: sessionData?.analysis?.phase1Profile?.observed?.room02?.idleEvents ?? 0,
-          زمان_واکنش_اولین_انتخاب_میلی_ثانیه: sessionData?.analysis?.phase1Profile?.observed?.room02?.firstPathReactionTimeMs ?? null
-        },
-        ROOM_03: {
-          عنوان: "اتاق ۰۳",
-          مدت_حضور_میلی_ثانیه: rooms.ROOM_03?.durationMs ?? null,
-          بررسی_های_انتظار: sessionData?.analysis?.phase1Profile?.observed?.room03?.waitingChecks ?? 0,
-          پاسخ_های_حافظه: sessionData?.analysis?.phase1Profile?.observed?.room03?.memoryResponses ?? 0,
-          زمان_واکنش_اولین_بررسی_انتظار_میلی_ثانیه: sessionData?.analysis?.phase1Profile?.observed?.room03?.firstWaitingReactionTimeMs ?? null
-        },
-        ROOM_04: {
-          عنوان: "اتاق ۰۴",
-          مدت_حضور_میلی_ثانیه: rooms.ROOM_04?.durationMs ?? null,
-          رویدادهای_حرکتی: byType.ROOM_04_MOVEMENT || 0,
-          بررسی_نشانه: byType.ROOM_04_MARK_INSPECTED || 0,
-          جابه‌جایی_حافظه: byType.ROOM_04_MEMORY_SHIFT || 0,
-          اختلال_حلقه: byType.ROOM_04_LOOP_GLITCH || 0,
-          تعداد_عقب‌نشینی: latestEventOfType("ROOM_04_MEMORY_SHIFT", "ROOM_04")?.retreatCount ?? null,
-          بیشترین_عمق_ثبت‌شده: latestEventOfType("ROOM_04_MARK_INSPECTED", "ROOM_04")?.maxDepth ?? null,
-          اکتشاف_فراتر_از_عمق_۶: latestEventOfType("ROOM_04_MARK_INSPECTED", "ROOM_04")?.explored ?? null
-        },
-        ROOM_05: {
-          عنوان: "اتاق ۰۵",
-          مدت_حضور_میلی_ثانیه: rooms.ROOM_05?.durationMs ?? null,
-          بررسی_آینه: byType.ROOM_05_MIRROR_INSPECTED || 0,
-          اختلال_بازتاب: byType.ROOM_05_REFLECTION_GLITCH || 0,
-          تصمیم: byType.ROOM_05_CHOICE || 0,
-          انتخاب_اولیه: latestEventOfType("ROOM_05_CHOICE", "ROOM_05")?.firstMirror ?? null,
-          بررسی_تکراری_آینه: latestEventOfType("ROOM_05_CHOICE", "ROOM_05")?.repeatedMirrorChecks ?? null,
-          تعداد_اختلال: latestEventOfType("ROOM_05_CHOICE", "ROOM_05")?.glitchCount ?? null
-        },
-        ROOM_06: {
-          عنوان: "اتاق ۰۶",
-          مدت_حضور_میلی_ثانیه: rooms.ROOM_06?.durationMs ?? null,
-          بررسی_ضبط: byType.ROOM_06_RECORDING_CHECKED || 0,
-          رویداد_نجوا: byType.ROOM_06_WHISPER_EVENT || 0,
-          اعوجاج_سیگنال: byType.ROOM_06_SIGNAL_DISTORTION || 0,
-          پروفایل_اعتماد: byType.ROOM_06_TRUST_PROFILE || 0,
-          انتخاب_اولیه: latestEventOfType("ROOM_06_EXIT_CHECKED", "ROOM_06")?.firstChoice ?? null,
-          انتخاب_نهایی: latestEventOfType("ROOM_06_EXIT_CHECKED", "ROOM_06")?.lastChoice ?? null,
-          تغییر_انتخاب: latestEventOfType("ROOM_06_EXIT_CHECKED", "ROOM_06")?.switchCount ?? null,
-          تعداد_بررسی: latestEventOfType("ROOM_06_EXIT_CHECKED", "ROOM_06")?.totalChecks ?? null
-        },
-        ROOM_07: {
-          عنوان: "اتاق ۰۷",
-          مدت_حضور_میلی_ثانیه: rooms.ROOM_07?.durationMs ?? null,
-          انتخاب_اعتماد: byType.ROOM_07_TRUST_CHOICE || 0,
-          درخواست_همراه: byType.ROOM_07_COMPANION_PROMPT || 0,
-          پروفایل_اعتماد: byType.ROOM_07_TRUST_PROFILE || 0,
-          انتخاب_اولیه: latestEventOfType("ROOM_07_EXIT_CHECKED", "ROOM_07")?.firstChoice ?? null,
-          انتخاب_نهایی: latestEventOfType("ROOM_07_EXIT_CHECKED", "ROOM_07")?.lastChoice ?? null,
-          دفعات_پیروی: latestEventOfType("ROOM_07_EXIT_CHECKED", "ROOM_07")?.followCount ?? null,
-          دفعات_نادیده_گرفتن: latestEventOfType("ROOM_07_EXIT_CHECKED", "ROOM_07")?.ignoreCount ?? null,
-          تغییر_انتخاب: latestEventOfType("ROOM_07_EXIT_CHECKED", "ROOM_07")?.choiceSwitches ?? null
-        },
-        ROOM_08: {
-          عنوان: "اتاق ۰۸",
-          مدت_حضور_میلی_ثانیه: rooms.ROOM_08?.durationMs ?? null,
-          پروفایل_رفتاری: byType.ROOM_08_BEHAVIORAL_PROFILE || 0,
-          زمینه_رفتاری: byType.ROOM_08_BEHAVIOR_CONTEXT || 0,
-          پاسخ_هسته: byType.ROOM_08_CORE_RESPONSE || 0,
-          بررسی_خروج: byType.ROOM_08_EXIT_CHECKED || 0,
-          توالی_پایانی: byType.ROOM_08_FINAL_SEQUENCE || 0,
-          تأخیر_تا_هسته_میلی_ثانیه: latestEventOfType("ROOM_08_CORE_RESPONSE", "ROOM_08")?.firstCoreDelayMs ?? null
-        }
+      roomSequence: path,
+      crossRoomSummary,
+      completedRooms,
+      missingRooms,
+      dataQuality,
+      contextAndConfounders: {
+        collectionStatus: "not_systematically_collected",
+        collected: [],
+        notAssessed: [
+          "device and input-method latency",
+          "screen size, display conditions and audio conditions",
+          "environmental noise and interruptions",
+          "task-language comprehension and accessibility needs",
+          "fatigue, sleep, and prior task familiarity"
+        ],
+        interpretationNote: "These factors were not measured in this session and must not be assumed absent. Clinicians should consider them before interpreting response accuracy or latency."
       },
-      شاخص‌های_رفتاری: sessionData?.analysis ? {
-        اکتشاف: sessionData.analysis.exploration === "HIGH" ? "بالا" : sessionData.analysis.exploration === "MODERATE" ? "متوسط" : sessionData.analysis.exploration === "LOW" ? "پایین" : "مشاهده‌نشده",
-        ریسک‌پذیری: sessionData.analysis.riskTaking === "HIGH" ? "بالا" : sessionData.analysis.riskTaking === "MODERATE" ? "متوسط" : sessionData.analysis.riskTaking === "LOW" ? "پایین" : "مشاهده‌نشده",
-        پشتکار: sessionData.analysis.persistence === "HIGH" ? "بالا" : sessionData.analysis.persistence === "MODERATE" ? "متوسط" : sessionData.analysis.persistence === "LOW" ? "پایین" : "مشاهده‌نشده",
-        تغییر_راهبرد: sessionData.analysis.strategyChange === "OBSERVED" ? "مشاهده شد" : "مشاهده نشد",
-        زمان_تصمیم‌گیری: sessionData.analysis.decisionLatency === "SHORT" ? "کوتاه" : sessionData.analysis.decisionLatency === "MODERATE" ? "متوسط" : sessionData.analysis.decisionLatency === "LONG" ? "طولانی" : "مشاهده‌نشد",
-        کمک‌خواهی: sessionData.analysis.helpSeeking === "OBSERVED" ? "مشاهده شد" : "مشاهده نشد",
-        رفتار_اتاق‌ها: sessionData.analysis.roomBehavior ?? {}
-      } : null,
-      برداشت_متخصص: (() => {
-        const a = sessionData?.analysis || {};
-        const observations = [];
-        if (a.exploration === "HIGH") observations.push("تعامل با طیف گسترده‌ای از عناصر بازی مشاهده شده است.");
-        else if (a.exploration === "MODERATE") observations.push("میزان تعامل با عناصر بازی در محدوده متوسط مشاهده شده است.");
-        else if (a.exploration === "LOW") observations.push("تعامل ثبت‌شده با عناصر بازی محدود بوده است.");
-        if (a.persistence === "HIGH") observations.push("چندین تلاش مجدد پس از شکست ثبت شده است.");
-        else if (a.persistence === "MODERATE") observations.push("حداقل یک تلاش مجدد پس از شکست ثبت شده است.");
-        if (a.strategyChange === "OBSERVED") observations.push("پس از یک رویداد شکست، تغییر در الگوی تعامل مشاهده شده است.");
-        if (a.helpSeeking === "OBSERVED") observations.push("درخواست کمک در جریان بازی ثبت شده است.");
-        if (a.decisionLatency === "SHORT") observations.push("برای نخستین تصمیم دارای زمان واکنش، تأخیر کوتاهی ثبت شده است.");
-        else if (a.decisionLatency === "MODERATE") observations.push("برای نخستین تصمیم دارای زمان واکنش، تأخیر متوسط ثبت شده است.");
-        else if (a.decisionLatency === "LONG") observations.push("برای نخستین تصمیم دارای زمان واکنش، تأخیر طولانی ثبت شده است.");
-        if (!observations.length) observations.push("برای تولید برداشت توصیفی کافی، شاخص رفتاری قابل اتکایی در داده‌های فعلی ثبت نشده است.");
-        return observations;
-      })(),
-      پروفایل_مرحله_اول: sessionData?.analysis?.phase1Profile ?? null,
-      تحلیل_ثبت‌شده: sessionData?.analysis ?? null
+      roomObservations: expectedRooms.map(roomId => ({
+        roomId,
+        observed: Boolean(rooms[roomId]),
+        completed: completedRooms.includes(roomId),
+        eventCount: rooms[roomId]?.events ?? 0,
+        interactions: rooms[roomId]?.interactions ?? 0,
+        decisions: rooms[roomId]?.decisions ?? 0,
+        inspections: rooms[roomId]?.inspections ?? 0,
+        failures: rooms[roomId]?.failures ?? 0,
+        durationMs: rooms[roomId]?.durationMs ?? null,
+        assessment: assessmentRoomSummary[roomId] ?? null
+      })),
+      assessmentRooms: assessmentRoomSummary,
+      observedBehavior: "Rooms 01–20 use a shared assessment runtime with task-specific prototype activities. The recorded task labels identify the activity presented; they do not establish validated measurement of the named cognitive or psychological constructs. Counts, accuracy and latency are descriptive observations only, and the prototypes are not clinically validated instruments.",
+      scopeLimitations: [
+        "All 20 rooms now follow an assessment-only route; the shared runtime is an engineering prototype, not a standardized clinical battery.",
+        "Task labels describe the activity presented and do not establish measurement of a disorder or clinical construct.",
+        "No room output is a diagnosis or a validated disorder probability; professional review and independently validated instruments are required."
+      ]
+    };
+
+    const specialistReportFa = {
+      schemaVersion: 2,
+      language: "fa-IR",
+      title: "گزارش توصیفی ارزیابی YOL",
+      scope: "ثبت و خلاصه‌سازی توصیفی عملکرد در ۲۰ اتاق ارزیابی؛ بدون تشخیص یا توصیه درمانی.",
+      interpretationBoundary: "این گزارش ابزار تشخیص مستقل نیست. شاخص‌ها فقط توصیف عملکرد در تکالیف نمونه هستند و باید در کنار اطلاعات بالینی و ابزارهای معتبر بررسی شوند.",
+      session: {
+        playerCode: sessionData?.playerCode ?? null,
+        sessionId: sessionData?.sessionId ?? null,
+        eventCount: events.length,
+        completedRoomCount: completedRooms.length,
+        expectedRoomCount: 20
+      },
+      completedRooms,
+      missingRooms,
+      crossRoomSummary,
+      assessmentRooms: assessmentRoomSummary,
+      dataQuality,
+      contextAndConfounders: {
+        collectionStatus: "not_systematically_collected",
+        collected: [],
+        notAssessed: [
+          "تأخیر ناشی از دستگاه و روش ورود پاسخ",
+          "اندازه صفحه‌نمایش و شرایط نمایش یا صدا",
+          "نویز محیطی و وقفه‌ها",
+          "درک زبان تکلیف و نیازهای دسترس‌پذیری",
+          "خستگی، خواب و آشنایی قبلی با تکلیف"
+        ],
+        interpretationNote: "این عوامل در این جلسه اندازه‌گیری نشده‌اند و نباید نبود آن‌ها فرض شود؛ متخصص باید پیش از تفسیر دقت یا زمان پاسخ، این عوامل را در نظر بگیرد."
+      }
     };
 
     return {
@@ -278,17 +541,11 @@ export class SpecialistReport {
       timeline,
       eventTypes: byType,
       rooms,
-      trainingResult: sessionData?.trainingResult ?? null,
-      trainingProgress: sessionData?.trainingProgress ?? null,
-      roomDetails: {
-        ROOM_04: { movementEvents: byType.ROOM_04_MOVEMENT || 0, markInspections: byType.ROOM_04_MARK_INSPECTED || 0, memoryShifts: byType.ROOM_04_MEMORY_SHIFT || 0, loopGlitches: byType.ROOM_04_LOOP_GLITCH || 0 },
-        ROOM_05: { mirrorInspections: byType.ROOM_05_MIRROR_INSPECTED || 0, reflectionGlitches: byType.ROOM_05_REFLECTION_GLITCH || 0, choices: byType.ROOM_05_CHOICE || 0 },
-        ROOM_06: { recordingChecks: byType.ROOM_06_RECORDING_CHECKED || 0, whisperEvents: byType.ROOM_06_WHISPER_EVENT || 0, signalDistortions: byType.ROOM_06_SIGNAL_DISTORTION || 0, trustProfiles: byType.ROOM_06_TRUST_PROFILE || 0 },
-        ROOM_07: { trustChoices: byType.ROOM_07_TRUST_CHOICE || 0, companionPrompts: byType.ROOM_07_COMPANION_PROMPT || 0, trustProfiles: byType.ROOM_07_TRUST_PROFILE || 0 },
-        ROOM_08: { behavioralProfiles: byType.ROOM_08_BEHAVIORAL_PROFILE || 0, behaviorContexts: byType.ROOM_08_BEHAVIOR_CONTEXT || 0, coreResponses: byType.ROOM_08_CORE_RESPONSE || 0, exitChecks: byType.ROOM_08_EXIT_CHECKED || 0, finalSequences: byType.ROOM_08_FINAL_SEQUENCE || 0 }
-      },
+      roomDetails: assessmentRoomSummary,
       analysis: sessionData?.analysis ?? null,
       dataQuality,
+      assessmentRoomSummary,
+      specialistReportEn,
       specialistReportFa
     };
   }
