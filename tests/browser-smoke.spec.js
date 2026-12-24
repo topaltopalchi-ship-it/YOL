@@ -202,14 +202,27 @@ test("all twenty assessment rooms run in order and produce the final completion 
 });
 
 
-test("clinician dashboard uses individual server accounts and discloses prototype boundaries", async ({ page }) => {
+test("clinician dashboard requires server authentication and labels local mode as a prototype", async ({ page }) => {
   await page.goto("./clinician.html", { waitUntil: "domcontentloaded" });
   await expect(page).toHaveTitle(/YOL/);
   await expect(page.locator("body")).toContainText("حساب مستقل متخصص");
   await expect(page.locator("body")).toContainText("ساخت حساب مدیر اولیه");
   await expect(page.locator("#login")).toContainText("ورود با حساب متخصص");
   await expect(page.locator("#bootstrapAdmin")).toBeAttached();
+  await expect(page.locator("#localLogin")).toBeAttached();
   await expect(page.locator("#accountAdminCard")).toBeHidden();
+
+  await page.locator("#username").fill("reviewer-one");
+  await page.locator("#pin").fill("YOL-reviewer-password-2026!");
+  await page.locator("#login").click();
+  await expect(page.locator("#authStatus")).toContainText("نشانی API را وارد کنید");
+  await expect(page.locator("#app")).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("yol_local_specialist_auth_v2"))).toBeNull();
+
+  await page.locator("#apiUrl").fill("https://api.yol.test/path");
+  await page.locator("#login").click();
+  await expect(page.locator("#authStatus")).toContainText("فقط نشانی پایهٔ سرور");
+  expect(await page.evaluate(() => localStorage.getItem("yol_local_specialist_auth_v2"))).toBeNull();
 });
 
 test("specialist signs in with an individual server account and reads a remote report", async ({ page }) => {
