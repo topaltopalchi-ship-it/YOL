@@ -6,6 +6,7 @@ import { AudioManager } from "./audio/AudioManager.js";
 import { PsychGameConfig } from "./config/PsychGameConfig.js";
 import { AssessmentRoom } from "./rooms/AssessmentRoom.js";
 import { showAgeGroupGate } from "./ui/AgeGroupGate.js";
+import { AGE_ACCESSIBILITY_PROFILE_VERSION } from "./accessibility/AgeAccessibilityProfile.js";
 
 const browserSmoke = new URLSearchParams(window.location.search).has("browserSmoke");
 const game = document.getElementById("game");
@@ -130,7 +131,10 @@ function beginAssessmentAfterConsent() {
   showAgeGroupGate().then((ageGroup) => {
     if (gameFinished || activeRoom) return;
     session.setAgeGroup(ageGroup);
-    if (session.hasConsent()) tracker.log("AGE_GROUP_SELECTED", { ageGroup, profileVersion: "1.0.0" });
+    const accessibility = session.getAgeAccessibilityProfile();
+    document.documentElement.style.setProperty("--pg-age-text-scale", String(accessibility.textScale));
+    document.documentElement.style.setProperty("--pg-age-hint-width", accessibility.hintMaxWidth);
+    if (session.hasConsent()) tracker.log("AGE_GROUP_SELECTED", { ageGroup, profileVersion: AGE_ACCESSIBILITY_PROFILE_VERSION, accessibilityProfile: accessibility });
     startAssessmentRoom(1, null);
     if (session.hasConsent()) tracker.log("GAME_START", { playerCode: session.getPlayerCode(), ageGroup });
   }).catch((error) => {
@@ -167,7 +171,7 @@ Object.assign(hud.style, { position:"fixed", inset:"0", pointerEvents:"none", zI
 document.body.appendChild(hud);
 
 const style = document.createElement("style");
-style.textContent = "#pg-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;color:rgba(255,255,255,.65);text-shadow:0 1px 5px #000}#pg-hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);padding:9px 16px;border:1px solid rgba(255,255,255,.14);border-radius:20px;background:rgba(5,7,10,.58);backdrop-filter:blur(8px);font-size:13px;color:rgba(255,255,255,.78)}#pg-title{position:absolute;top:18px;right:20px;padding:8px 12px;border-right:2px solid #a74b3c;background:rgba(5,7,10,.42);font-size:14px;color:rgba(255,255,255,.8)}#pg-target{position:absolute;left:50%;top:54%;transform:translateX(-50%);padding:8px 14px;border-radius:18px;background:rgba(5,7,10,.78);border:1px solid rgba(255,255,255,.2);font-size:13px;color:#fff;white-space:nowrap}@media(max-width:700px){#pg-hint{font-size:10px;bottom:9px;max-width:76%;text-align:center;opacity:.72;padding:7px 12px}#pg-title{font-size:11px;top:9px;right:9px;padding:6px 9px;opacity:.82}#pg-target{top:55%;font-size:11px;padding:7px 11px;max-width:72vw;overflow:hidden;text-overflow:ellipsis;opacity:.9}#pg-crosshair{font-size:17px;opacity:.7}}";
+style.textContent = "#pg-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;color:rgba(255,255,255,.65);text-shadow:0 1px 5px #000}#pg-hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);padding:9px 16px;border:1px solid rgba(255,255,255,.14);border-radius:20px;background:rgba(5,7,10,.58);backdrop-filter:blur(8px);font-size:calc(13px * var(--pg-age-text-scale,1));color:rgba(255,255,255,.78)}#pg-title{position:absolute;top:18px;right:20px;padding:8px 12px;border-right:2px solid #a74b3c;background:rgba(5,7,10,.42);font-size:14px;color:rgba(255,255,255,.8)}#pg-target{position:absolute;left:50%;top:54%;transform:translateX(-50%);padding:8px 14px;border-radius:18px;background:rgba(5,7,10,.78);border:1px solid rgba(255,255,255,.2);font-size:calc(13px * var(--pg-age-text-scale,1));color:#fff;white-space:nowrap}@media(max-width:700px){#pg-hint{font-size:calc(10px * var(--pg-age-text-scale,1));bottom:9px;max-width:var(--pg-age-hint-width,76%);text-align:center;opacity:.72;padding:7px 12px}#pg-title{font-size:11px;top:9px;right:9px;padding:6px 9px;opacity:.82}#pg-target{top:55%;font-size:calc(11px * var(--pg-age-text-scale,1));padding:7px 11px;max-width:72vw;overflow:hidden;text-overflow:ellipsis;opacity:.9}#pg-crosshair{font-size:17px;opacity:.7}}";
 document.head.appendChild(style);
 
 function showConsentGate() {
@@ -306,7 +310,7 @@ function startAssessmentRoom(roomNumber, previousRoom = null) {
   clearRoomGeometry();
   interaction.clearTargets?.();
   activeRoom = new AssessmentRoom(scene, tracker, roomNumber);
-  activeRoom.start({ previousRoom });
+  activeRoom.start({ previousRoom, ageGroup: session.getAgeGroup(), ageAccessibilityProfile: session.getAgeAccessibilityProfile() });
   interaction.setRoom(activeRoom, roomNumber);
   audioManager.setRoom(roomNumber);
   camera.position.set(0, 1.7, 3.5);
