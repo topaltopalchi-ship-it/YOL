@@ -80,6 +80,9 @@ function addBaseArchitecture(scene, theme) {
     box(scene, trim, [0.08, 3.7, 0.12], [x, 2, -5.8]);
   }
   for (const z of [-6.6, 6.6]) box(scene, trim, [17.2, 0.1, 0.12], [0, 0.12, z]);
+  const atmosphere = new THREE.PointLight(theme.accent, 10, 18, 2);
+  atmosphere.position.set(0, 3.2, -2.8);
+  scene.add(atmosphere);
   return { floor, wall, trim };
 }
 
@@ -318,7 +321,7 @@ export function createAssessmentCueGeometry(roomNumber, size = 0.48) {
   return createShape(theme.shape, size);
 }
 
-export function createAssessmentOptionGeometry(roomNumber, size = 0.62) {
+export function createAssessmentOptionGeometry(roomNumber, size = 0.82) {
   const theme = ROOM_ENVIRONMENT_THEMES[Number(roomNumber)];
   if (!theme) throw new Error(`Unsupported assessment room option: ${roomNumber}`);
   return createShape(theme.shape, size);
