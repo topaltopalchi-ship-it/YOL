@@ -352,8 +352,7 @@ export default {
            RETURNING id`,
           [id, playerCode, receivedAt, completed, JSON.stringify(report)]);
         if (!result.rowCount) return json(200, { ok: true, id, preservedCompleted: true }, origin);
-        await query(env,
-          "DELETE FROM assessment_sessions WHERE id IN (SELECT id FROM assessment_sessions ORDER BY received_at DESC OFFSET 5000)");
+        // Assessment history is clinical data: never prune records automatically.
         return json(201, { ok: true, id, created: true }, origin);
       } catch (error) {
         return authFailure(error, "Session storage is unavailable", origin);
