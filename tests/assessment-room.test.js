@@ -5,9 +5,17 @@ import { AssessmentRoom, ASSESSMENT_ROOM_SPECS } from "../game/src/rooms/Assessm
 import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 import { BehaviorAnalyzer } from "../game/src/psychology/BehaviorAnalyzer.js";
 import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";
+import { getAgeAccessibilityProfile, AGE_ACCESSIBILITY_PROFILE_VERSION } from "../game/src/accessibility/AgeAccessibilityProfile.js";
 
 const roomNumbers = Object.keys(ASSESSMENT_ROOM_SPECS).map(Number).sort((a, b) => a - b);
 assert.deepEqual(roomNumbers, Array.from({ length: 20 }, (_, index) => index + 1));
+assert.equal(AGE_ACCESSIBILITY_PROFILE_VERSION, "1.1.0");
+assert.equal(getAgeAccessibilityProfile("child").ageGroup, "child");
+assert.equal(getAgeAccessibilityProfile("adolescent").ageGroup, "adolescent");
+assert.equal(getAgeAccessibilityProfile("adult").textScale, 1);
+assert.ok(getAgeAccessibilityProfile("older_adult").textScale > 1);
+assert.equal(getAgeAccessibilityProfile("unknown").ageGroup, "adult");
+assert.equal(getAgeAccessibilityProfile("child").reduceVisualClutter, true);
 
 const logged = [];
 const dispatched = [];
