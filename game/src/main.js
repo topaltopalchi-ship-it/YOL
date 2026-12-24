@@ -5,6 +5,7 @@ import { SessionManager } from "./session/SessionManager.js";
 import { AudioManager } from "./audio/AudioManager.js";
 import { PsychGameConfig } from "./config/PsychGameConfig.js";
 import { AssessmentRoom } from "./rooms/AssessmentRoom.js";
+import { showAgeGroupGate } from "./ui/AgeGroupGate.js";
 
 const browserSmoke = new URLSearchParams(window.location.search).has("browserSmoke");
 const game = document.getElementById("game");
@@ -122,10 +123,20 @@ function clearRoomTransitionTimers() {
 
 session.setConsent(false);
 
+let ageGroupSelectionStarted = false;
 function beginAssessmentAfterConsent() {
-  if (activeRoom || gameFinished) return;
-  startAssessmentRoom(1, null);
-  if (session.hasConsent()) tracker.log("GAME_START", { playerCode: session.getPlayerCode() });
+  if (activeRoom || gameFinished || ageGroupSelectionStarted) return;
+  ageGroupSelectionStarted = true;
+  showAgeGroupGate().then((ageGroup) => {
+    if (gameFinished || activeRoom) return;
+    session.setAgeGroup(ageGroup);
+    if (session.hasConsent()) tracker.log("AGE_GROUP_SELECTED", { ageGroup, profileVersion: "1.0.0" });
+    startAssessmentRoom(1, null);
+    if (session.hasConsent()) tracker.log("GAME_START", { playerCode: session.getPlayerCode(), ageGroup });
+  }).catch((error) => {
+    console.error("[YOL] Age group selection failed", error);
+    ageGroupSelectionStarted = false;
+  });
 }
 
 let audioUnlocked = false;
