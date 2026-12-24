@@ -184,6 +184,8 @@ export class AssessmentRoom {
 
   start(context = {}) {
     this.startedAt = performance.now();
+    this.ageGroup = context.ageGroup || null;
+    this.ageAccessibilityProfile = context.ageAccessibilityProfile || null;
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), new THREE.MeshStandardMaterial({ color: 0x111923, roughness: 0.9 }));
     floor.rotation.x = -Math.PI / 2;
     this.scene.add(floor);
@@ -234,6 +236,8 @@ export class AssessmentRoom {
       investigationArea: this.spec.investigationArea,
       taskType: this.getTaskType(),
       taskVersion: this.taskVersion,
+      ageGroup: this.ageGroup,
+      ageAccessibilityProfileVersion: this.ageAccessibilityProfile?.version || null,
       previousRoom: context.previousRoom || (this.roomNumber === 1 ? null : `ROOM_${String(this.roomNumber - 1).padStart(2, "0")}`)
     });
     this.beginTrial();
@@ -343,7 +347,7 @@ export class AssessmentRoom {
     }
     this.tracker.log("ASSESSMENT_TRIAL_STARTED", {
       roomId: this.roomId, trialIndex: this.trialIndex + 1, trialCount: this.trialCount,
-      taskVersion: this.taskVersion, taskType: this.getTaskType(), rule: this.noGo ? "NO_GO" : this.rule,
+      taskVersion: this.taskVersion, taskType: this.getTaskType(), ageGroup: this.ageGroup, ageAccessibilityProfileVersion: this.ageAccessibilityProfile?.version || null, rule: this.noGo ? "NO_GO" : this.rule,
       cueIndex: Number.isInteger(cueIndex) ? cueIndex : null,
       responseScored: !preferenceOnly && !ambiguous && !this.noGo,
       informationQuality: this.uncertaintyTrial?.informationQuality || null,
