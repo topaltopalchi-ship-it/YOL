@@ -233,7 +233,7 @@ export class AssessmentRoom {
     exit.position.set(0, 1.5, 6.7);
     this.add("ASSESSMENT_CONTINUE", exit);
     if (this.roomNumber === 5) {
-      this.reviewButton = new THREE.Mesh(new THREE.BoxGeometry(1.2, .65, .3), new THREE.MeshStandardMaterial({ color: 0x8b9aaa }));
+      this.reviewButton = new THREE.Mesh(new THREE.BoxGeometry(1.2, .65, .3), new THREE.MeshStandardMaterial({ color: this.environmentProfile.accent, emissive: this.environmentProfile.accent, emissiveIntensity: 0.08 }));
       this.reviewButton.position.set(0, .7, 2.2);
       this.add("ASSESSMENT_RECHECK", this.reviewButton);
     }
