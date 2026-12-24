@@ -12,6 +12,7 @@ export class SessionManager {
     this.sessionStart = new Date().toISOString();
     // Consent is opt-in: telemetry stays disabled until the player explicitly accepts.
     this.playerConsent = false;
+    this.ageGroup = null;
     this.storageKey = `psychgame_${this.playerCode}`;
     this.lastRemoteUpload = 0;
     this.completedUploadStarted = false;
@@ -49,6 +50,12 @@ export class SessionManager {
 
   setConsent(value = true) { this.playerConsent = Boolean(value) && PsychGameConfig.dataCollectionEnabled; this.tracker.setEnabled(this.playerConsent); if (this.playerConsent) this.saveSession(); }
   hasConsent() { return this.playerConsent; }
+  setAgeGroup(value) {
+    const allowed = ["child", "adolescent", "adult", "older_adult"];
+    this.ageGroup = allowed.includes(value) ? value : null;
+    if (this.playerConsent) this.saveSession();
+  }
+  getAgeGroup() { return this.ageGroup; }
   getConsentPromise() { return Promise.resolve(this.playerConsent); }
   getPlayerCode() { return this.playerCode; }
   getSessionId() { return this.tracker.getSessionId(); }
@@ -58,7 +65,7 @@ export class SessionManager {
   getPhase1Profile() { return this.analyzer.buildPhase1Profile(); }
 
   getSessionData() {
-    return {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile()};
+    return {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,ageGroup:this.ageGroup,ageProfileVersion:"1.0.0",events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile()};
   }
 
   getReport(){return SpecialistReport.build(this.getSessionData());}
