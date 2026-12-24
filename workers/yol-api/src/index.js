@@ -376,7 +376,7 @@ export default {
           catch { return json(400, { error: "Invalid session cursor" }, origin); }
           const cursorDate = new Date(cursorValue.slice(0, separator));
           if (!Number.isFinite(cursorDate.getTime()) || !cursorId || cursorId.length > 128) return json(400, { error: "Invalid session cursor" }, origin);
-          cursor = { receivedAt: cursorDate.toISOString(), id: cursorId };
+          cursor = { receivedAt: cursorValue.slice(0, separator), id: cursorId };
         }
         const values = [];
         let where = "";
@@ -396,7 +396,7 @@ export default {
         }
         values.push(requestedLimit + 1);
         const result = await query(env,
-          "SELECT s.id, s.player_code, s.received_at, s.completed, s.report FROM assessment_sessions s " +
+          "SELECT s.id, s.player_code, s.received_at, s.received_at::text AS received_at_cursor, s.completed, s.report FROM assessment_sessions s " +
           where + " ORDER BY s.received_at DESC, s.id DESC LIMIT $" + values.length, values);
         await auth.recordAudit("SESSIONS_LISTED", actor.username, null, request);
         const hasMore = result.rows.length > requestedLimit;
@@ -412,7 +412,7 @@ export default {
           };
         });
         const last = pageRows[pageRows.length - 1];
-        const nextCursor = hasMore && last ? new Date(last.received_at).toISOString() + "~" + encodeURIComponent(String(last.id)) : null;
+        const nextCursor = hasMore && last ? String(last.received_at_cursor) + "~" + encodeURIComponent(String(last.id)) : null;
         return json(200, { sessions, nextCursor }, origin);
       } catch (error) {
         return authFailure(error, "Session storage is unavailable", origin);
