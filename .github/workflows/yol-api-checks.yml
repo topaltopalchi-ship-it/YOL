@@ -163,6 +163,9 @@ jobs:
       - name: Test Worker session parity
         run: node tests/worker-session-parity.test.js
 
+      - name: Test Worker session pagination
+        run: node tests/worker-session-pagination.test.js
+
       - name: Check Worker module syntax and Wrangler config
         run: |
           node --check workers/yol-api/src/auth.js
