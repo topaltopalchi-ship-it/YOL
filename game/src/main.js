@@ -307,7 +307,7 @@ function startAssessmentRoom(roomNumber, previousRoom = null) {
   return true;
 }
 
-function showCompletionNotice() {
+function showCompletionNotice(uploadResult = null) {
   const existing = document.getElementById("pg-completion-notice");
   if (existing) existing.remove();
   const accepted = session.hasConsent();
@@ -321,7 +321,15 @@ function showCompletionNotice() {
   heading.textContent = "ارزیابی به پایان رسید";
   const message = document.createElement("p");
   Object.assign(message.style, { fontSize:"14px", lineHeight:"2", color:"#cbd5df" });
-  message.textContent = accepted ? "گزارش و تحلیل به بازیکن نمایش داده نمی‌شود. یک نسخه محلی از اطلاعات ثبت‌شده نگهداری می‌شود؛ ارسال به سرور فقط در صورت فعال بودن تنظیمات ارسال اینترنتی انجام می‌شود." : "ثبت رفتار پذیرفته نشد؛ بنابراین گزارشی از رفتار بازی ذخیره نشده است.";
+  message.textContent = !accepted
+    ? "ثبت رفتار پذیرفته نشد؛ بنابراین گزارشی از رفتار بازی ذخیره نشده است."
+    : uploadResult?.uploaded
+      ? "گزارش روی این دستگاه ذخیره شد و ارسال آن به سرور با موفقیت تأیید شد."
+      : uploadResult?.localOnly
+        ? "گزارش روی این دستگاه ذخیره شد؛ ارسال سروری انجام نشد. وضعیت: " + (uploadResult.reason === "remote-upload-disabled" ? "ارسال اینترنتی در تنظیمات این نسخه خاموش است." : uploadResult.reason === "api-url-not-configured" ? "نشانی API تنظیم نشده است." : "ارسال سروری فعال نیست.")
+        : uploadResult?.uploaded === false
+          ? "گزارش روی این دستگاه ذخیره شد، اما ارسال سروری موفق نشد. وضعیت اتصال یا تنظیمات سرور باید بررسی شود؛ نسخه محلی حفظ شده است."
+          : "گزارش روی این دستگاه ذخیره شد؛ وضعیت ارسال سروری مشخص نیست.";
   const actions = document.createElement("div");
   Object.assign(actions.style, { display:"flex", flexDirection:"column", gap:"10px", marginTop:"16px" });
   const close = document.createElement("button");
@@ -346,12 +354,26 @@ function showCompletionNotice() {
   card.append(heading, message, actions); overlay.appendChild(card); document.body.appendChild(overlay);
 }
 
-function finishAssessment() {
+async function finishAssessment() {
   if (gameFinished) return;
-  gameFinished = true; session.saveSession({ completed: true }); session.uploadCompletedSession(); clearRoomTransitionTimers(); interaction.currentTarget = null; interaction.finishLook();
-  const titleEl = document.getElementById("pg-title"); const hintEl = document.getElementById("pg-hint"); const targetEl = document.getElementById("pg-target"); const interactButton = document.getElementById("pg-touch-interact");
-  if (titleEl) titleEl.textContent = "YOL · پایان"; if (hintEl) hintEl.textContent = "ارزیابی ۲۰ بخشی به پایان رسید."; if (targetEl) targetEl.style.display = "none"; if (interactButton) interactButton.style.display = "none"; audioManager.playPulse("dark");
-  showCompletionNotice();
+  gameFinished = true;
+  session.saveSession({ completed: true });
+  clearRoomTransitionTimers();
+  interaction.currentTarget = null;
+  interaction.finishLook();
+  const titleEl = document.getElementById("pg-title");
+  const hintEl = document.getElementById("pg-hint");
+  const targetEl = document.getElementById("pg-target");
+  const interactButton = document.getElementById("pg-touch-interact");
+  if (titleEl) titleEl.textContent = "YOL · پایان";
+  if (hintEl) hintEl.textContent = "ارزیابی ۲۰ بخشی به پایان رسید؛ در حال نهایی‌سازی گزارش…";
+  if (targetEl) targetEl.style.display = "none";
+  if (interactButton) interactButton.style.display = "none";
+  audioManager.playPulse("dark");
+  // Wait for the bounded upload attempt before showing completion or allowing navigation.
+  const uploadResult = await session.uploadCompletedSession();
+  if (hintEl) hintEl.textContent = "ارزیابی ۲۰ بخشی به پایان رسید.";
+  showCompletionNotice(uploadResult);
 }
 
 window.addEventListener("psychgame-assessment-room-complete", (event) => {
