@@ -64,7 +64,7 @@ function allowedOrigins(env) {
   // Capacitor Android is configured with androidScheme: "https", whose local
   // WebView origin is https://localhost.
   const configured = String(env.CORS_ORIGIN || "")
-    .split(/[\\r\\n,]+/)
+    .split(/[,\r\n]+/)
     .map(normalizeOrigin)
     .filter(Boolean);
   configured.push("https://localhost");
@@ -96,7 +96,6 @@ export default {
       return json(403, { error: "Origin not allowed", code: "CORS_ORIGIN_DENIED" }, origin);
     }
     if (request.method === "OPTIONS") {
-      if (origin && !allowedOrigin) return json(403, { error: "Origin not allowed" });
       return new Response(null, { status: 204, headers: {
         ...JSON_HEADERS,
         ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
