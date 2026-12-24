@@ -184,65 +184,65 @@ export class BehaviorAnalyzer {
   }
 
   calculateStrategyChange() {
-    const failures =
-      this.events.filter(
-        (event) =>
-          event.type ===
-          "FAILURE"
-      );
+    // Count explicit within-room switches emitted by the room systems.
+    const explicitSwitches = this.events.reduce((total, event) =>
+      total + Math.max(0, Number(event.choiceSwitches) || 0) +
+        Math.max(0, Number(event.switchCount) || 0), 0);
 
-    const laterExploration =
-      this.events.some(
-        (event) =>
-          event.type ===
-            "OBJECT_INTERACTION" &&
-          event.elapsedMs >
-            (
-              failures[0]?.elapsedMs ||
-              Infinity
-            )
-      );
+    // Some rooms log each choice rather than a switch counter.
+    const choiceEvents = this.events.filter(event =>
+      ["PATH_CHOICE", "ROOM_05_CHOICE", "ROOM_06_TRUST_PROFILE",
+        "ROOM_07_TRUST_PROFILE", "ROOM_10_DECISION"].includes(event.type) &&
+      (event.path || event.choice || event.lastChoice || event.firstChoice)
+    );
+    const choicesByRoom = new Map();
+    for (const event of choiceEvents) {
+      const key = event.roomId || event.type;
+      const choice = event.path || event.choice || event.lastChoice || event.firstChoice;
+      if (!choicesByRoom.has(key)) choicesByRoom.set(key, new Set());
+      choicesByRoom.get(key).add(choice);
+    }
+    const changedChoice = [...choicesByRoom.values()].some(choices => choices.size > 1);
 
-    if (
-      failures.length > 0 &&
-      laterExploration
-    ) {
+    const firstFailure = this.events.find(event => event.type === "FAILURE");
+    const laterDifferentInteraction = firstFailure && this.events.some(event =>
+      event.type === "OBJECT_INTERACTION" &&
+      Number.isFinite(Number(event.elapsedMs)) &&
+      Number.isFinite(Number(firstFailure.elapsedMs)) &&
+      Number(event.elapsedMs) > Number(firstFailure.elapsedMs) &&
+      event.objectId !== firstFailure.objectId
+    );
+
+    if (explicitSwitches > 0 || changedChoice || laterDifferentInteraction) {
       return "OBSERVED";
     }
-
+    // No logged switch is not proof that a player never changed strategy.
     return "NOT_OBSERVED";
   }
 
   calculateDecisionLatency() {
-    const event =
-      this.events.find(
-        (item) =>
-          item.type ===
-          "RED_BUTTON_PRESS"
-      );
+    const decisionTypes = /CHOICE|DECISION|BUTTON_PRESS|PATH_CHOICE|EXIT_CHECKED|WAITING_.*(INSPECTED|CHECKED)/i;
+    const times = this.events
+      .filter(event =>
+        decisionTypes.test(String(event.type || "")) &&
+        event.reactionTimeMs !== null &&
+        event.reactionTimeMs !== undefined &&
+        Number.isFinite(Number(event.reactionTimeMs)) &&
+        Number(event.reactionTimeMs) >= 0
+      )
+      .map(event => Number(event.reactionTimeMs))
+      .sort((a, b) => a - b);
 
-    if (!event) {
-      return "NOT_OBSERVED";
-    }
+    if (!times.length) return "NOT_OBSERVED";
 
-    const time =
-      event.reactionTimeMs;
+    // Median is less affected by a single unusually long pause than the first event.
+    const middle = Math.floor(times.length / 2);
+    const median = times.length % 2
+      ? times[middle]
+      : (times[middle - 1] + times[middle]) / 2;
 
-    if (
-      time === null ||
-      time === undefined
-    ) {
-      return "NOT_OBSERVED";
-    }
-
-    if (time < 2000) {
-      return "SHORT";
-    }
-
-    if (time < 5000) {
-      return "MODERATE";
-    }
-
+    if (median < 2000) return "SHORT";
+    if (median < 5000) return "MODERATE";
     return "LONG";
   }
 

@@ -234,9 +234,9 @@ export class SpecialistReport {
         اکتشاف: sessionData.analysis.exploration === "HIGH" ? "بالا" : sessionData.analysis.exploration === "MODERATE" ? "متوسط" : sessionData.analysis.exploration === "LOW" ? "پایین" : "مشاهده‌نشده",
         ریسک‌پذیری: sessionData.analysis.riskTaking === "HIGH" ? "بالا" : sessionData.analysis.riskTaking === "MODERATE" ? "متوسط" : sessionData.analysis.riskTaking === "LOW" ? "پایین" : "مشاهده‌نشده",
         پشتکار: sessionData.analysis.persistence === "HIGH" ? "بالا" : sessionData.analysis.persistence === "MODERATE" ? "متوسط" : sessionData.analysis.persistence === "LOW" ? "پایین" : "مشاهده‌نشده",
-        تغییر_راهبرد: sessionData.analysis.strategyChange === "OBSERVED" ? "مشاهده شد" : "مشاهده نشد",
-        زمان_تصمیم‌گیری: sessionData.analysis.decisionLatency === "SHORT" ? "کوتاه" : sessionData.analysis.decisionLatency === "MODERATE" ? "متوسط" : sessionData.analysis.decisionLatency === "LONG" ? "طولانی" : "مشاهده‌نشد",
-        کمک‌خواهی: sessionData.analysis.helpSeeking === "OBSERVED" ? "مشاهده شد" : "مشاهده نشد",
+        تغییر_راهبرد: sessionData.analysis.strategyChange === "OBSERVED" ? "مشاهده شد" : "برای تأیید تغییر راهبرد، داده کافی ثبت نشد",
+        زمان_تصمیم‌گیری: sessionData.analysis.decisionLatency === "SHORT" ? "کوتاه" : sessionData.analysis.decisionLatency === "MODERATE" ? "متوسط" : sessionData.analysis.decisionLatency === "LONG" ? "طولانی" : "زمان واکنش کافی ثبت نشد",
+        کمک‌خواهی: sessionData.analysis.helpSeeking === "OBSERVED" ? "درخواست کمک ثبت شد" : "رویداد درخواست کمک ثبت نشده؛ نتیجه‌گیری ممکن نیست",
         رفتار_اتاق‌ها: sessionData.analysis.roomBehavior ?? {}
       } : null,
       برداشت_متخصص: (() => {
@@ -247,8 +247,10 @@ export class SpecialistReport {
         else if (a.exploration === "LOW") observations.push("تعامل ثبت‌شده با عناصر بازی محدود بوده است.");
         if (a.persistence === "HIGH") observations.push("چندین تلاش مجدد پس از شکست ثبت شده است.");
         else if (a.persistence === "MODERATE") observations.push("حداقل یک تلاش مجدد پس از شکست ثبت شده است.");
-        if (a.strategyChange === "OBSERVED") observations.push("پس از یک رویداد شکست، تغییر در الگوی تعامل مشاهده شده است.");
+        if (a.strategyChange === "OBSERVED") observations.push("تغییر در انتخاب یا الگوی تعامل در جریان بازی ثبت شده است.");
+        else if (a.strategyChange === "NOT_OBSERVED") observations.push("رویداد کافی برای تأیید تغییر راهبرد ثبت نشده است؛ این به معنی اثبات عدم تغییر راهبرد نیست.");
         if (a.helpSeeking === "OBSERVED") observations.push("درخواست کمک در جریان بازی ثبت شده است.");
+        else if (a.helpSeeking === "NOT_OBSERVED") observations.push("رویداد صریح درخواست کمک ثبت نشده است؛ بنابراین کمک‌خواهی قابل تعیین نیست.");
         if (a.decisionLatency === "SHORT") observations.push("برای نخستین تصمیم دارای زمان واکنش، تأخیر کوتاهی ثبت شده است.");
         else if (a.decisionLatency === "MODERATE") observations.push("برای نخستین تصمیم دارای زمان واکنش، تأخیر متوسط ثبت شده است.");
         else if (a.decisionLatency === "LONG") observations.push("برای نخستین تصمیم دارای زمان واکنش، تأخیر طولانی ثبت شده است.");
