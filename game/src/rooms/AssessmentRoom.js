@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createAssessmentCueGeometry, createAssessmentOptionGeometry, createAssessmentRoomEnvironment } from "./AssessmentRoomVisuals.js";
 
 /**
  * Shared, non-therapeutic assessment task shell for all 20 rooms.
@@ -184,42 +185,51 @@ export class AssessmentRoom {
 
   start(context = {}) {
     this.startedAt = performance.now();
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), new THREE.MeshStandardMaterial({ color: 0x111923, roughness: 0.9 }));
-    floor.rotation.x = -Math.PI / 2;
-    this.scene.add(floor);
+    this.environmentProfile = createAssessmentRoomEnvironment(this.scene, this.roomNumber);
 
-    const wallMaterial = new THREE.MeshStandardMaterial({ color: 0x202a36, roughness: 0.92 });
-    for (const [geometry, position] of [
-      [new THREE.BoxGeometry(18, 4, .3), [0, 2, -7]],
-      [new THREE.BoxGeometry(18, 4, .3), [0, 2, 7]],
-      [new THREE.BoxGeometry(.3, 4, 14), [-9, 2, 0]],
-      [new THREE.BoxGeometry(.3, 4, 14), [9, 2, 0]]
-    ]) {
-      const wall = new THREE.Mesh(geometry, wallMaterial);
-      wall.position.set(...position);
-      this.scene.add(wall);
-    }
-
-    this.cue = new THREE.Mesh(new THREE.SphereGeometry(.48, 24, 16), new THREE.MeshStandardMaterial({ color: COLORS[0], emissive: COLORS[0], emissiveIntensity: .28 }));
+    this.cue = new THREE.Mesh(
+      createAssessmentCueGeometry(this.roomNumber),
+      new THREE.MeshStandardMaterial({
+        color: this.environmentProfile.cue,
+        emissive: this.environmentProfile.cue,
+        emissiveIntensity: 0.28
+      })
+    );
     this.cue.position.set(0, 2.8, -2.2);
     this.scene.add(this.cue);
     if ([2, 11, 12, 18, 20].includes(this.roomNumber)) {
-      this.distractorCue = new THREE.Mesh(new THREE.SphereGeometry(.34, 20, 12), new THREE.MeshStandardMaterial({ color: COLORS[1], emissive: COLORS[1], emissiveIntensity: .2 }));
+      this.distractorCue = new THREE.Mesh(
+        createAssessmentCueGeometry(this.roomNumber, 0.34),
+        new THREE.MeshStandardMaterial({
+          color: this.environmentProfile.options[1],
+          emissive: this.environmentProfile.options[1],
+          emissiveIntensity: 0.2
+        })
+      );
       this.distractorCue.position.set(-2.2, 2.8, -2.0);
       this.scene.add(this.distractorCue);
     }
 
     OPTION_IDS.forEach((id, index) => {
-      const color = index < 3 ? COLORS[index] : 0x77818d;
+      const color = this.environmentProfile.options[index];
       const panel = new THREE.Mesh(
-        new THREE.BoxGeometry(1.25, 1.25, .35),
-        new THREE.MeshStandardMaterial({ color, roughness: .48, metalness: .08 })
+        createAssessmentOptionGeometry(this.roomNumber),
+        new THREE.MeshStandardMaterial({
+          color,
+          roughness: 0.48,
+          metalness: 0.08,
+          emissive: color,
+          emissiveIntensity: 0.08
+        })
       );
       panel.position.set((index - 1.5) * 2.0, 1.25, 0);
       this.add(id, panel);
     });
 
-    const exit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.8, .35), new THREE.MeshStandardMaterial({ color: 0x34404d }));
+    const exit = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 2.8, 0.35),
+      new THREE.MeshStandardMaterial({ color: this.environmentProfile.accent, metalness: 0.12 })
+    );
     exit.position.set(0, 1.5, 6.7);
     this.add("ASSESSMENT_CONTINUE", exit);
     if (this.roomNumber === 5) {
