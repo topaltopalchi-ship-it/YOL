@@ -213,8 +213,14 @@ test("clinician dashboard requires server authentication and labels local mode a
   await expect(page.locator("#accountAdminCard")).toBeHidden();
 
   await page.locator("#username").fill("reviewer-one");
+  await page.locator("#pin").fill("short");
+  await page.locator("#login").click();
+  await expect(page.locator("#authStatus")).toContainText("حداقل ۱۲ نویسه");
+  expect(loginRequests).toBe(0);
+
   await page.locator("#pin").fill("YOL-reviewer-password-2026!");
   await page.locator("#login").click();
+  expect(loginRequests).toBe(1);
   await expect(page.locator("#authStatus")).toContainText("نشانی API را وارد کنید");
   await expect(page.locator("#app")).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem("yol_local_specialist_auth_v2"))).toBeNull();
@@ -228,6 +234,7 @@ test("clinician dashboard requires server authentication and labels local mode a
 test("specialist signs in with an individual server account and reads a remote report", async ({ page }) => {
   const sessionToken = "individual-session-token-test";
   const seenAuthorization = [];
+  let loginRequests = 0;
   await page.route("https://api.yol.test/**", async route => {
     const request = route.request();
     const cors = {
@@ -241,6 +248,7 @@ test("specialist signs in with an individual server account and reads a remote r
     }
     const url = new URL(request.url());
     if (url.pathname === "/api/auth/login") {
+      loginRequests += 1;
       await route.fulfill({
         status: 200, headers: cors, contentType: "application/json",
         body: JSON.stringify({ token: sessionToken, expiresInSeconds: 28800, user: { id: "clinician-1", username: "reviewer-one", role: "clinician" } })
