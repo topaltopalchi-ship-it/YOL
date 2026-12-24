@@ -2,6 +2,7 @@ import { BehaviorTracker } from "../psychology/BehaviorTracker.js";
 import { BehaviorAnalyzer } from "../psychology/BehaviorAnalyzer.js";
 import { SpecialistReport } from "../psychology/SpecialistReport.js";
 import { PsychGameConfig } from "../config/PsychGameConfig.js";
+import { getAgeAccessibilityProfile } from "../accessibility/AgeAccessibilityProfile.js";
 
 export class SessionManager {
   constructor() {
@@ -56,6 +57,7 @@ export class SessionManager {
     if (this.playerConsent) this.saveSession();
   }
   getAgeGroup() { return this.ageGroup; }
+  getAgeAccessibilityProfile() { return getAgeAccessibilityProfile(this.ageGroup); }
   getConsentPromise() { return Promise.resolve(this.playerConsent); }
   getPlayerCode() { return this.playerCode; }
   getSessionId() { return this.tracker.getSessionId(); }
@@ -65,7 +67,7 @@ export class SessionManager {
   getPhase1Profile() { return this.analyzer.buildPhase1Profile(); }
 
   getSessionData() {
-    return {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,ageGroup:this.ageGroup,ageProfileVersion:"1.0.0",events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile()};
+    return {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,ageGroup:this.ageGroup,ageProfileVersion:this.getAgeAccessibilityProfile().version,ageAccessibilityProfile:this.getAgeAccessibilityProfile(),events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile()};
   }
 
   getReport(){return SpecialistReport.build(this.getSessionData());}
