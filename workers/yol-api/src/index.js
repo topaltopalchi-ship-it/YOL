@@ -1,5 +1,6 @@
 import { query, withTransaction } from "./db.js";
 import { WorkerAuthService } from "./auth.js";
+import { formatSessionCursor, parseSessionCursor, parseSessionLimit } from "./session-pagination.js";
 
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
@@ -364,20 +365,12 @@ export default {
         const actor = await auth.authenticate(request);
         if (!actor) return json(401, { error: "Unauthorized" }, origin);
         const patientCode = String(url.searchParams.get("patientCode") || "").trim();
-        const requestedLimit = Number(url.searchParams.get("limit") || 100);
-        if (!Number.isInteger(requestedLimit) || requestedLimit < 1 || requestedLimit > 200) return json(400, { error: "limit must be an integer between 1 and 200" }, origin);
-        let cursor = null;
+        const requestedLimit = parseSessionLimit(url.searchParams.get("limit"));
+        if (requestedLimit === null) return json(400, { error: "limit must be an integer between 1 and 200" }, origin);
         const cursorValue = url.searchParams.get("cursor");
-        if (cursorValue) {
-          const separator = cursorValue.indexOf("~");
-          if (separator <= 0 || separator === cursorValue.length - 1) return json(400, { error: "Invalid session cursor" }, origin);
-          let cursorId;
-          try { cursorId = decodeURIComponent(cursorValue.slice(separator + 1)); }
-          catch { return json(400, { error: "Invalid session cursor" }, origin); }
-          const cursorDate = new Date(cursorValue.slice(0, separator));
-          if (!Number.isFinite(cursorDate.getTime()) || !cursorId || cursorId.length > 128) return json(400, { error: "Invalid session cursor" }, origin);
-          cursor = { receivedAt: cursorValue.slice(0, separator), id: cursorId };
-        }
+        const parsedCursor = parseSessionCursor(cursorValue);
+        if (cursorValue && !parsedCursor) return json(400, { error: "Invalid session cursor" }, origin);
+        const cursor = parsedCursor;
         const values = [];
         let where = "";
         if (actor.role !== "admin") {
@@ -412,7 +405,7 @@ export default {
           };
         });
         const last = pageRows[pageRows.length - 1];
-        const nextCursor = hasMore && last ? String(last.received_at_cursor) + "~" + encodeURIComponent(String(last.id)) : null;
+        const nextCursor = hasMore && last ? formatSessionCursor(last.received_at_cursor, last.id) : null;
         return json(200, { sessions, nextCursor }, origin);
       } catch (error) {
         return authFailure(error, "Session storage is unavailable", origin);
