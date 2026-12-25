@@ -44,7 +44,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : this.roomNumber === 4 ? "1.18.0" : this.roomNumber === 3 ? "1.17.0" : this.roomNumber === 2 ? "1.16.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -64,6 +64,23 @@ export class AssessmentRoom {
     this.recheckCount = 0;
     this.memorySequence = [];
     this.memoryResponseIndex = 0;
+    this.searchTargetSchedule = this.roomNumber === 2 ? (() => {
+      const positions = Array.from({ length: 12 }, (_, index) => index);
+      for (let index = positions.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [positions[index], positions[swapIndex]] = [positions[swapIndex], positions[index]];
+      }
+      return Array.from({ length: this.trialCount }, (_, index) => positions[index % positions.length]);
+    })() : null;
+    this.searchTargetIndex = null;
+    this.searchItems = [];
+    this.routeBlockedCells = new Set(["4,1", "3,1", "1,0", "1,1", "1,3", "2,3", "3,3", "3,4"]);
+    this.routeStart = [4, 0];
+    this.routeGoal = [0, 4];
+    this.routeSolution = [[4,0],[3,0],[2,0],[2,1],[2,2],[1,2],[0,2],[0,3],[0,4]];
+    this.routePath = [];
+    this.routeStartedAt = 0;
+    this.routeOptimalLength = this.routeSolution.length - 1;
     this.memoryPhase = "idle";
     this.memoryIndex = 0;
     this.memoryFlashOn = false;
@@ -183,6 +200,57 @@ export class AssessmentRoom {
     return object;
   }
 
+  removeDefaultOptions() {
+    OPTION_IDS.forEach((id) => {
+      const object = this.objects[id];
+      if (object) { this.scene.remove(object); delete this.objects[id]; }
+    });
+  }
+
+  buildVisualSearchBoard() {
+    const targetGeometry = new THREE.TorusGeometry(0.58, 0.18, 12, 28);
+    const distractorGeometry = new THREE.DodecahedronGeometry(0.62, 0);
+    const positions = [];
+    for (const z of [-1.8, 1.4, 4.6]) for (const x of [-5.4, -1.8, 1.8, 5.4]) positions.push([x, 1.15, z]);
+    this.searchItems = positions.map((position, index) => {
+      const object = new THREE.Mesh(index === 0 ? targetGeometry : distractorGeometry,
+        new THREE.MeshStandardMaterial({ color: index === 0 ? this.environmentProfile.accent : 0x9aa8b2,
+          roughness: 0.52, metalness: 0.12, emissive: index === 0 ? this.environmentProfile.accent : 0x26313a,
+          emissiveIntensity: 0.12 }));
+      object.position.set(...position);
+      object.rotation.set(0.12 * (index % 3), 0.24 * (index % 4), 0);
+      this.add("ASSESSMENT_SEARCH_ITEM_" + index, object);
+      return object;
+    });
+    this.searchTargetGeometry = targetGeometry;
+    this.searchDistractorGeometry = distractorGeometry;
+  }
+
+  buildMemoryResponseStation() {
+    const colors = [0x4d9fd2, 0xd58d55, 0x83a96e];
+    OPTION_IDS.slice(0, 3).forEach((id, index) => {
+      const button = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 18),
+        new THREE.MeshStandardMaterial({ color: colors[index], emissive: colors[index], emissiveIntensity: 0.22, roughness: 0.35, metalness: 0.08 }));
+      button.position.set((index - 1) * 2.5, 1.0, 1.5);
+      this.add(id, button);
+    });
+  }
+
+  buildSpatialPlanningBoard() {
+    const blockedMaterial = new THREE.MeshStandardMaterial({ color: 0x39463f, roughness: 0.92 });
+    const openMaterial = new THREE.MeshStandardMaterial({ color: 0x718b77, roughness: 0.7, metalness: 0.08 });
+    const startMaterial = new THREE.MeshStandardMaterial({ color: 0x5ca6c8, emissive: 0x24566d, emissiveIntensity: 0.25 });
+    const goalMaterial = new THREE.MeshStandardMaterial({ color: 0xd3ad68, emissive: 0x75521e, emissiveIntensity: 0.25 });
+    for (let row = 0; row < 5; row += 1) for (let column = 0; column < 5; column += 1) {
+      const blocked = this.routeBlockedCells.has(row + "," + column);
+      const material = blocked ? blockedMaterial : (row === 4 && column === 0) ? startMaterial : (row === 0 && column === 4) ? goalMaterial : openMaterial;
+      const tile = new THREE.Mesh(blocked ? new THREE.BoxGeometry(1.05, 0.9, 1.05) : new THREE.CylinderGeometry(0.48, 0.48, 0.18, 20), material);
+      tile.position.set((column - 2) * 1.55, blocked ? 0.48 : 0.22, (row - 2) * 1.55);
+      if (!blocked) this.add("ASSESSMENT_ROUTE_NODE_" + row + "_" + column, tile);
+      else this.scene.add(tile);
+    }
+  }
+
   start(context = {}) {
     this.startedAt = performance.now();
     this.environmentProfile = createAssessmentRoomEnvironment(this.scene, this.roomNumber);
@@ -212,19 +280,16 @@ export class AssessmentRoom {
 
     OPTION_IDS.forEach((id, index) => {
       const color = this.environmentProfile.options[index];
-      const panel = new THREE.Mesh(
-        createAssessmentOptionGeometry(this.roomNumber),
-        new THREE.MeshStandardMaterial({
-          color,
-          roughness: 0.48,
-          metalness: 0.08,
-          emissive: color,
-          emissiveIntensity: 0.08
-        })
-      );
+      const panel = new THREE.Mesh(createAssessmentOptionGeometry(this.roomNumber), new THREE.MeshStandardMaterial({ color, roughness: 0.48, metalness: 0.08, emissive: color, emissiveIntensity: 0.08 }));
       panel.position.set((index - 1.5) * 2.0, 1.25, 0);
       this.add(id, panel);
     });
+    if ([2, 3, 4].includes(this.roomNumber)) {
+      this.removeDefaultOptions();
+      if (this.roomNumber === 2) this.buildVisualSearchBoard();
+      if (this.roomNumber === 3) this.buildMemoryResponseStation();
+      if (this.roomNumber === 4) this.buildSpatialPlanningBoard();
+    }
 
     const exit = new THREE.Mesh(
       new THREE.BoxGeometry(2.6, 2.8, 0.35),
@@ -255,6 +320,17 @@ export class AssessmentRoom {
     this.recheckCount = 0;
     this.uncertaintyPhase = "decision";
     this.responseLatencyTrial = this.roomNumber === 14 ? this.responseLatencySchedule[this.trialIndex] : null;
+    if (this.roomNumber === 2) {
+      this.searchTargetIndex = this.searchTargetSchedule[this.trialIndex];
+      this.searchItems.forEach((item, index) => {
+        const isTarget = index === this.searchTargetIndex;
+        item.geometry = isTarget ? this.searchTargetGeometry : this.searchDistractorGeometry;
+        item.material.color.setHex(isTarget ? this.environmentProfile.accent : 0x9aa8b2);
+        item.material.emissive.setHex(isTarget ? this.environmentProfile.accent : 0x26313a);
+        item.rotation.set(0.12 * (index % 3), 0.24 * ((index + this.trialIndex) % 4), 0);
+      });
+    }
+    if (this.roomNumber === 4) { this.routePath = []; this.routeStartedAt = performance.now(); }
     this.approachAvoidanceTrial = this.roomNumber === 16 ? this.approachAvoidanceSchedule[this.trialIndex] : null;
     this.delayChoiceTrial = this.roomNumber === 17 ? this.delayChoiceSchedule[this.trialIndex] : null;
     this.responseInhibitionTrial = this.roomNumber === 15 ? this.responseInhibitionSchedule[this.trialIndex] : null;
@@ -322,7 +398,7 @@ export class AssessmentRoom {
       : null;
     this.routeCosts = this.roomNumber === 4 ? [[4,2,5],[3,5,2],[2,4,3],[5,3,4],[3,2,4],[4,5,2]][this.trialIndex] : null;
     this.expectedOption = this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple" ? 1
-      : preferenceOnly || ambiguous || this.noGo || memoryTask
+      : preferenceOnly || ambiguous || this.noGo || memoryTask || this.roomNumber === 2 || this.roomNumber === 4
       ? null
       : this.roomNumber === 4 ? this.routeCosts.indexOf(Math.min(...this.routeCosts))
       : this.roomNumber === 13 ? (this.trialIndex < 9 ? 1 : 2)
@@ -331,9 +407,10 @@ export class AssessmentRoom {
       : this.roomNumber === 20 ? this.integratedCheckTrial.expectedOption
       : this.roomNumber === 9 ? (this.trialIndex * 5 + Math.floor(this.trialIndex / 4) * 2 + 1) % 3
       : (this.trialIndex * 2 + this.roomNumber) % 3;
-    const cueIndex = this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption;
-    const cueColor = this.noGo ? 0x252b32 : (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple") ? 0xf2f2f2 : (ambiguous || preferenceOnly || memoryTask || (this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient")) ? 0x89919a : COLORS[cueIndex];
+    const cueIndex = Number.isInteger(this.expectedOption) && this.expectedOption < 3 ? (this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption) : null;
+    const cueColor = this.noGo ? 0x252b32 : (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple") ? 0xf2f2f2 : (ambiguous || preferenceOnly || memoryTask || this.roomNumber === 2 || this.roomNumber === 4 || (this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient")) ? 0x89919a : COLORS[cueIndex];
     this.cue.material.color.setHex(cueColor);
+    if ([2, 4].includes(this.roomNumber)) this.cue.visible = false;
     if (this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only") this.cue.visible = false;
     this.cue.material.emissive.setHex(cueColor);
     if (memoryTask) {
