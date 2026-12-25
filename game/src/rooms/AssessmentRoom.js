@@ -211,7 +211,7 @@ export class AssessmentRoom {
     const targetGeometry = new THREE.TorusGeometry(0.58, 0.18, 12, 28);
     const distractorGeometry = new THREE.DodecahedronGeometry(0.62, 0);
     const positions = [];
-    for (const z of [-1.8, 1.4, 4.6]) for (const x of [-5.4, -1.8, 1.8, 5.4]) positions.push([x, 1.15, z]);
+    for (const z of [-1.0, -2.35, -3.7, -5.05]) for (const x of [-1.25, 0, 1.25]) positions.push([x, 1.15, z]);
     this.searchItems = positions.map((position, index) => {
       const object = new THREE.Mesh(index === 0 ? targetGeometry : distractorGeometry,
         new THREE.MeshStandardMaterial({ color: index === 0 ? this.environmentProfile.accent : 0x9aa8b2,
@@ -231,7 +231,7 @@ export class AssessmentRoom {
     OPTION_IDS.slice(0, 3).forEach((id, index) => {
       const button = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 18),
         new THREE.MeshStandardMaterial({ color: colors[index], emissive: colors[index], emissiveIntensity: 0.22, roughness: 0.35, metalness: 0.08 }));
-      button.position.set((index - 1) * 2.5, 1.0, 1.5);
+      button.position.set((index - 1) * 1.25, 0.9, -1.35);
       this.add(id, button);
     });
   }
@@ -244,8 +244,8 @@ export class AssessmentRoom {
     for (let row = 0; row < 5; row += 1) for (let column = 0; column < 5; column += 1) {
       const blocked = this.routeBlockedCells.has(row + "," + column);
       const material = blocked ? blockedMaterial : (row === 4 && column === 0) ? startMaterial : (row === 0 && column === 4) ? goalMaterial : openMaterial;
-      const tile = new THREE.Mesh(blocked ? new THREE.BoxGeometry(1.05, 0.9, 1.05) : new THREE.CylinderGeometry(0.48, 0.48, 0.18, 20), blocked ? material : material.clone());
-      tile.position.set((column - 2) * 1.55, blocked ? 0.48 : 0.22, (row - 2) * 1.55);
+      const tile = new THREE.Mesh(blocked ? new THREE.BoxGeometry(0.52, 0.58, 0.52) : new THREE.CylinderGeometry(0.22, 0.22, 0.12, 20), blocked ? material : material.clone());
+      tile.position.set((column - 2) * 0.72, blocked ? 0.32 : 0.12, -4.38 + row * 0.72);
       if (!blocked) this.add("ASSESSMENT_ROUTE_NODE_" + row + "_" + column, tile);
       else this.scene.add(tile);
     }
