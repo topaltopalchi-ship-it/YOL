@@ -64,6 +64,11 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   assert.equal(room.environmentProfile?.id, ROOM_ENVIRONMENT_THEMES[roomNumber].id, `Room ${roomNumber} must activate its own visual profile`);
   assert.ok(room.cue?.geometry, `Room ${roomNumber} must create a room-specific cue geometry`);
   for (let trial = 0; trial < room.trialCount; trial += 1) {
+    if (roomNumber === 11) assert.equal(room.flankerArrows?.length, 5, "Room 11 must render a five-arrow flanker stimulus");
+    if (roomNumber === 12) assert.equal(room.evidenceQualityCards?.length, 3, "Room 12 must render three evidence-quality cards");
+    if (roomNumber === 13) assert.equal(room.contingencyMarkers?.length, 3, "Room 13 must render a three-position rule-mapping board");
+    if (roomNumber === 14) assert.equal(room.timingDialMarks?.length, 12, "Room 14 must render a timing dial");
+    if (roomNumber === 15) assert.equal(Boolean(room.objects.ASSESSMENT_OPTION_B) && !room.objects.ASSESSMENT_OPTION_A && !room.objects.ASSESSMENT_OPTION_C, true, "Room 15 must use one central response button");
     if (roomNumber === 2) {
       room.choose("ASSESSMENT_SEARCH_ITEM_" + room.searchTargetIndex);
       continue;
@@ -129,7 +134,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     if (roomNumber === 15) {
       room.noGoDeadline = room.noGo ? 0 : room.noGoDeadline;
       if (room.noGo) room.update();
-      else room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+      else room.choose("ASSESSMENT_OPTION_B");
       continue;
     }
     if (roomNumber === 18) {
@@ -158,8 +163,8 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 25);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.20.0", "1.21.0", "1.22.0", "1.23.0", "1.24.0", "1.7.0", "1.8.0", "1.9.0"]);
-assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.20.0", "1.21.0", "1.22.0", "1.23.0", "1.24.0", "1.25.0", "1.26.0", "1.27.0", "1.28.0", "1.29.0", "1.7.0", "1.8.0", "1.9.0"]);
+assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.26.0"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
 
