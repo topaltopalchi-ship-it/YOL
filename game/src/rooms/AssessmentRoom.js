@@ -526,6 +526,9 @@ export class AssessmentRoom {
 
   buildContingencyLearningStation() {
     this.contingencyMarkers = [];
+    this.contingencyRuleBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 22, 16), new THREE.MeshStandardMaterial({ color: 0xc28b48, emissive: 0x6a4b22, emissiveIntensity: 0.22, roughness: 0.35 }));
+    this.contingencyRuleBeacon.position.set(0, 2.45, -3.2);
+    this.scene.add(this.contingencyRuleBeacon);
     const colors = [0x4b91c8, 0xc28b48, 0x7d9b78];
     OPTION_IDS.slice(0, 3).forEach((id, index) => {
       const x = (index - 1) * 1.48;
@@ -550,13 +553,16 @@ export class AssessmentRoom {
   }
 
   refreshContingencyLearningStation() {
-    if (!this.contingencyMarkers) return;
-    this.contingencyMarkers.forEach((marker, index) => {
-      const active = index === this.expectedOption;
-      marker.material.color.setHex(active ? 0xf0d49a : 0x68777a);
-      marker.material.emissive.setHex(active ? 0x876b3c : 0x1b2428);
-      marker.material.emissiveIntensity = active ? 0.5 : 0.05;
-      marker.scale.setScalar(active ? 1.14 : 0.9);
+    if (!this.contingencyRuleBeacon) return;
+    const targetColor = this.trialIndex < 9 ? COLORS[1] : COLORS[2];
+    this.contingencyRuleBeacon.material.color.setHex(targetColor);
+    this.contingencyRuleBeacon.material.emissive.setHex(targetColor);
+    this.contingencyRuleBeacon.material.emissiveIntensity = this.trialIndex === 9 ? 0.72 : 0.32;
+    this.contingencyMarkers?.forEach((marker) => {
+      marker.material.color.setHex(0x68777a);
+      marker.material.emissive.setHex(0x1b2428);
+      marker.material.emissiveIntensity = 0.05;
+      marker.scale.setScalar(0.9);
     });
   }
 
@@ -732,7 +738,7 @@ export class AssessmentRoom {
 
   refreshIntegratedChallengeStation() {
     if (!this.integratedZones || !this.integratedCheckTrial) return;
-    const activeIndex = this.integratedCheckTrial.expectedOption;
+    const activeIndex = ({ attention_anchor: 0, rule_mapping_anchor: 1, distractor_anchor: 2 })[this.integratedCheckTrial.familyId] ?? 0;
     this.integratedZones.forEach((zone, index) => {
       const active = index === activeIndex;
       zone.scale.setScalar(active ? 1.08 : 0.92);
@@ -942,7 +948,7 @@ export class AssessmentRoom {
     const cueIndex = Number.isInteger(this.expectedOption) && this.expectedOption < 3 ? (this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption) : null;
     const cueColor = this.noGo ? 0x252b32 : (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple") ? 0xf2f2f2 : (ambiguous || preferenceOnly || memoryTask || this.roomNumber === 2 || this.roomNumber === 4 || (this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient")) ? 0x89919a : COLORS[cueIndex];
     this.cue.material.color.setHex(cueColor);
-    if ([2, 4, 11, 12, 13, 15].includes(this.roomNumber)) this.cue.visible = false;
+    if ([2, 4, 11, 13, 15].includes(this.roomNumber)) this.cue.visible = false;
     if (this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only") this.cue.visible = false;
     this.cue.material.emissive.setHex(cueColor);
     if (memoryTask) {
