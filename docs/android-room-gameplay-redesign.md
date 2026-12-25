@@ -36,10 +36,16 @@ Status: implementation specification for the Android gameplay redesign. This doc
 | 19 | Cognitive flexibility | A rule-switching board. The current rule is visibly stated and changes in controlled blocks; the player must adapt to the new rule. | Switch cost, repeat/switch accuracy, perseverative errors |
 | 20 | Integrated consistency check | A short mixed-task finale that reuses familiar task families in a new order and includes matched anchor trials. | Anchor agreement, task-family consistency, missing responses |
 
+## Current implementation status (2026-12-25)
+
+- A working branch and draft PR #32 contain the first interaction prototypes for rooms 02–04: 12-item visual search, randomized color-sequence recall, and a 5×5 route-planning maze with adjacent-step validation and visible path feedback.
+- The first three task versions are recorded as 1.16.0, 1.17.0, and 1.18.0. Existing room IDs and the `ASSESSMENT_RESPONSE` event family are retained.
+- Test cases have been added for successful interactions, an incorrect visual-search choice, invalid route starts, non-adjacent route steps, and session/report counts. CI has not yet executed these tests; physical Android verification is also pending.
+
 ## Implementation phases
 
 1. **Visual foundation:** finish and validate the existing room-specific environment work in PR #31. It adds 20 separate room profiles, architecture, cue shapes, and option geometry; it is a visual foundation only, not a complete gameplay redesign.
-2. **Distinct interactions:** replace the common four-panel interaction where appropriate with room-specific controls and task loops. Start with rooms 02–04 (visual search, sequence recall, route planning), then implement the remaining rooms in small testable groups.
+2. **Distinct interactions:** replace the common four-panel interaction where appropriate with room-specific controls and task loops. Rooms 02–04 are the first implemented prototypes; continue with the remaining rooms in small testable groups.
 3. **Event compatibility:** retain the current event contract and append explicit fields for new mechanics. Do not silently rename or remove existing fields.
 4. **Android validation:** run assessment tests and Android build in CI, then verify install, touch interaction, orientation, pause/resume, memory use, and 20-room completion on a physical Android device (Galaxy A34 target).
 5. **Clinical review:** obtain qualified psychological/psychometric review before describing any task as a validated instrument or using thresholds for clinical decisions.
