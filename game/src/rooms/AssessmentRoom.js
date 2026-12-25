@@ -220,8 +220,8 @@ export class AssessmentRoom {
     for (const z of [-1.0, -2.35, -3.7, -5.05]) for (const x of [-0.95, 0, 0.95]) positions.push([x, 1.15, z]);
     this.searchItems = positions.map((position, index) => {
       const object = new THREE.Mesh(index === 0 ? targetGeometry : distractorGeometry,
-        new THREE.MeshStandardMaterial({ color: index === 0 ? this.environmentProfile.accent : 0x9aa8b2,
-          roughness: 0.52, metalness: 0.12, emissive: index === 0 ? this.environmentProfile.accent : 0x26313a,
+        new THREE.MeshStandardMaterial({ color: this.environmentProfile.accent,
+          roughness: 0.52, metalness: 0.12, emissive: this.environmentProfile.accent,
           emissiveIntensity: 0.12 }));
       object.position.set(...position);
       object.rotation.set(0.12 * (index % 3), 0.24 * (index % 4), 0);
@@ -343,8 +343,8 @@ export class AssessmentRoom {
       this.searchItems.forEach((item, index) => {
         const isTarget = index === this.searchTargetIndex;
         item.geometry = isTarget ? this.searchTargetGeometry : this.searchDistractorGeometry;
-        item.material.color.setHex(isTarget ? this.environmentProfile.accent : 0x9aa8b2);
-        item.material.emissive.setHex(isTarget ? this.environmentProfile.accent : 0x26313a);
+        item.material.color.setHex(this.environmentProfile.accent);
+        item.material.emissive.setHex(this.environmentProfile.accent);
         item.rotation.set(0.12 * (index % 3), 0.24 * ((index + this.trialIndex) % 4), 0);
       });
     }
