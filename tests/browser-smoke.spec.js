@@ -93,8 +93,16 @@ async function completeAssessmentRoom(page, roomNumber) {
       continue;
     }
 
-    if (roomNumber === 5 && current.trialIndex === 0) {
-      await interact(page, "ASSESSMENT_RECHECK");
+    if (roomNumber === 5) {
+      for (let cardIndex = 0; cardIndex < 3; cardIndex += 1) {
+        await interact(page, "ASSESSMENT_EVIDENCE_CARD_" + cardIndex);
+      }
+      if (current.trialIndex === 0) await interact(page, "ASSESSMENT_RECHECK");
+    }
+    if (roomNumber === 6) {
+      for (let clueIndex = 0; clueIndex < 3; clueIndex += 1) {
+        await interact(page, "ASSESSMENT_AMBIGUITY_CLUE_" + clueIndex);
+      }
     }
 
     if (roomNumber === 12 && current.uncertaintyPhase === "confidence") {
