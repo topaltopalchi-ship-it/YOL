@@ -44,7 +44,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : this.roomNumber === 4 ? "1.18.0" : this.roomNumber === 3 ? "1.17.0" : this.roomNumber === 2 ? "1.16.0" : this.roomNumber === 5 ? "1.19.0" : this.roomNumber === 6 ? "1.20.0" : this.roomNumber === 7 ? "1.21.0" : this.roomNumber === 8 ? "1.22.0" : this.roomNumber === 9 ? "1.23.0" : this.roomNumber === 10 ? "1.24.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 11 ? "1.25.0" : this.roomNumber === 12 ? "1.26.0" : this.roomNumber === 13 ? "1.27.0" : this.roomNumber === 14 ? "1.28.0" : this.roomNumber === 15 ? "1.29.0" : this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : this.roomNumber === 4 ? "1.18.0" : this.roomNumber === 3 ? "1.17.0" : this.roomNumber === 2 ? "1.16.0" : this.roomNumber === 5 ? "1.19.0" : this.roomNumber === 6 ? "1.20.0" : this.roomNumber === 7 ? "1.21.0" : this.roomNumber === 8 ? "1.22.0" : this.roomNumber === 9 ? "1.23.0" : this.roomNumber === 10 ? "1.24.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -416,6 +416,162 @@ export class AssessmentRoom {
     });
   }
 
+
+  buildFlankerTaskScene() {
+    const makeArrow = (x) => {
+      const group = new THREE.Group();
+      const material = new THREE.MeshStandardMaterial({ color: 0xe6e9e4, emissive: 0x64736d, emissiveIntensity: 0.18, roughness: 0.42 });
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.58, 0.14), material);
+      shaft.position.y = -0.06;
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.42, 3), material.clone());
+      head.position.y = 0.38;
+      group.add(shaft, head);
+      group.position.set(x, 1.85, -3.25);
+      group.scale.setScalar(0.82);
+      this.scene.add(group);
+      return group;
+    };
+    this.flankerArrows = [-1.55, -0.78, 0, 0.78, 1.55].map(makeArrow);
+    this.flankerDirectionRotation = [Math.PI / 2, 0, -Math.PI / 2];
+    this.flankerResponsePads = [];
+    OPTION_IDS.slice(0, 3).forEach((id, index) => {
+      const color = [0x6d9bb4, 0xb9a176, 0x7d9b78][index];
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.56, 0.2, 28),
+        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.2, roughness: 0.42 }));
+      pad.position.set((index - 1) * 1.42, 0.38, -5.15);
+      this.add(id, pad);
+      this.flankerResponsePads.push(pad);
+    });
+  }
+
+  refreshFlankerStimulus() {
+    if (!this.flankerArrows?.length) return;
+    const targetDirection = Number.isInteger(this.expectedOption) ? this.expectedOption : 1;
+    const flankDirection = this.flankerCondition === "congruent" ? targetDirection
+      : this.flankerCondition === "incongruent" ? (targetDirection + 1) % 3 : 1;
+    this.flankerArrows.forEach((arrow, index) => {
+      const direction = index === 2 ? targetDirection : flankDirection;
+      arrow.rotation.z = this.flankerDirectionRotation[direction];
+      const material = arrow.children[0]?.material;
+      if (material) {
+        material.color.setHex(index === 2 ? 0xf1d49a : 0x82919a);
+        material.emissive.setHex(index === 2 ? 0x79613b : 0x27323a);
+      }
+    });
+  }
+
+  buildEvidenceQualityStation() {
+    this.evidenceQualityCards = [];
+    const cardColors = [0x7897a9, 0xa18e70, 0x829b82];
+    for (let index = 0; index < 3; index += 1) {
+      const group = new THREE.Group();
+      const material = new THREE.MeshStandardMaterial({ color: cardColors[index], emissive: cardColors[index], emissiveIntensity: 0.12, roughness: 0.72 });
+      const card = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.22, 0.14), material);
+      group.add(card);
+      for (let line = 0; line < 3; line += 1) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.54 - line * 0.07, 0.055, 0.035),
+          new THREE.MeshStandardMaterial({ color: 0xe5e8e2, roughness: 0.9 }));
+        bar.position.set(0, 0.26 - line * 0.22, 0.09);
+        group.add(bar);
+      }
+      group.position.set((index - 1) * 1.22, 1.72, -3.25);
+      this.scene.add(group);
+      this.evidenceQualityCards.push({ group, material });
+    }
+    this.buildResponseOrbs();
+  }
+
+  refreshEvidenceQualityStation() {
+    if (!this.evidenceQualityCards) return;
+    const quality = this.uncertaintyTrial?.informationQuality;
+    const intensity = quality === "high" ? 0.38 : quality === "medium" ? 0.2 : 0.07;
+    this.evidenceQualityCards.forEach((card, index) => {
+      card.material.emissiveIntensity = quality === "insufficient" ? 0.025 : intensity * (index === 0 ? 1 : index === 1 ? 0.82 : 0.64);
+      card.group.scale.setScalar(quality === "high" ? 1.04 : quality === "medium" ? 1 : 0.96);
+    });
+  }
+
+  buildContingencyLearningStation() {
+    this.contingencyMarkers = [];
+    const colors = [0x4b91c8, 0xc28b48, 0x7d9b78];
+    OPTION_IDS.slice(0, 3).forEach((id, index) => {
+      const x = (index - 1) * 1.48;
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.62, 0.26, 28),
+        new THREE.MeshStandardMaterial({ color: 0x59666a, metalness: 0.25, roughness: 0.55 }));
+      plinth.position.set(x, 0.28, -4.7);
+      this.scene.add(plinth);
+      const token = new THREE.Mesh(new THREE.IcosahedronGeometry(0.38, 1),
+        new THREE.MeshStandardMaterial({ color: colors[index], emissive: colors[index], emissiveIntensity: 0.16, roughness: 0.4 }));
+      token.position.set(x, 1.12, -3.5);
+      this.scene.add(token);
+      const marker = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.07, 10, 28),
+        new THREE.MeshStandardMaterial({ color: 0xd7d8ca, emissive: 0x2d3530, emissiveIntensity: 0.06 }));
+      marker.position.set(x, 1.12, -3.5);
+      this.scene.add(marker);
+      this.contingencyMarkers.push(marker);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.56, 0.2, 28),
+        new THREE.MeshStandardMaterial({ color: colors[index], emissive: colors[index], emissiveIntensity: 0.2, roughness: 0.42 }));
+      pad.position.set(x, 0.42, -5.45);
+      this.add(id, pad);
+    });
+  }
+
+  refreshContingencyLearningStation() {
+    if (!this.contingencyMarkers) return;
+    this.contingencyMarkers.forEach((marker, index) => {
+      const active = index === this.expectedOption;
+      marker.material.color.setHex(active ? 0xf0d49a : 0x68777a);
+      marker.material.emissive.setHex(active ? 0x876b3c : 0x1b2428);
+      marker.material.emissiveIntensity = active ? 0.5 : 0.05;
+      marker.scale.setScalar(active ? 1.14 : 0.9);
+    });
+  }
+
+  buildReactionTimeStation() {
+    const dialMaterial = new THREE.MeshStandardMaterial({ color: 0x87969a, metalness: 0.48, roughness: 0.4 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.075, 12, 48), dialMaterial);
+    ring.position.set(0, 2.0, -3.25);
+    this.scene.add(ring);
+    this.timingDialMarks = [];
+    for (let index = 0; index < 12; index += 1) {
+      const angle = index * Math.PI / 6;
+      const mark = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.25, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0xa8b1aa, roughness: 0.55 }));
+      mark.position.set(Math.sin(angle) * 0.78, 2.0 + Math.cos(angle) * 0.78, -3.25);
+      mark.rotation.z = -angle;
+      this.scene.add(mark);
+      this.timingDialMarks.push(mark);
+    }
+    this.buildResponseOrbs(OPTION_IDS.slice(0, 3));
+  }
+
+  buildGoNoGoStation() {
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.25, 0.34),
+      new THREE.MeshStandardMaterial({ color: 0x303a3e, metalness: 0.22, roughness: 0.58 }));
+    housing.position.set(0, 1.8, -3.45);
+    this.scene.add(housing);
+    const makeLamp = (color, y) => {
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 18),
+        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.04, roughness: 0.28 }));
+      lamp.position.set(0, y, -3.22);
+      this.scene.add(lamp);
+      return lamp;
+    };
+    this.goNoGoLamps = { go: makeLamp(0x53a879, 2.25), stop: makeLamp(0xc45d50, 1.35) };
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.9, 0.26, 32),
+      new THREE.MeshStandardMaterial({ color: 0x66977e, emissive: 0x315e47, emissiveIntensity: 0.24, roughness: 0.38 }));
+    pad.position.set(0, 0.42, -5.25);
+    this.add("ASSESSMENT_OPTION_B", pad);
+  }
+
+  refreshGoNoGoStation() {
+    if (!this.goNoGoLamps) return;
+    this.goNoGoLamps.go.material.emissiveIntensity = this.noGo ? 0.025 : 0.72;
+    this.goNoGoLamps.stop.material.emissiveIntensity = this.noGo ? 0.72 : 0.025;
+    this.goNoGoLamps.go.scale.setScalar(this.noGo ? 0.88 : 1.08);
+    this.goNoGoLamps.stop.scale.setScalar(this.noGo ? 1.08 : 0.88);
+  }
+
   recordEvidenceCard(index) {
     if (this.roomNumber !== 5 || this.completed || !Number.isInteger(index) || index < 0 || index > 2) return;
     this.evidenceCardViewCount += 1;
@@ -473,7 +629,7 @@ export class AssessmentRoom {
       panel.position.set((index - 1.5) * 2.0, 1.25, 0);
       this.add(id, panel);
     });
-    if ([2, 3, 4, 5, 6, 7, 8, 9, 10].includes(this.roomNumber)) {
+    if ([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].includes(this.roomNumber)) {
       this.removeDefaultOptions();
       if (this.roomNumber === 2) this.buildVisualSearchBoard();
       if (this.roomNumber === 3) this.buildMemoryResponseStation();
@@ -484,6 +640,11 @@ export class AssessmentRoom {
       if (this.roomNumber === 8) this.buildSelfReportScale();
       if (this.roomNumber === 9) this.buildSustainedAttentionLane();
       if (this.roomNumber === 10) this.buildConsistencyComparisonStation();
+      if (this.roomNumber === 11) this.buildFlankerTaskScene();
+      if (this.roomNumber === 12) this.buildEvidenceQualityStation();
+      if (this.roomNumber === 13) this.buildContingencyLearningStation();
+      if (this.roomNumber === 14) this.buildReactionTimeStation();
+      if (this.roomNumber === 15) this.buildGoNoGoStation();
     }
 
     const exit = new THREE.Mesh(
@@ -590,7 +751,7 @@ export class AssessmentRoom {
       ? { ...CONSISTENCY_ITEMS[consistencyOrder[this.trialIndex]], repetitionIndex: this.trialIndex < 6 ? 1 : 2, formId: this.trialIndex < 6 ? "FORM_A" : "FORM_B" }
       : null;
     this.routeCosts = this.roomNumber === 4 ? [[4,2,5],[3,5,2],[2,4,3],[5,3,4],[3,2,4],[4,5,2]][this.trialIndex] : null;
-    this.expectedOption = this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple" ? 1
+    this.expectedOption = this.roomNumber === 15 ? 1 : this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple" ? 1
       : preferenceOnly || ambiguous || this.noGo || memoryTask || this.roomNumber === 2 || this.roomNumber === 4
       ? null
       : this.roomNumber === 4 ? this.routeCosts.indexOf(Math.min(...this.routeCosts))
@@ -603,7 +764,7 @@ export class AssessmentRoom {
     const cueIndex = Number.isInteger(this.expectedOption) && this.expectedOption < 3 ? (this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption) : null;
     const cueColor = this.noGo ? 0x252b32 : (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple") ? 0xf2f2f2 : (ambiguous || preferenceOnly || memoryTask || this.roomNumber === 2 || this.roomNumber === 4 || (this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient")) ? 0x89919a : COLORS[cueIndex];
     this.cue.material.color.setHex(cueColor);
-    if ([2, 4].includes(this.roomNumber)) this.cue.visible = false;
+    if ([2, 4, 11, 12, 13, 15].includes(this.roomNumber)) this.cue.visible = false;
     if (this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only") this.cue.visible = false;
     this.cue.material.emissive.setHex(cueColor);
     if (memoryTask) {
@@ -619,6 +780,10 @@ export class AssessmentRoom {
       this.memoryNextAt = this.trialInitiatedAt + 350;
       this.cue.visible = false;
     }
+    if (this.roomNumber === 11) { this.refreshFlankerStimulus(); if (this.distractorCue) this.distractorCue.visible = false; }
+    if (this.roomNumber === 12) { this.refreshEvidenceQualityStation(); if (this.distractorCue) this.distractorCue.visible = false; }
+    if (this.roomNumber === 13) this.refreshContingencyLearningStation();
+    if (this.roomNumber === 15) this.refreshGoNoGoStation();
     if (this.roomNumber === 19 && this.cognitiveFlexibilityRuleTransitionType === "switch") {
       this.tracker.log("ASSESSMENT_RULE_CHANGE_SIGNALLED", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, previousRule: this.cognitiveFlexibilitySchedule[this.trialIndex - 1], newRule: this.rule, ruleChangeSignaled: true, ruleTransitionType: "switch" });
     }
@@ -637,6 +802,7 @@ export class AssessmentRoom {
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType, randomizedTrialIndex: this.trialIndex + 1 } : {}),
       distractorIndex: this.roomNumber === 11 ? (this.flankerCondition === "congruent" ? cueIndex : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null) : null,
       distractorCondition: this.flankerCondition,
+      ...(this.roomNumber >= 11 && this.roomNumber <= 15 ? { interactionStation: ({11:"flanker_arrow_array",12:"evidence_quality_and_confidence",13:"contingency_mapping_board",14:"variable_foreperiod_dial",15:"single_action_go_no_go_signal"}[this.roomNumber]) } : {}),
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
       ...(this.flankerCondition ? { distractorCondition: this.flankerCondition } : {}),
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
