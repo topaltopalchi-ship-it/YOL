@@ -44,7 +44,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = this.roomNumber === 16 ? "1.30.0" : this.roomNumber === 17 ? "1.31.0" : this.roomNumber === 18 ? "1.32.0" : this.roomNumber === 19 ? "1.33.0" : this.roomNumber === 20 ? "1.34.0" : this.roomNumber === 11 ? "1.25.0" : this.roomNumber === 12 ? "1.26.0" : this.roomNumber === 13 ? "1.27.0" : this.roomNumber === 14 ? "1.28.0" : this.roomNumber === 15 ? "1.29.0" : this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : this.roomNumber === 4 ? "1.18.0" : this.roomNumber === 3 ? "1.17.0" : this.roomNumber === 2 ? "1.16.0" : this.roomNumber === 5 ? "1.19.0" : this.roomNumber === 6 ? "1.20.0" : this.roomNumber === 7 ? "1.21.0" : this.roomNumber === 8 ? "1.22.0" : this.roomNumber === 9 ? "1.23.0" : this.roomNumber === 10 ? "1.24.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 1 ? "1.35.0" : this.roomNumber === 16 ? "1.30.0" : this.roomNumber === 17 ? "1.31.0" : this.roomNumber === 18 ? "1.32.0" : this.roomNumber === 19 ? "1.33.0" : this.roomNumber === 20 ? "1.34.0" : this.roomNumber === 11 ? "1.25.0" : this.roomNumber === 12 ? "1.26.0" : this.roomNumber === 13 ? "1.27.0" : this.roomNumber === 14 ? "1.28.0" : this.roomNumber === 15 ? "1.29.0" : this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : this.roomNumber === 4 ? "1.18.0" : this.roomNumber === 3 ? "1.17.0" : this.roomNumber === 2 ? "1.16.0" : this.roomNumber === 5 ? "1.19.0" : this.roomNumber === 6 ? "1.20.0" : this.roomNumber === 7 ? "1.21.0" : this.roomNumber === 8 ? "1.22.0" : this.roomNumber === 9 ? "1.23.0" : this.roomNumber === 10 ? "1.24.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -417,6 +417,38 @@ export class AssessmentRoom {
   }
 
 
+
+  buildRadarTargetStation() {
+    const ringMaterial = new THREE.MeshStandardMaterial({ color: 0x71868b, metalness: 0.48, roughness: 0.42, emissive: 0x273b42, emissiveIntensity: 0.16 });
+    [0.72, 1.08, 1.42].forEach((radius, index) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.035, 8, 48), ringMaterial.clone());
+      ring.position.set(0, 2.0 + index * 0.015, -3.2);
+      this.scene.add(ring);
+    });
+    this.radarBeacons = [];
+    const colors = [0x4b91c8, 0xc28b48, 0x7d9b78];
+    [-1.18, 0, 1.18].forEach((x, index) => {
+      const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 1),
+        new THREE.MeshStandardMaterial({ color: colors[index], emissive: colors[index], emissiveIntensity: 0.08, roughness: 0.35 }));
+      beacon.position.set(x, 1.3, -3.35);
+      this.scene.add(beacon);
+      this.radarBeacons.push(beacon);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.56, 0.2, 28),
+        new THREE.MeshStandardMaterial({ color: colors[index], emissive: colors[index], emissiveIntensity: 0.2, roughness: 0.42 }));
+      pad.position.set(x, 0.4, -5.15);
+      this.add(OPTION_IDS[index], pad);
+    });
+  }
+
+  refreshRadarTargetStation() {
+    if (!this.radarBeacons) return;
+    this.radarBeacons.forEach((beacon, index) => {
+      const active = !this.noGo && index === this.expectedOption;
+      beacon.material.emissiveIntensity = active ? 0.72 : 0.045;
+      beacon.scale.setScalar(active ? 1.18 : 0.82);
+    });
+  }
+
   buildFlankerTaskScene() {
     const makeArrow = (x) => {
       const group = new THREE.Group();
@@ -766,8 +798,9 @@ export class AssessmentRoom {
       panel.position.set((index - 1.5) * 2.0, 1.25, 0);
       this.add(id, panel);
     });
-    if ([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].includes(this.roomNumber)) {
+    if ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].includes(this.roomNumber)) {
       this.removeDefaultOptions();
+      if (this.roomNumber === 1) this.buildRadarTargetStation();
       if (this.roomNumber === 2) this.buildVisualSearchBoard();
       if (this.roomNumber === 3) this.buildMemoryResponseStation();
       if (this.roomNumber === 4) this.buildSpatialPlanningBoard();
@@ -925,6 +958,7 @@ export class AssessmentRoom {
       this.memoryNextAt = this.trialInitiatedAt + 350;
       this.cue.visible = false;
     }
+    if (this.roomNumber === 1) this.refreshRadarTargetStation();
     if (this.roomNumber === 11) { this.refreshFlankerStimulus(); if (this.distractorCue) this.distractorCue.visible = false; }
     if (this.roomNumber === 12) { this.refreshEvidenceQualityStation(); if (this.distractorCue) this.distractorCue.visible = false; }
     if (this.roomNumber === 13) this.refreshContingencyLearningStation();
@@ -949,7 +983,7 @@ export class AssessmentRoom {
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType, randomizedTrialIndex: this.trialIndex + 1 } : {}),
       distractorIndex: this.roomNumber === 11 ? (this.flankerCondition === "congruent" ? cueIndex : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null) : null,
       distractorCondition: this.flankerCondition,
-      ...(this.roomNumber >= 11 && this.roomNumber <= 20 ? { interactionStation: ({11:"flanker_arrow_array",12:"evidence_quality_and_confidence",13:"contingency_mapping_board",14:"variable_foreperiod_dial",15:"single_action_go_no_go_signal",16:"route_preference_paths",17:"delayed_reward_towers",18:"dual_attention_console",19:"rule_switching_board",20:"integrated_challenge_zones"}[this.roomNumber]) } : {}),
+      ...(this.roomNumber >= 1 && this.roomNumber <= 20 ? { interactionStation: ({1:"radar_color_target_selection",11:"flanker_arrow_array",12:"evidence_quality_and_confidence",13:"contingency_mapping_board",14:"variable_foreperiod_dial",15:"single_action_go_no_go_signal",16:"route_preference_paths",17:"delayed_reward_towers",18:"dual_attention_console",19:"rule_switching_board",20:"integrated_challenge_zones"}[this.roomNumber]) } : {}),
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
       ...(this.flankerCondition ? { distractorCondition: this.flankerCondition } : {}),
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
@@ -1005,7 +1039,7 @@ export class AssessmentRoom {
       else if (this.roomNumber === 6) hint.textContent = "سه نشانه را جداگانه بررسی کن؛ ممکن است اطلاعات با هم سازگار نباشند. سپس برداشت خود یا گزینه نامشخص را ثبت کن.";
       else if (this.roomNumber === 3) hint.textContent = this.memoryPhase === "presenting" ? "دنباله کره‌های رنگی را با دقت مشاهده کن؛ پس از پایان نمایش، همان ترتیب را با سه کره پایین صفحه بازسازی کن." : "دنباله را به همان ترتیب با لمس کره‌های آبی، نارنجی و سبز بازسازی کن.";
       else if (this.roomNumber === 4) hint.textContent = "از خانه آبی شروع کن؛ با لمس خانه‌های مجاور از میان دیوارها عبور کن و به مقصد طلایی برس. برای برگشت، خانه قبلی را دوباره لمس کن.";
-      else if (this.noGo) hint.textContent = "این نوبت محرک هدف وجود ندارد؛ هیچ گزینه‌ای را انتخاب نکن. نوبت بعد خودکار آغاز می‌شود.";
+      else if (this.noGo) hint.textContent = this.roomNumber === 1 ? "رادار هدفی نشان نمی‌دهد؛ هیچ‌کدام از دکمه‌های رنگی را لمس نکن." : "این نوبت محرک هدف وجود ندارد؛ هیچ گزینه‌ای را انتخاب نکن. نوبت بعد خودکار آغاز می‌شود.";
       else if (ambiguous) hint.textContent = "نشانه مبهم است؛ اگر اطلاعات کافی نیست، گزینه «نامشخص» را انتخاب کن.";
       else if (this.roomNumber === 13) hint.textContent = this.trialIndex < 9
         ? "قاعده فعلی: محرک نارنجی هدف است. در هر نوبت گزینه هم‌رنگ را انتخاب کن؛ پاسخ‌ها بدون بازخورد ثبت می‌شوند."
