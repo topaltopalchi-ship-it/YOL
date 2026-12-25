@@ -214,7 +214,7 @@ const targetNames = {
 window.addEventListener("psychgame-target", (event) => {
   if (gameFinished) return;
   const objectId = event.detail?.objectId;
-  const label = targetLabels[objectId];
+  const label = targetLabels[objectId] || (objectId?.startsWith("ASSESSMENT_SEARCH_ITEM_") ? "شکل دیداری — انتخاب کن" : objectId?.startsWith("ASSESSMENT_ROUTE_NODE_") ? "خانه مسیر — انتخاب کن" : null);
   targetPrompt.textContent = label || "برای تعامل، به یک گزینه نگاه کنید";
   targetPrompt.style.display = label ? "block" : "none";
   const interactButton = document.getElementById("pg-touch-interact");
