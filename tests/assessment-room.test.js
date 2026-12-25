@@ -2,12 +2,16 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import { AssessmentRoom, ASSESSMENT_ROOM_SPECS } from "../game/src/rooms/AssessmentRoom.js";
+import { ROOM_ENVIRONMENT_THEMES } from "../game/src/rooms/AssessmentRoomVisuals.js";
 import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 import { BehaviorAnalyzer } from "../game/src/psychology/BehaviorAnalyzer.js";
 import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";
 
 const roomNumbers = Object.keys(ASSESSMENT_ROOM_SPECS).map(Number).sort((a, b) => a - b);
 assert.deepEqual(roomNumbers, Array.from({ length: 20 }, (_, index) => index + 1));
+const visualRoomNumbers = Object.keys(ROOM_ENVIRONMENT_THEMES).map(Number).sort((a, b) => a - b);
+assert.deepEqual(visualRoomNumbers, roomNumbers, "Every assessment room must have a visual environment");
+assert.equal(new Set(Object.values(ROOM_ENVIRONMENT_THEMES).map(theme => theme.id)).size, 20, "Every room environment must have a distinct theme");
 
 const logged = [];
 const dispatched = [];
@@ -42,6 +46,8 @@ assert.equal(roomTwo.completed, true, "assessment continue action must complete 
 for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   const room = new AssessmentRoom(scene, tracker, roomNumber);
   room.start({ previousRoom: `ROOM_${String(roomNumber - 1).padStart(2, "0")}` });
+  assert.equal(room.environmentProfile?.id, ROOM_ENVIRONMENT_THEMES[roomNumber].id, `Room ${roomNumber} must activate its own visual profile`);
+  assert.ok(room.cue?.geometry, `Room ${roomNumber} must create a room-specific cue geometry`);
   for (let trial = 0; trial < room.trialCount; trial += 1) {
     if (roomNumber === 12) {
       const decisionOption = room.expectedOption === 3 ? "ASSESSMENT_OPTION_UNKNOWN" : ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption];

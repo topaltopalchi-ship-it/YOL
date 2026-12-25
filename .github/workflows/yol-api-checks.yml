@@ -2,7 +2,7 @@ name: YOL API and application validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/yol-20-room-visual-environments]
     paths:
       - "server/**"
       - "workers/yol-api/**"
