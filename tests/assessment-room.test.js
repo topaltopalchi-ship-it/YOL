@@ -68,7 +68,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     if (roomNumber === 16) assert.equal(room.routeChoicePaths?.length, 3, "Room 16 must render three distinct route choices");
     if (roomNumber === 17) assert.equal(room.delayChoiceTowers?.length, 3, "Room 17 must render three delay-reward towers");
     if (roomNumber === 18) assert.equal(Boolean(room.objects.ASSESSMENT_OPTION_A && room.objects.ASSESSMENT_OPTION_B && room.objects.ASSESSMENT_OPTION_C), true, "Room 18 must render a three-control dual-task console");
-    if (roomNumber === 19) assert.equal(room.ruleSwitchTokens?.length, 3 && Boolean(room.ruleSwitchIndicator), true, "Room 19 must render a rule-switching board");
+    if (roomNumber === 19) assert.equal(room.ruleSwitchTokens?.length === 3 && Boolean(room.ruleSwitchIndicator), true, "Room 19 must render a rule-switching board");
     if (roomNumber === 20) assert.equal(room.integratedZones?.length, 3, "Room 20 must render three integrated challenge zones");
     if (roomNumber === 12) assert.equal(room.evidenceQualityCards?.length, 3, "Room 12 must render three evidence-quality cards");
     if (roomNumber === 13) assert.equal(room.contingencyMarkers?.length, 3, "Room 13 must render a three-position rule-mapping board");
