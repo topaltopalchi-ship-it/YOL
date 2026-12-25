@@ -199,8 +199,8 @@ assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 0
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
 assert.match(report.specialistReportEn.observedBehavior, /not clinically validated instruments|not clinically validated/i);
 assert.equal(report.decisionCount, 274);
-assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.7.0");
-assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.7.0");
+assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.35.0");
+assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.35.0");
 assert.equal(report.assessmentRoomSummary.ROOM_02.taskVersion, "1.16.0");
 assert.equal(report.assessmentRoomSummary.ROOM_03.taskVersion, "1.17.0");
 assert.equal(report.assessmentRoomSummary.ROOM_04.taskVersion, "1.18.0");
