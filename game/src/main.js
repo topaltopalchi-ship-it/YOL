@@ -214,12 +214,14 @@ const targetNames = {
 window.addEventListener("psychgame-target", (event) => {
   if (gameFinished) return;
   const objectId = event.detail?.objectId;
-  const label = targetLabels[objectId] || (objectId?.startsWith("ASSESSMENT_SEARCH_ITEM_") ? "شکل دیداری — انتخاب کن" : objectId?.startsWith("ASSESSMENT_ROUTE_NODE_") ? "خانه مسیر — انتخاب کن" : null);
+  const memoryNames = activeRoom?.roomNumber === 3 ? { ASSESSMENT_OPTION_A: "کره آبی", ASSESSMENT_OPTION_B: "کره نارنجی", ASSESSMENT_OPTION_C: "کره سبز" } : {};
+  const label = targetLabels[objectId] || (memoryNames[objectId] ? memoryNames[objectId] + " — انتخاب کن" : objectId?.startsWith("ASSESSMENT_SEARCH_ITEM_") ? "شکل دیداری — انتخاب کن" : objectId?.startsWith("ASSESSMENT_ROUTE_NODE_") ? "خانه مسیر — انتخاب کن" : null);
   targetPrompt.textContent = label || "برای تعامل، به یک گزینه نگاه کنید";
   targetPrompt.style.display = label ? "block" : "none";
   const interactButton = document.getElementById("pg-touch-interact");
   if (interactButton) {
-    interactButton.textContent = objectId ? ("تعامل: " + (targetNames[objectId] || "گزینه")) : "تعامل";
+    const customName = memoryNames[objectId] || (objectId?.startsWith("ASSESSMENT_SEARCH_ITEM_") ? "شکل دیداری" : objectId?.startsWith("ASSESSMENT_ROUTE_NODE_") ? "خانه مسیر" : "گزینه");
+    interactButton.textContent = objectId ? ("تعامل: " + (targetNames[objectId] || customName)) : "تعامل";
     interactButton.style.opacity = objectId ? "1" : ".55";
   }
 });
