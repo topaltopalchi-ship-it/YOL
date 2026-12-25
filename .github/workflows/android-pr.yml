@@ -1,7 +1,7 @@
 name: Build YOL Android APK (pull request)
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/yol-20-room-visual-environments]
     paths:
       - "game/**"
       - "vite.config.js"
