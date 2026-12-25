@@ -38,14 +38,14 @@ Status: implementation specification for the Android gameplay redesign. This doc
 
 ## Current implementation status (2026-12-25)
 
-- A working branch and draft PR #32 contain the first interaction prototypes for rooms 02–04: 12-item visual search, randomized color-sequence recall, and a 5×5 route-planning maze with adjacent-step validation and visible path feedback.
-- The first three task versions are recorded as 1.16.0, 1.17.0, and 1.18.0. Existing room IDs and the `ASSESSMENT_RESPONSE` event family are retained.
-- Test cases have been added for successful interactions, an incorrect visual-search choice, invalid route starts, non-adjacent route steps, and session/report counts. CI has not yet executed these tests; physical Android verification is also pending.
+- PR #32 now contains distinct interaction prototypes for rooms 02–07: 12-item visual search; randomized color-sequence recall; a 5×5 route-planning maze; an evidence archive with inspectable cards and explicit recheck action; an ambiguity scene with three separately inspectable clues and an unscored uncertainty response; and a social-dialogue scene with clarification, neutral-interpretation, and intent-inference response strategies.
+- The task versions for rooms 02–07 are 1.16.0 through 1.21.0. Existing room IDs and the `ASSESSMENT_RESPONSE` event family are retained; task-specific events and descriptive response metadata are appended.
+- Unit and browser smoke coverage now exercises evidence-card review, ambiguity-clue inspection, and social interpretation responses, including report payload checks. CI and physical Android verification are still pending.
 
 ## Implementation phases
 
 1. **Visual foundation:** finish and validate the existing room-specific environment work in PR #31. It adds 20 separate room profiles, architecture, cue shapes, and option geometry; it is a visual foundation only, not a complete gameplay redesign.
-2. **Distinct interactions:** replace the common four-panel interaction where appropriate with room-specific controls and task loops. Rooms 02–04 are the first implemented prototypes; continue with the remaining rooms in small testable groups.
+2. **Distinct interactions:** replace the common four-panel interaction where appropriate with room-specific controls and task loops. Rooms 02–07 are the first implemented prototypes; continue with the remaining rooms in small testable groups.
 3. **Event compatibility:** retain the current event contract and append explicit fields for new mechanics. Do not silently rename or remove existing fields.
 4. **Android validation:** run assessment tests and Android build in CI, then verify install, touch interaction, orientation, pause/resume, memory use, and 20-room completion on a physical Android device (Galaxy A34 target).
 5. **Clinical review:** obtain qualified psychological/psychometric review before describing any task as a validated instrument or using thresholds for clinical decisions.
