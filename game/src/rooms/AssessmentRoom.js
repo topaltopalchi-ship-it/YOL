@@ -479,6 +479,7 @@ export class AssessmentRoom {
       this.evidenceQualityCards.push({ group, material });
     }
     this.buildResponseOrbs();
+    this.confidenceUnknownOption = this.objects.ASSESSMENT_OPTION_UNKNOWN;
   }
 
   refreshEvidenceQualityStation() {
@@ -670,6 +671,8 @@ export class AssessmentRoom {
     this.trialInitiatedAt = performance.now();
     this.recheckCount = 0;
     this.uncertaintyPhase = "decision";
+    if (this.roomNumber === 12 && this.confidenceUnknownOption) this.confidenceUnknownOption.visible = true;
+    if (this.roomNumber === 14) this.cue.position.set(0, 2.0, -3.15);
     this.responseLatencyTrial = this.roomNumber === 14 ? this.responseLatencySchedule[this.trialIndex] : null;
     if (this.roomNumber === 2) {
       this.searchTargetIndex = this.searchTargetSchedule[this.trialIndex];
@@ -989,6 +992,7 @@ export class AssessmentRoom {
     this.responses.push(response);
     if (this.roomNumber === 12) {
       this.uncertaintyPhase = "confidence";
+      if (this.confidenceUnknownOption) this.confidenceUnknownOption.visible = false;
       this.tracker.log("ASSESSMENT_RESPONSE", { roomId: this.roomId, investigationArea: this.spec.investigationArea, taskType: this.getTaskType(), taskVersion: this.taskVersion, ...response });
       const hint = document.getElementById("pg-hint");
       if (hint) hint.textContent = "میزان اطمینان خود را ثبت کن: چپ = کم، وسط = متوسط، راست = زیاد.";
