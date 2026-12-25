@@ -7,9 +7,9 @@ import { createAssessmentCueGeometry, createAssessmentOptionGeometry, createAsse
  */
 export const ASSESSMENT_ROOM_SPECS = Object.freeze({
   1:  { investigationArea: "response_selection_inhibition", title: "Response Selection and Inhibition", prompt: "به نشانه هدف پاسخ بده و در نوبت‌های بدون هدف هیچ گزینه‌ای را انتخاب نکن." },
-  2:  { investigationArea: "selective_attention", title: "Selective Attention", prompt: "فقط نشانه مرکزی را دنبال کن؛ نشانه کناری مزاحم و نامرتبط است." },
+  2:  { investigationArea: "selective_attention", title: "Selective Attention", prompt: "حلقه را میان شکل‌های چندضلعی پیدا کن و روی آن بزن." },
   3:  { investigationArea: "working_memory", title: "Working Memory", prompt: "دنباله رنگ‌ها را به خاطر بسپار و سپس آن را به همان ترتیب بازسازی کن." },
-  4:  { investigationArea: "spatial_planning", title: "Spatial Planning", prompt: "هزینه سه مسیر را مقایسه کن و مسیر کم‌هزینه‌تر را انتخاب کن." },
+  4:  { investigationArea: "spatial_planning", title: "Spatial Planning", prompt: "از خانه شروع، مسیر پیوسته‌ای میان دیوارها بساز و به مقصد برس." },
   5:  { investigationArea: "repeated_checking", title: "Repeated Information Checking", prompt: "اطلاعات ثابت است؛ تعداد دفعات بازبینی پیش از انتخاب ثبت می‌شود." },
   6:  { investigationArea: "uncertainty_processing", title: "Ambiguous Information Processing", prompt: "نشانه مبهم است؛ اگر اطلاعات کافی نیست، گزینه «نامشخص» را انتخاب کن." },
   7:  { investigationArea: "social_cue_interpretation", title: "Social Cue Interpretation", prompt: "چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت. پاسخ درست یا غلطی وجود ندارد." },
@@ -244,11 +244,23 @@ export class AssessmentRoom {
     for (let row = 0; row < 5; row += 1) for (let column = 0; column < 5; column += 1) {
       const blocked = this.routeBlockedCells.has(row + "," + column);
       const material = blocked ? blockedMaterial : (row === 4 && column === 0) ? startMaterial : (row === 0 && column === 4) ? goalMaterial : openMaterial;
-      const tile = new THREE.Mesh(blocked ? new THREE.BoxGeometry(1.05, 0.9, 1.05) : new THREE.CylinderGeometry(0.48, 0.48, 0.18, 20), material);
+      const tile = new THREE.Mesh(blocked ? new THREE.BoxGeometry(1.05, 0.9, 1.05) : new THREE.CylinderGeometry(0.48, 0.48, 0.18, 20), blocked ? material : material.clone());
       tile.position.set((column - 2) * 1.55, blocked ? 0.48 : 0.22, (row - 2) * 1.55);
       if (!blocked) this.add("ASSESSMENT_ROUTE_NODE_" + row + "_" + column, tile);
       else this.scene.add(tile);
     }
+  }
+
+  refreshRouteBoard() {
+    Object.entries(this.objects).forEach(([id, object]) => {
+      const match = id.match(/^ASSESSMENT_ROUTE_NODE_(\d+)_(\d+)$/);
+      if (!match) return;
+      const row = Number(match[1]), column = Number(match[2]);
+      const visited = this.routePath.some(([pathRow, pathColumn]) => pathRow === row && pathColumn === column);
+      const color = visited ? 0xb8d0a6 : row === this.routeStart[0] && column === this.routeStart[1] ? 0x5ca6c8 : row === this.routeGoal[0] && column === this.routeGoal[1] ? 0xd3ad68 : 0x718b77;
+      object.material.color.setHex(color);
+      object.material.emissive.setHex(visited ? 0x405a36 : 0x000000);
+    });
   }
 
   start(context = {}) {
@@ -330,7 +342,7 @@ export class AssessmentRoom {
         item.rotation.set(0.12 * (index % 3), 0.24 * ((index + this.trialIndex) % 4), 0);
       });
     }
-    if (this.roomNumber === 4) { this.routePath = []; this.routeStartedAt = performance.now(); }
+    if (this.roomNumber === 4) { this.routePath = []; this.routeStartedAt = performance.now(); this.refreshRouteBoard(); }
     this.approachAvoidanceTrial = this.roomNumber === 16 ? this.approachAvoidanceSchedule[this.trialIndex] : null;
     this.delayChoiceTrial = this.roomNumber === 17 ? this.delayChoiceSchedule[this.trialIndex] : null;
     this.responseInhibitionTrial = this.roomNumber === 15 ? this.responseInhibitionSchedule[this.trialIndex] : null;
@@ -645,6 +657,7 @@ export class AssessmentRoom {
     } else if (previous[0] === row && previous[1] === column) return;
     else if (this.routePath.length > 1 && this.routePath[this.routePath.length - 2][0] === row && this.routePath[this.routePath.length - 2][1] === column) {
       this.routePath.pop();
+      this.refreshRouteBoard();
       this.tracker.log("ASSESSMENT_ROUTE_STEP", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, row, column, accepted: true, action: "backtrack", pathLength: this.routePath.length });
       return;
     } else if (Math.abs(previous[0] - row) + Math.abs(previous[1] - column) === 1) this.routePath.push([row, column]);
@@ -652,6 +665,7 @@ export class AssessmentRoom {
       this.tracker.log("ASSESSMENT_ROUTE_STEP", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, row, column, accepted: false, reason: "non_adjacent_step" });
       return;
     }
+    this.refreshRouteBoard();
     this.tracker.log("ASSESSMENT_ROUTE_STEP", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, row, column, accepted: true, pathLength: this.routePath.length });
     if (row === this.routeGoal[0] && column === this.routeGoal[1]) {
       const routeLength = this.routePath.length - 1;
