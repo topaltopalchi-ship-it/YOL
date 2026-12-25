@@ -149,7 +149,7 @@ export class InteractionSystem {
       return;
     }
 
-    if (objectId.startsWith("ASSESSMENT_OPTION_") || objectId.startsWith("ASSESSMENT_SEARCH_ITEM_") || objectId.startsWith("ASSESSMENT_ROUTE_NODE_")) {
+    if (objectId.startsWith("ASSESSMENT_OPTION_") || objectId.startsWith("ASSESSMENT_SEARCH_ITEM_") || objectId.startsWith("ASSESSMENT_ROUTE_NODE_") || objectId.startsWith("ASSESSMENT_EVIDENCE_CARD_") || objectId.startsWith("ASSESSMENT_AMBIGUITY_CLUE_")) {
       this.room.choose?.(objectId);
       return;
     }
