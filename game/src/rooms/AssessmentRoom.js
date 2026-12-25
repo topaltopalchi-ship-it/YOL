@@ -473,10 +473,7 @@ export class AssessmentRoom {
         this.distractorCue.material.emissive.setHex(COLORS[distractorIndex]);
       }
     } else if (this.distractorCue && this.roomNumber === 2) {
-      const distractorIndex = (cueIndex + 1) % 3;
-      this.distractorCue.material.color.setHex(COLORS[distractorIndex]);
-      this.distractorCue.material.emissive.setHex(COLORS[distractorIndex]);
-      this.distractorCue.visible = true;
+      this.distractorCue.visible = false;
     }
     if (this.distractorCue && this.roomNumber === 18) {
       this.distractorCue.material.color.setHex(0xf0c46a);
@@ -485,7 +482,10 @@ export class AssessmentRoom {
     }
     const hint = document.getElementById("pg-hint");
     if (hint) {
-      if (this.noGo) hint.textContent = "این نوبت محرک هدف وجود ندارد؛ هیچ گزینه‌ای را انتخاب نکن. نوبت بعد خودکار آغاز می‌شود.";
+      if (this.roomNumber === 2) hint.textContent = "جست‌وجوی دیداری: تنها حلقه را میان شکل‌های چندضلعی پیدا کن و روی آن بزن.";
+      else if (this.roomNumber === 3) hint.textContent = this.memoryPhase === "presenting" ? "دنباله کره‌های رنگی را با دقت مشاهده کن؛ پس از پایان نمایش، همان ترتیب را با سه کره پایین صفحه بازسازی کن." : "دنباله را به همان ترتیب با لمس کره‌های آبی، نارنجی و سبز بازسازی کن.";
+      else if (this.roomNumber === 4) hint.textContent = "از خانه آبی شروع کن؛ با لمس خانه‌های مجاور از میان دیوارها عبور کن و به مقصد طلایی برس. برای برگشت، خانه قبلی را دوباره لمس کن.";
+      else if (this.noGo) hint.textContent = "این نوبت محرک هدف وجود ندارد؛ هیچ گزینه‌ای را انتخاب نکن. نوبت بعد خودکار آغاز می‌شود.";
       else if (ambiguous) hint.textContent = "نشانه مبهم است؛ اگر اطلاعات کافی نیست، گزینه «نامشخص» را انتخاب کن.";
       else if (this.roomNumber === 13) hint.textContent = this.trialIndex < 9
         ? "قاعده فعلی: محرک نارنجی هدف است. در هر نوبت گزینه هم‌رنگ را انتخاب کن؛ پاسخ‌ها بدون بازخورد ثبت می‌شوند."
@@ -532,6 +532,15 @@ export class AssessmentRoom {
   }
 
   choose(objectId) {
+    if (this.roomNumber === 2 && objectId.startsWith("ASSESSMENT_SEARCH_ITEM_")) {
+      this.chooseVisualSearch(Number(objectId.slice("ASSESSMENT_SEARCH_ITEM_".length)));
+      return;
+    }
+    if (this.roomNumber === 4 && objectId.startsWith("ASSESSMENT_ROUTE_NODE_")) {
+      const match = objectId.match(/^ASSESSMENT_ROUTE_NODE_(\d+)_(\d+)$/);
+      if (match) this.chooseRouteNode(Number(match[1]), Number(match[2]));
+      return;
+    }
     if (this.roomNumber === 12 && this.uncertaintyPhase === "confidence") {
       if (this.completed || !OPTION_IDS.slice(0, 3).includes(objectId)) return;
       const confidenceRating = OPTION_IDS.indexOf(objectId) + 1;
@@ -609,6 +618,52 @@ export class AssessmentRoom {
     this.trialIndex += 1;
     if (this.trialIndex < this.trialCount) this.beginTrial();
     else this.finishTrials();
+  }
+
+  chooseVisualSearch(selectedIndex) {
+    if (this.completed || this.trialIndex >= this.trialCount || !Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= this.searchItems.length) return;
+    const correct = selectedIndex === this.searchTargetIndex;
+    const response = { trialIndex: this.trialIndex + 1, selectedOption: selectedIndex, expectedOption: this.searchTargetIndex,
+      correct, responseType: "visual_search_selection", searchSetSize: this.searchItems.length, targetFeature: "ring",
+      responseLatencyMs: Math.max(0, Math.round(performance.now() - this.trialInitiatedAt)) };
+    this.responses.push(response);
+    this.tracker.log("ASSESSMENT_RESPONSE", { roomId: this.roomId, investigationArea: this.spec.investigationArea, taskType: this.getTaskType(), taskVersion: this.taskVersion, ...response });
+    this.trialIndex += 1;
+    if (this.trialIndex < this.trialCount) this.beginTrial(); else this.finishTrials();
+  }
+
+  chooseRouteNode(row, column) {
+    if (this.completed || this.trialIndex >= this.trialCount) return;
+    const previous = this.routePath[this.routePath.length - 1];
+    if (this.routeBlockedCells.has(row + "," + column)) return;
+    if (this.routePath.length === 0) {
+      if (row !== this.routeStart[0] || column !== this.routeStart[1]) {
+        this.tracker.log("ASSESSMENT_ROUTE_STEP", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, row, column, accepted: false, reason: "start_required" });
+        return;
+      }
+      this.routePath.push([row, column]);
+    } else if (previous[0] === row && previous[1] === column) return;
+    else if (this.routePath.length > 1 && this.routePath[this.routePath.length - 2][0] === row && this.routePath[this.routePath.length - 2][1] === column) {
+      this.routePath.pop();
+      this.tracker.log("ASSESSMENT_ROUTE_STEP", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, row, column, accepted: true, action: "backtrack", pathLength: this.routePath.length });
+      return;
+    } else if (Math.abs(previous[0] - row) + Math.abs(previous[1] - column) === 1) this.routePath.push([row, column]);
+    else {
+      this.tracker.log("ASSESSMENT_ROUTE_STEP", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, row, column, accepted: false, reason: "non_adjacent_step" });
+      return;
+    }
+    this.tracker.log("ASSESSMENT_ROUTE_STEP", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, row, column, accepted: true, pathLength: this.routePath.length });
+    if (row === this.routeGoal[0] && column === this.routeGoal[1]) {
+      const routeLength = this.routePath.length - 1;
+      const response = { trialIndex: this.trialIndex + 1, selectedOption: routeLength, expectedOption: null, correct: true,
+        responseType: "spatial_path_completion", pathValid: true, path: this.routePath.map(([pathRow, pathColumn]) => [pathRow, pathColumn]),
+        routeLength, optimalRouteLength: this.routeOptimalLength, detourCount: Math.max(0, routeLength - this.routeOptimalLength),
+        responseLatencyMs: Math.max(0, Math.round(performance.now() - this.routeStartedAt)) };
+      this.responses.push(response);
+      this.tracker.log("ASSESSMENT_RESPONSE", { roomId: this.roomId, investigationArea: this.spec.investigationArea, taskType: this.getTaskType(), taskVersion: this.taskVersion, ...response });
+      this.trialIndex += 1;
+      if (this.trialIndex < this.trialCount) this.beginTrial(); else this.finishTrials();
+    }
   }
 
   chooseMemoryResponse(objectId) {
