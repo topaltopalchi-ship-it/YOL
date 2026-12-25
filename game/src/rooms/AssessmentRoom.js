@@ -203,15 +203,21 @@ export class AssessmentRoom {
   removeDefaultOptions() {
     OPTION_IDS.forEach((id) => {
       const object = this.objects[id];
-      if (object) { this.scene.remove(object); delete this.objects[id]; }
+      if (object) {
+        this.scene.remove(object);
+        object.geometry?.dispose?.();
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((material) => material?.dispose?.());
+        delete this.objects[id];
+      }
     });
   }
 
   buildVisualSearchBoard() {
-    const targetGeometry = new THREE.TorusGeometry(0.58, 0.18, 12, 28);
-    const distractorGeometry = new THREE.DodecahedronGeometry(0.62, 0);
+    const targetGeometry = new THREE.TorusGeometry(0.38, 0.12, 12, 28);
+    const distractorGeometry = new THREE.DodecahedronGeometry(0.43, 0);
     const positions = [];
-    for (const z of [-1.0, -2.35, -3.7, -5.05]) for (const x of [-1.25, 0, 1.25]) positions.push([x, 1.15, z]);
+    for (const z of [-1.0, -2.35, -3.7, -5.05]) for (const x of [-0.95, 0, 0.95]) positions.push([x, 1.15, z]);
     this.searchItems = positions.map((position, index) => {
       const object = new THREE.Mesh(index === 0 ? targetGeometry : distractorGeometry,
         new THREE.MeshStandardMaterial({ color: index === 0 ? this.environmentProfile.accent : 0x9aa8b2,
@@ -464,6 +470,8 @@ export class AssessmentRoom {
       ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1 } : {}),
       ...(this.integratedCheckTrial ? { integratedTaskFamily: this.integratedCheckTrial.familyId, anchorItemId: this.integratedCheckTrial.anchorItemId, formId: this.integratedCheckTrial.formId, distractorCondition: this.integratedCheckTrial.distractorCondition } : {}),
       targetFrequency: this.roomNumber === 9 ? 0.75 : null,
+      ...(this.roomNumber === 2 ? { searchSetSize: 12, targetFeature: "ring", targetLocationIndex: this.searchTargetIndex } : {}),
+      ...(this.roomNumber === 4 ? { mazeId: "route-maze-v1", gridSize: 5, routeStart: [...this.routeStart], routeGoal: [...this.routeGoal], optimalRouteLength: this.routeOptimalLength } : {}),
       ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, responseScored: false, preferenceOnly: true } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {})
     });
