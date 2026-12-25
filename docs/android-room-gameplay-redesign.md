@@ -1,0 +1,54 @@
+# YOL Android — 20-room gameplay redesign
+
+Status: implementation specification for the Android gameplay redesign. This document does not claim that the activities are clinically validated.
+
+## Product and compatibility constraints
+
+- Android is the only delivery target for this work. Do not spend effort expanding the web product.
+- Preserve the existing Capacitor 7 Android packaging path; do not rewrite the app in Kotlin as part of this redesign.
+- Keep room IDs, session event names, response payload fields, consent behavior, specialist reports, and existing session persistence backward-compatible unless a separately reviewed migration is added.
+- Do not change the existing descriptive analysis into diagnosis, screening cut-offs, or disease likelihood.
+- Keep activities usable on a phone in portrait and landscape, with large touch targets, readable Persian instructions, optional audio cues, pause/resume, and clear progress.
+- The four fixed option panels must not remain the default interaction for every room. Each room must have a recognizable task loop, not merely a different wall color or decorative props.
+
+## Room-by-room gameplay specification
+
+| Room | Target activity | Distinct player experience | Primary observations |
+|---|---|---|---|
+| 01 | Response selection / inhibition | A signal-light station. Tap only on the designated go signal; wait through no-go signals. Use a short practice block before recorded trials. | Hits, omissions, commissions, response latency, anticipations |
+| 02 | Selective attention | A visual search board with a target among changing distractors. The target feature remains explicit; distractor count and similarity vary by block. | Accuracy, search latency, distractor errors, difficulty level |
+| 03 | Working memory | A sequence gallery. Lights/shapes appear one by one; the player reproduces the sequence in order. Sequence length adapts only within predeclared limits. | Span reached, position accuracy, sequence errors, recall latency |
+| 04 | Spatial planning | A top-down route puzzle. The player traces or taps a path through a small grid while avoiding blocked cells and comparing route costs. | Path length, detours, planning time, rule violations |
+| 05 | Repeated information checking | An archive desk with inspectable evidence cards. The player can reopen evidence before committing to a decision. | Number and timing of rechecks, time to decision, final choice |
+| 06 | Ambiguous information processing | A fog-of-information scene. Evidence is intentionally incomplete; the player can choose an option or explicitly mark “not enough information.” | Uncertainty acknowledgement, choice distribution, decision time |
+| 07 | Social cue interpretation | Short neutral social vignettes with context cards. The player selects a response strategy such as asking for clarification, neutral interpretation, or inferring intent. | Strategy selection and consistency; do not score a single answer as clinically correct |
+| 08 | Self-reported context | A calm check-in interface with clearly labeled scales and optional skip. This is self-report, not an observed cognitive task. | Self-report values, skipped items, completion time |
+| 09 | Sustained attention | A continuous target-monitoring stream. Targets and non-targets appear at controlled intervals; the player responds only to the target. | Hits, omissions, commissions, response-time variability, time-on-task |
+| 10 | Decision consistency | Repeated scenario cards presented in two counterbalanced forms, separated in the session. | Within-person agreement, response changes, item-level latency |
+| 11 | Distractor resistance | A flanker-style task: identify the central direction while surrounding arrows may agree, conflict, or be neutral. Use large directional touch controls. | Congruency effect, accuracy, latency, conflict cost |
+| 12 | Uncertainty and confidence | Evidence-quality trials followed by a separate confidence response. Make the confidence step visually distinct from the initial decision. | Accuracy by evidence quality, confidence, calibration descriptors |
+| 13 | Repetitive response observation | A contingency-learning task in which the stimulus-response mapping changes once after a stable baseline. Announce the rule and record adaptation without punitive feedback. | Pre/post-change accuracy, switch latency, perseverative responses |
+| 14 | Response latency | A reaction-time station with a variable foreperiod and catch trials. Prevent early responses and record device timing limitations. | Median/mean latency, variability, anticipations, catch-trial withholding |
+| 15 | Response inhibition | A distinct stop/go challenge using a different visual context and a balanced go/no-go schedule from room 01. Avoid making this a duplicate of room 01. | Go hits/omissions, no-go commissions, response latency |
+| 16 | Approach/avoidance preference | A route-choice scene with contextual trade-offs (distance, surface, crowding, waiting). The activity is preference-only; do not label a preference as pathology. | Option preference, consistency across matched scenarios, choice latency |
+| 17 | Delay choice | A time-choice interface comparing hypothetical smaller-sooner and larger-later rewards. Clearly state that no real reward is delivered. | Choice by delay/amount, consistency, response latency; descriptive only |
+| 18 | Divided attention | A dual-task control room. The player monitors a primary target while separately counting or reporting a secondary signal; include single-task baselines. | Primary and secondary accuracy, dual-task cost, latency |
+| 19 | Cognitive flexibility | A rule-switching board. The current rule is visibly stated and changes in controlled blocks; the player must adapt to the new rule. | Switch cost, repeat/switch accuracy, perseverative errors |
+| 20 | Integrated consistency check | A short mixed-task finale that reuses familiar task families in a new order and includes matched anchor trials. | Anchor agreement, task-family consistency, missing responses |
+
+## Implementation phases
+
+1. **Visual foundation:** finish and validate the existing room-specific environment work in PR #31. It adds 20 separate room profiles, architecture, cue shapes, and option geometry; it is a visual foundation only, not a complete gameplay redesign.
+2. **Distinct interactions:** replace the common four-panel interaction where appropriate with room-specific controls and task loops. Start with rooms 02–04 (visual search, sequence recall, route planning), then implement the remaining rooms in small testable groups.
+3. **Event compatibility:** retain the current event contract and append explicit fields for new mechanics. Do not silently rename or remove existing fields.
+4. **Android validation:** run assessment tests and Android build in CI, then verify install, touch interaction, orientation, pause/resume, memory use, and 20-room completion on a physical Android device (Galaxy A34 target).
+5. **Clinical review:** obtain qualified psychological/psychometric review before describing any task as a validated instrument or using thresholds for clinical decisions.
+
+## Definition of done
+
+- Every room has a distinct interaction loop and task-specific instructions; different scenery alone does not count.
+- Every new mechanic has deterministic tests for correct responses, incorrect responses, omissions, premature input, completion, and event payloads.
+- Existing session/report tests pass and old sessions remain readable.
+- Android release build succeeds; no web-only work is included.
+- A physical Android test is recorded separately from CI. A successful build is not reported as a successful device test.
+- All outputs remain descriptive prototypes until reliability, validity, norms, and independent validation are established.
