@@ -44,7 +44,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : this.roomNumber === 4 ? "1.18.0" : this.roomNumber === 3 ? "1.17.0" : this.roomNumber === 2 ? "1.16.0" : this.roomNumber === 5 ? "1.19.0" : this.roomNumber === 6 ? "1.20.0" : this.roomNumber === 7 ? "1.21.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : this.roomNumber === 4 ? "1.18.0" : this.roomNumber === 3 ? "1.17.0" : this.roomNumber === 2 ? "1.16.0" : this.roomNumber === 5 ? "1.19.0" : this.roomNumber === 6 ? "1.20.0" : this.roomNumber === 7 ? "1.21.0" : this.roomNumber === 8 ? "1.22.0" : this.roomNumber === 9 ? "1.23.0" : this.roomNumber === 10 ? "1.24.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -286,6 +286,63 @@ export class AssessmentRoom {
     });
   }
 
+  buildSelfReportScale() {
+    const levels = [0x7897a9, 0x88a48d, 0xb5a276, 0xc28b73];
+    const heights = [0.48, 0.78, 1.08, 1.38];
+    OPTION_IDS.forEach((id, index) => {
+      const column = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, heights[index], 24),
+        new THREE.MeshStandardMaterial({ color: levels[index], emissive: levels[index], emissiveIntensity: 0.16, roughness: 0.55 }));
+      column.position.set((index - 1.5) * 1.12, heights[index] / 2 + 0.18, -3.55);
+      this.add(id, column);
+    });
+    const baseline = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.12, 0.62), new THREE.MeshStandardMaterial({ color: 0x626e73, roughness: 0.9 }));
+    baseline.position.set(0, 0.12, -3.55);
+    this.scene.add(baseline);
+    const marker = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.06, 10, 28), new THREE.MeshStandardMaterial({ color: 0xe4d5b5, emissive: 0x776b55, emissiveIntensity: 0.12 }));
+    marker.position.set(0, 2.0, -3.5);
+    this.scene.add(marker);
+  }
+
+  buildSustainedAttentionLane() {
+    const railMaterial = new THREE.MeshStandardMaterial({ color: 0x586b72, metalness: 0.42, roughness: 0.48 });
+    [-1, 1].forEach(side => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 4.7), railMaterial);
+      rail.position.set(side * 1.65, 1.5, -3.55);
+      this.scene.add(rail);
+    });
+    for (let index = 0; index < 7; index += 1) {
+      const material = new THREE.MeshStandardMaterial({ color: index % 2 ? 0x8195a0 : 0xb5a178, emissive: index % 2 ? 0x24343d : 0x40331d, emissiveIntensity: 0.12, roughness: 0.42 });
+      const token = new THREE.Mesh(index % 2 ? new THREE.OctahedronGeometry(0.22, 0) : new THREE.TorusGeometry(0.2, 0.07, 8, 18), material);
+      token.position.set(-1.35 + index * 0.45, 1.5 + (index % 2) * 0.22, -3.5);
+      this.scene.add(token);
+    }
+    const responseColors = [0x4d9fd2, 0xd58d55, 0x83a96e];
+    OPTION_IDS.slice(0, 3).forEach((id, index) => {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.58, 0.22, 28), new THREE.MeshStandardMaterial({ color: responseColors[index], emissive: responseColors[index], emissiveIntensity: 0.22, roughness: 0.38 }));
+      pad.position.set((index - 1) * 1.42, 0.42, -5.15);
+      this.add(id, pad);
+    });
+  }
+
+  buildConsistencyComparisonStation() {
+    const colors = [0x4d9fd2, 0xd58d55, 0x83a96e];
+    const geometries = [new THREE.SphereGeometry(0.28, 18, 14), new THREE.ConeGeometry(0.3, 0.58, 5), new THREE.BoxGeometry(0.48, 0.48, 0.34)];
+    OPTION_IDS.slice(0, 3).forEach((id, index) => {
+      const columnX = (index - 1) * 1.48;
+      [1.95, 1.25].forEach(y => {
+        const token = new THREE.Mesh(geometries[index], new THREE.MeshStandardMaterial({ color: colors[index], emissive: colors[index], emissiveIntensity: 0.18, roughness: 0.4 }));
+        token.position.set(columnX, y, -3.55);
+        this.scene.add(token);
+      });
+      const card = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.52, 0.16), new THREE.MeshStandardMaterial({ color: colors[index], emissive: colors[index], emissiveIntensity: 0.1, roughness: 0.62 }));
+      card.position.set(columnX, 0.62, -5.0);
+      this.add(id, card);
+    });
+    const divider = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.045, 0.08), new THREE.MeshStandardMaterial({ color: 0xb7b8ad, roughness: 0.8 }));
+    divider.position.set(0, 1.58, -3.55);
+    this.scene.add(divider);
+  }
+
   buildRepeatedReviewStation() {
     this.evidenceCardsViewed = new Set();
     this.evidenceCardViewCount = 0;
@@ -416,7 +473,7 @@ export class AssessmentRoom {
       panel.position.set((index - 1.5) * 2.0, 1.25, 0);
       this.add(id, panel);
     });
-    if ([2, 3, 4, 5, 6, 7].includes(this.roomNumber)) {
+    if ([2, 3, 4, 5, 6, 7, 8, 9, 10].includes(this.roomNumber)) {
       this.removeDefaultOptions();
       if (this.roomNumber === 2) this.buildVisualSearchBoard();
       if (this.roomNumber === 3) this.buildMemoryResponseStation();
@@ -424,6 +481,9 @@ export class AssessmentRoom {
       if (this.roomNumber === 5) this.buildRepeatedReviewStation();
       if (this.roomNumber === 6) this.buildAmbiguityStation();
       if (this.roomNumber === 7) this.buildSocialConversationScene();
+      if (this.roomNumber === 8) this.buildSelfReportScale();
+      if (this.roomNumber === 9) this.buildSustainedAttentionLane();
+      if (this.roomNumber === 10) this.buildConsistencyComparisonStation();
     }
 
     const exit = new THREE.Mesh(
@@ -590,6 +650,9 @@ export class AssessmentRoom {
       ...(this.roomNumber === 5 ? { evidenceCardCount: 3, recheckEnabled: true } : {}),
       ...(this.roomNumber === 6 ? { ambiguityCueCount: 3, responseScored: false } : {}),
       ...(this.roomNumber === 7 ? { socialScenarioId: this.socialScenarioId, responseScored: false } : {}),
+      ...(this.roomNumber === 8 ? { selfReportScale: "four_level_ordinal", responseScored: false } : {}),
+      ...(this.roomNumber === 9 ? { sustainedAttentionLane: "continuous_signal_stream", targetFrequency: 0.75 } : {}),
+      ...(this.roomNumber === 10 ? { repeatedDecisionCard: true, responseScored: true, comparisonForm: this.consistencyTrial.formId } : {}),
       ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, responseScored: false, preferenceOnly: true } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {})
     });
@@ -666,7 +729,8 @@ export class AssessmentRoom {
         hint.textContent = scenarios[this.trialIndex] + " چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت. هیچ پاسخ درست یا غلطی وجود ندارد.";
         this.socialScenarioId = "SOCIAL_SCENARIO_" + String(this.trialIndex + 1).padStart(2, "0");
       }
-      else if (this.roomNumber === 8) hint.textContent = ["در این جلسه میزان خستگی خود را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","سطح فشار روانی احساس‌شده در حال حاضر را چگونه توصیف می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","کیفیت خواب اخیرت را چگونه ارزیابی می‌کنی؟ چپ: ضعیف؛ وسط: متوسط؛ راست: خوب."][this.trialIndex];
+      else if (this.roomNumber === 8) hint.textContent = ["میزان خستگی فعلی را گزارش کن: خیلی کم، کم، متوسط یا زیاد.","فشار روانی احساس‌شده را گزارش کن: خیلی کم، کم، متوسط یا زیاد.","کیفیت خواب اخیر را گزارش کن: خیلی ضعیف، ضعیف، متوسط یا خوب."][this.trialIndex];
+      else if (this.roomNumber === 10) hint.textContent = `کارت نشانه ${this.consistencyTrial.itemId.slice(-1)} را با یکی از سه نشان پایین تطبیق بده. همین کارت در نوبت دیگری دوباره ارائه می‌شود؛ پاسخ‌ها برای مقایسه تکرار ثبت می‌شوند.`;
       else hint.textContent = this.spec.prompt;
     }
     const target = document.getElementById("pg-target");
