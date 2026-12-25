@@ -219,10 +219,15 @@ window.addEventListener("psychgame-target", (event) => {
   const selfReportNames = activeRoom?.roomNumber === 8 ? { ASSESSMENT_OPTION_A: "خیلی کم", ASSESSMENT_OPTION_B: "کم", ASSESSMENT_OPTION_C: "متوسط", ASSESSMENT_OPTION_UNKNOWN: "زیاد" } : {};
   const attentionNames = activeRoom?.roomNumber === 9 ? { ASSESSMENT_OPTION_A: "آبی", ASSESSMENT_OPTION_B: "نارنجی", ASSESSMENT_OPTION_C: "سبز" } : {};
   const consistencyNames = activeRoom?.roomNumber === 10 ? { ASSESSMENT_OPTION_A: "نشان آبی", ASSESSMENT_OPTION_B: "نشان نارنجی", ASSESSMENT_OPTION_C: "نشان سبز" } : {};
+  const flankerNames = activeRoom?.roomNumber === 11 ? { ASSESSMENT_OPTION_A: "پیکان چپ", ASSESSMENT_OPTION_B: "پیکان بالا", ASSESSMENT_OPTION_C: "پیکان راست" } : {};
+  const confidenceNames = activeRoom?.roomNumber === 12 ? (activeRoom.uncertaintyPhase === "confidence" ? { ASSESSMENT_OPTION_A: "اطمینان کم", ASSESSMENT_OPTION_B: "اطمینان متوسط", ASSESSMENT_OPTION_C: "اطمینان زیاد" } : { ASSESSMENT_OPTION_A: "گزینه چپ", ASSESSMENT_OPTION_B: "گزینه وسط", ASSESSMENT_OPTION_C: "گزینه راست", ASSESSMENT_OPTION_UNKNOWN: "اطلاعات ناکافی" }) : {};
+  const contingencyNames = activeRoom?.roomNumber === 13 ? { ASSESSMENT_OPTION_A: "جایگاه آبی", ASSESSMENT_OPTION_B: "جایگاه نارنجی", ASSESSMENT_OPTION_C: "جایگاه سبز" } : {};
+  const reactionNames = activeRoom?.roomNumber === 14 ? { ASSESSMENT_OPTION_A: "پاسخ آبی", ASSESSMENT_OPTION_B: "پاسخ وسط", ASSESSMENT_OPTION_C: "پاسخ سبز" } : {};
+  const goNoGoNames = activeRoom?.roomNumber === 15 ? { ASSESSMENT_OPTION_B: "دکمه مرکزی — پاسخ به چراغ سبز" } : {};
   const evidenceMatch = objectId?.match(/^ASSESSMENT_EVIDENCE_CARD_(\\d+)$/);
   const clueMatch = objectId?.match(/^ASSESSMENT_AMBIGUITY_CLUE_(\\d+)$/);
   const customIndexedName = evidenceMatch ? "کارت اطلاعات " + (Number(evidenceMatch[1]) + 1) : clueMatch ? "نشانه " + (Number(clueMatch[1]) + 1) : null;
-  const customOptionName = memoryNames[objectId] || socialNames[objectId] || selfReportNames[objectId] || attentionNames[objectId] || consistencyNames[objectId];
+  const customOptionName = memoryNames[objectId] || socialNames[objectId] || selfReportNames[objectId] || attentionNames[objectId] || consistencyNames[objectId] || flankerNames[objectId] || confidenceNames[objectId] || contingencyNames[objectId] || reactionNames[objectId] || goNoGoNames[objectId];
   const label = customOptionName ? customOptionName + " — انتخاب کن" : targetLabels[objectId] || (customIndexedName ? customIndexedName + " — بررسی کن" : objectId?.startsWith("ASSESSMENT_SEARCH_ITEM_") ? "شکل دیداری — انتخاب کن" : objectId?.startsWith("ASSESSMENT_ROUTE_NODE_") ? "خانه مسیر — انتخاب کن" : null);
   targetPrompt.textContent = label || "برای تعامل، به یک گزینه نگاه کنید";
   targetPrompt.style.display = label ? "block" : "none";
