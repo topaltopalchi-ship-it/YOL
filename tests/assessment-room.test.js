@@ -30,6 +30,21 @@ const tracker = { log(type, payload) { logged.push({ type, ...payload }); } };
 
 const integrationEvents = [];
 const integrationTracker = { log(type, payload) { integrationEvents.push({ type, ...payload }); } };
+
+const searchQualityEvents = [];
+const searchQualityRoom = new AssessmentRoom(scene, { log(type, payload) { searchQualityEvents.push({ type, ...payload }); } }, 2);
+searchQualityRoom.start();
+searchQualityRoom.choose("ASSESSMENT_SEARCH_ITEM_" + ((searchQualityRoom.searchTargetIndex + 1) % 12));
+assert.equal(searchQualityRoom.responses[0].correct, false, "visual search must record an incorrect target selection");
+
+const routeQualityEvents = [];
+const routeQualityRoom = new AssessmentRoom(scene, { log(type, payload) { routeQualityEvents.push({ type, ...payload }); } }, 4);
+routeQualityRoom.start();
+routeQualityRoom.choose("ASSESSMENT_ROUTE_NODE_0_0");
+assert.equal(routeQualityRoom.routePath.length, 0, "route planning must require the marked start cell");
+routeQualityRoom.choose("ASSESSMENT_ROUTE_NODE_4_0");
+routeQualityRoom.choose("ASSESSMENT_ROUTE_NODE_2_0");
+assert.deepEqual(routeQualityRoom.routePath, [[4, 0]], "route planning must reject non-adjacent moves");
 const interaction = new InteractionSystem({}, integrationTracker);
 const roomTwo = new AssessmentRoom(scene, integrationTracker, 2);
 roomTwo.start();
