@@ -426,7 +426,11 @@ export class AssessmentRoom {
     if (this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only") this.cue.visible = false;
     this.cue.material.emissive.setHex(cueColor);
     if (memoryTask) {
-      this.memorySequence = Array.from({ length: this.trialIndex + 2 }, (_, index) => (index * 2 + this.trialIndex) % 3);
+      this.memorySequence = [];
+      while (this.memorySequence.length < this.trialIndex + 2) {
+        const nextColor = Math.floor(Math.random() * 3);
+        if (this.memorySequence[this.memorySequence.length - 1] !== nextColor) this.memorySequence.push(nextColor);
+      }
       this.memoryResponseIndex = 0;
       this.memoryPhase = "presenting";
       this.memoryIndex = 0;
