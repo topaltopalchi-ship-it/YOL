@@ -149,7 +149,7 @@ export class InteractionSystem {
       return;
     }
 
-    if (objectId.startsWith("ASSESSMENT_OPTION_")) {
+    if (objectId.startsWith("ASSESSMENT_OPTION_") || objectId.startsWith("ASSESSMENT_SEARCH_ITEM_") || objectId.startsWith("ASSESSMENT_ROUTE_NODE_")) {
       this.room.choose?.(objectId);
       return;
     }
