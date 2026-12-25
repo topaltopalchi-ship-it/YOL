@@ -44,7 +44,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : this.roomNumber === 4 ? "1.18.0" : this.roomNumber === 3 ? "1.17.0" : this.roomNumber === 2 ? "1.16.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : this.roomNumber === 4 ? "1.18.0" : this.roomNumber === 3 ? "1.17.0" : this.roomNumber === 2 ? "1.16.0" : this.roomNumber === 5 ? "1.19.0" : this.roomNumber === 6 ? "1.20.0" : this.roomNumber === 7 ? "1.21.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -62,6 +62,10 @@ export class AssessmentRoom {
     this.distractorCue = null;
     this.reviewButton = null;
     this.recheckCount = 0;
+    this.evidenceCardsViewed = new Set();
+    this.evidenceCardViewCount = 0;
+    this.ambiguityCluesViewed = new Set();
+    this.socialScenarioId = null;
     this.memorySequence = [];
     this.memoryResponseIndex = 0;
     this.searchTargetSchedule = this.roomNumber === 2 ? (() => {
@@ -189,6 +193,7 @@ export class AssessmentRoom {
     this.tracker.log("ASSESSMENT_INFORMATION_RECHECK", {
       roomId: this.roomId, trialIndex: this.trialIndex + 1,
       recheckCount: this.recheckCount, taskType: "REPEATED_INFORMATION_CHECKING",
+      evidenceCardsViewed: [...this.evidenceCardsViewed], evidenceCardViewCount: this.evidenceCardViewCount,
       taskVersion: this.taskVersion
     });
   }
@@ -269,6 +274,115 @@ export class AssessmentRoom {
     });
   }
 
+  buildResponseOrbs(optionIds = OPTION_IDS) {
+    const colors = [0x4d9fd2, 0xd58d55, 0x83a96e, 0x9b9ba8];
+    const xPositions = optionIds.length === 3 ? [-1.35, 0, 1.35] : [-1.8, -0.6, 0.6, 1.8];
+    optionIds.forEach((id, index) => {
+      const color = colors[index];
+      const object = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 16),
+        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.16, roughness: 0.4 }));
+      object.position.set(xPositions[index], 0.72, -5.0);
+      this.add(id, object);
+    });
+  }
+
+  buildRepeatedReviewStation() {
+    this.evidenceCardsViewed = new Set();
+    this.evidenceCardViewCount = 0;
+    this.evidenceCardObjects = [];
+    for (let index = 0; index < 3; index += 1) {
+      const group = new THREE.Group();
+      const cardMaterial = new THREE.MeshStandardMaterial({ color: [0x7897a9, 0x9a8b70, 0x77917e][index], roughness: 0.82 });
+      group.add(new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.12, 0.12), cardMaterial));
+      for (let line = 0; line < 3; line += 1) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.58 - line * 0.08, 0.045, 0.025), new THREE.MeshStandardMaterial({ color: 0xe3e6e2, roughness: 0.9 }));
+        bar.position.set(0, 0.24 - line * 0.2, 0.085);
+        group.add(bar);
+      }
+      group.position.set((index - 1) * 1.28, 1.75, -3.2);
+      this.add("ASSESSMENT_EVIDENCE_CARD_" + index, group);
+      this.evidenceCardObjects[index] = { group, cardMaterial };
+    }
+    const lens = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.11, 12, 28),
+      new THREE.MeshStandardMaterial({ color: this.environmentProfile.accent, emissive: this.environmentProfile.accent, emissiveIntensity: 0.22 }));
+    lens.position.set(0, 1.05, -1.65);
+    this.add("ASSESSMENT_RECHECK", lens);
+    this.buildResponseOrbs();
+  }
+
+  buildAmbiguityStation() {
+    this.ambiguityCluesViewed = new Set();
+    const geometries = [new THREE.OctahedronGeometry(0.48, 0), new THREE.TorusGeometry(0.38, 0.12, 10, 22), new THREE.IcosahedronGeometry(0.44, 0)];
+    const colors = [0x82a8bf, 0xc3a17a, 0x879a8a];
+    geometries.forEach((geometry, index) => {
+      const material = new THREE.MeshStandardMaterial({ color: colors[index], transparent: true, opacity: 0.68, roughness: 0.35, emissive: colors[index], emissiveIntensity: 0.08 });
+      const clue = new THREE.Mesh(geometry, material);
+      clue.position.set((index - 1) * 1.35, 1.85, -3.45);
+      clue.rotation.set(0.2 * index, 0.35 * index, 0);
+      this.add("ASSESSMENT_AMBIGUITY_CLUE_" + index, clue);
+    });
+    const veil = new THREE.Mesh(new THREE.SphereGeometry(1.05, 24, 16),
+      new THREE.MeshStandardMaterial({ color: 0x8c9aa4, transparent: true, opacity: 0.12, roughness: 0.2, side: THREE.DoubleSide }));
+    veil.position.set(0, 1.85, -3.65);
+    this.scene.add(veil);
+    this.ambiguityVeil = veil;
+    this.buildResponseOrbs();
+  }
+
+  buildSocialConversationScene() {
+    const skin = new THREE.MeshStandardMaterial({ color: 0xc4a58c, roughness: 0.8 });
+    const clothing = [0x6f91a5, 0x9a806f].map(color => new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
+    [-1, 1].forEach((side, index) => {
+      const avatar = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 0.95, 16), clothing[index]);
+      body.position.y = 0.58;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 14), skin);
+      head.position.y = 1.28;
+      avatar.add(body, head);
+      avatar.position.set(side * 1.35, 0.25, -3.35);
+      this.scene.add(avatar);
+    });
+    const bubbleMaterial = new THREE.MeshStandardMaterial({ color: 0xe5e8e4, roughness: 0.85 });
+    const bubble = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.72, 0.12), bubbleMaterial);
+    bubble.position.set(0, 2.45, -3.55);
+    this.scene.add(bubble);
+    const bubbleDot = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.28, 3), bubbleMaterial);
+    bubbleDot.position.set(0.82, 2.0, -3.5);
+    bubbleDot.rotation.z = Math.PI;
+    this.scene.add(bubbleDot);
+    ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"].forEach((id, index) => {
+      const color = [0x6c9eb7, 0x9a9d8b, 0xc19a75][index];
+      const card = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.64, 0.16),
+        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.1, roughness: 0.65 }));
+      card.position.set((index - 1) * 1.35, 0.68, -5.0);
+      this.add(id, card);
+    });
+  }
+
+  recordEvidenceCard(index) {
+    if (this.roomNumber !== 5 || this.completed || !Number.isInteger(index) || index < 0 || index > 2) return;
+    this.evidenceCardViewCount += 1;
+    this.evidenceCardsViewed.add(index);
+    const item = this.evidenceCardObjects?.[index];
+    if (item) { item.cardMaterial.emissive.setHex(0x526d50); item.cardMaterial.emissiveIntensity = 0.16; }
+    this.tracker.log("ASSESSMENT_EVIDENCE_CARD_VIEWED", {
+      roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion,
+      trialIndex: this.trialIndex + 1, cardIndex: index, viewCount: this.evidenceCardViewCount,
+      uniqueCardsViewed: this.evidenceCardsViewed.size
+    });
+  }
+
+  recordAmbiguityClue(index) {
+    if (this.roomNumber !== 6 || this.completed || !Number.isInteger(index) || index < 0 || index > 2) return;
+    this.ambiguityCluesViewed.add(index);
+    const clue = this.objects["ASSESSMENT_AMBIGUITY_CLUE_" + index];
+    if (clue?.material) { clue.material.emissiveIntensity = 0.42; clue.scale.setScalar(1.12); }
+    this.tracker.log("ASSESSMENT_AMBIGUITY_CLUE_INSPECTED", {
+      roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion,
+      trialIndex: this.trialIndex + 1, clueIndex: index, uniqueCluesViewed: this.ambiguityCluesViewed.size
+    });
+  }
+
   start(context = {}) {
     this.startedAt = performance.now();
     this.environmentProfile = createAssessmentRoomEnvironment(this.scene, this.roomNumber);
@@ -302,11 +416,14 @@ export class AssessmentRoom {
       panel.position.set((index - 1.5) * 2.0, 1.25, 0);
       this.add(id, panel);
     });
-    if ([2, 3, 4].includes(this.roomNumber)) {
+    if ([2, 3, 4, 5, 6, 7].includes(this.roomNumber)) {
       this.removeDefaultOptions();
       if (this.roomNumber === 2) this.buildVisualSearchBoard();
       if (this.roomNumber === 3) this.buildMemoryResponseStation();
       if (this.roomNumber === 4) this.buildSpatialPlanningBoard();
+      if (this.roomNumber === 5) this.buildRepeatedReviewStation();
+      if (this.roomNumber === 6) this.buildAmbiguityStation();
+      if (this.roomNumber === 7) this.buildSocialConversationScene();
     }
 
     const exit = new THREE.Mesh(
@@ -315,11 +432,6 @@ export class AssessmentRoom {
     );
     exit.position.set(0, 1.5, 6.7);
     this.add("ASSESSMENT_CONTINUE", exit);
-    if (this.roomNumber === 5) {
-      this.reviewButton = new THREE.Mesh(new THREE.BoxGeometry(1.2, .65, .3), new THREE.MeshStandardMaterial({ color: this.environmentProfile.accent, emissive: this.environmentProfile.accent, emissiveIntensity: 0.08 }));
-      this.reviewButton.position.set(0, .7, 2.2);
-      this.add("ASSESSMENT_RECHECK", this.reviewButton);
-    }
 
     this.tracker.log("ROOM_ENTER", {
       roomId: this.roomId,
@@ -349,6 +461,9 @@ export class AssessmentRoom {
       });
     }
     if (this.roomNumber === 4) { this.routePath = []; this.routeStartedAt = performance.now(); this.refreshRouteBoard(); }
+    if (this.roomNumber === 5) { this.evidenceCardsViewed = new Set(); this.evidenceCardViewCount = 0; }
+    if (this.roomNumber === 6) this.ambiguityCluesViewed = new Set();
+    if (this.roomNumber === 7) this.socialScenarioId = "SOCIAL_SCENARIO_" + String(this.trialIndex + 1).padStart(2, "0");
     this.approachAvoidanceTrial = this.roomNumber === 16 ? this.approachAvoidanceSchedule[this.trialIndex] : null;
     this.delayChoiceTrial = this.roomNumber === 17 ? this.delayChoiceSchedule[this.trialIndex] : null;
     this.responseInhibitionTrial = this.roomNumber === 15 ? this.responseInhibitionSchedule[this.trialIndex] : null;
@@ -472,6 +587,9 @@ export class AssessmentRoom {
       targetFrequency: this.roomNumber === 9 ? 0.75 : null,
       ...(this.roomNumber === 2 ? { searchSetSize: 12, targetFeature: "ring", targetLocationIndex: this.searchTargetIndex } : {}),
       ...(this.roomNumber === 4 ? { mazeId: "route-maze-v1", gridSize: 5, routeStart: [...this.routeStart], routeGoal: [...this.routeGoal], optimalRouteLength: this.routeOptimalLength } : {}),
+      ...(this.roomNumber === 5 ? { evidenceCardCount: 3, recheckEnabled: true } : {}),
+      ...(this.roomNumber === 6 ? { ambiguityCueCount: 3, responseScored: false } : {}),
+      ...(this.roomNumber === 7 ? { socialScenarioId: this.socialScenarioId, responseScored: false } : {}),
       ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, responseScored: false, preferenceOnly: true } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {})
     });
@@ -507,6 +625,9 @@ export class AssessmentRoom {
     const hint = document.getElementById("pg-hint");
     if (hint) {
       if (this.roomNumber === 2) hint.textContent = "جست‌وجوی دیداری: تنها حلقه را میان شکل‌های چندضلعی پیدا کن و روی آن بزن.";
+      else if (this.roomNumber === 5) hint.textContent = "سه کارت اطلاعات را بررسی کن؛ هر کارت را می‌توانی چندبار بازبینی کنی. با حلقه ذره‌بین بازبینی را ثبت کن و سپس پاسخ بده.";
+      else if (this.roomNumber === 6) hint.textContent = "سه نشانه را جداگانه بررسی کن؛ ممکن است اطلاعات با هم سازگار نباشند. سپس برداشت خود یا گزینه نامشخص را ثبت کن.";
+      else if (this.roomNumber === 7) hint.textContent = "گفتگوی دو نفر را بخوان. پاسخ خود را انتخاب کن: درخواست توضیح، برداشت خنثی یا حدس درباره نیت. هیچ پاسخ درست یا غلطی وجود ندارد.";
       else if (this.roomNumber === 3) hint.textContent = this.memoryPhase === "presenting" ? "دنباله کره‌های رنگی را با دقت مشاهده کن؛ پس از پایان نمایش، همان ترتیب را با سه کره پایین صفحه بازسازی کن." : "دنباله را به همان ترتیب با لمس کره‌های آبی، نارنجی و سبز بازسازی کن.";
       else if (this.roomNumber === 4) hint.textContent = "از خانه آبی شروع کن؛ با لمس خانه‌های مجاور از میان دیوارها عبور کن و به مقصد طلایی برس. برای برگشت، خانه قبلی را دوباره لمس کن.";
       else if (this.noGo) hint.textContent = "این نوبت محرک هدف وجود ندارد؛ هیچ گزینه‌ای را انتخاب نکن. نوبت بعد خودکار آغاز می‌شود.";
@@ -544,6 +665,7 @@ export class AssessmentRoom {
           "موقعیت: فردی هنگام گفتگو کمتر از معمول تماس چشمی دارد."
         ];
         hint.textContent = scenarios[this.trialIndex] + " چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت. هیچ پاسخ درست یا غلطی وجود ندارد.";
+        this.socialScenarioId = "SOCIAL_SCENARIO_" + String(this.trialIndex + 1).padStart(2, "0");
       }
       else if (this.roomNumber === 8) hint.textContent = ["در این جلسه میزان خستگی خود را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","سطح فشار روانی احساس‌شده در حال حاضر را چگونه توصیف می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","کیفیت خواب اخیرت را چگونه ارزیابی می‌کنی؟ چپ: ضعیف؛ وسط: متوسط؛ راست: خوب."][this.trialIndex];
       else hint.textContent = this.spec.prompt;
@@ -556,6 +678,14 @@ export class AssessmentRoom {
   }
 
   choose(objectId) {
+    if (this.roomNumber === 5 && objectId.startsWith("ASSESSMENT_EVIDENCE_CARD_")) {
+      this.recordEvidenceCard(Number(objectId.slice("ASSESSMENT_EVIDENCE_CARD_".length)));
+      return;
+    }
+    if (this.roomNumber === 6 && objectId.startsWith("ASSESSMENT_AMBIGUITY_CLUE_")) {
+      this.recordAmbiguityClue(Number(objectId.slice("ASSESSMENT_AMBIGUITY_CLUE_".length)));
+      return;
+    }
     if (this.roomNumber === 2 && objectId.startsWith("ASSESSMENT_SEARCH_ITEM_")) {
       this.chooseVisualSearch(Number(objectId.slice("ASSESSMENT_SEARCH_ITEM_".length)));
       return;
@@ -601,7 +731,8 @@ export class AssessmentRoom {
         ? "insufficient_information_choice"
         : ambiguous
           ? (selectedOption === 3 ? "uncertainty_acknowledged" : "choice_under_ambiguity")
-          : preferenceOnly ? "preference_choice" : "cue_selection";
+          : this.roomNumber === 7 ? "social_interpretation_choice"
+            : preferenceOnly ? "preference_choice" : "cue_selection";
     const response = {
       trialIndex: this.trialIndex + 1,
       selectedOption,
@@ -616,6 +747,9 @@ export class AssessmentRoom {
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs } : {}),
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType } : {}),
       recheckCount: this.roomNumber === 5 ? this.recheckCount : undefined,
+      ...(this.roomNumber === 5 ? { evidenceCardsViewed: [...this.evidenceCardsViewed], uniqueEvidenceCardsViewed: this.evidenceCardsViewed.size, evidenceCardViewCount: this.evidenceCardViewCount } : {}),
+      ...(this.roomNumber === 6 ? { ambiguityCluesViewed: [...this.ambiguityCluesViewed], uniqueAmbiguityCluesViewed: this.ambiguityCluesViewed.size, responseScored: false } : {}),
+      ...(this.roomNumber === 7 ? { socialScenarioId: this.socialScenarioId, interpretationApproach: ["clarify", "neutral_interpretation", "infer_intention"][selectedOption] || "unspecified", responseScored: false } : {}),
       rule: this.noGo ? "NO_GO" : this.rule,
       ...(this.uncertaintyTrial ? { informationQuality: this.uncertaintyTrial.informationQuality } : {}),
       ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, perseverativeResponse: this.trialIndex >= 9 && selectedOption === 1, targetMapping: this.expectedOption } : {}),
