@@ -16,9 +16,9 @@ Status: implementation specification for the Android gameplay redesign. This doc
 | Room | Target activity | Distinct player experience | Primary observations |
 |---|---|---|---|
 | 01 | Response selection / inhibition | A signal-light station. Tap only on the designated go signal; wait through no-go signals. Use a short practice block before recorded trials. | Hits, omissions, commissions, response latency, anticipations |
-| 02 | Selective attention | A visual search board with a target among changing distractors. The target feature remains explicit; distractor count and similarity vary by block. | Accuracy, search latency, distractor errors, difficulty level |
+| 02 | Selective attention | A 12-item visual search board with one ring among polyhedral distractors; target location is randomized across trials. | Accuracy, search latency, target-location effects |
 | 03 | Working memory | A sequence gallery. Lights/shapes appear one by one; the player reproduces the sequence in order. Sequence length adapts only within predeclared limits. | Span reached, position accuracy, sequence errors, recall latency |
-| 04 | Spatial planning | A top-down route puzzle. The player traces or taps a path through a small grid while avoiding blocked cells and comparing route costs. | Path length, detours, planning time, rule violations |
+| 04 | Spatial planning | A touch-based 5×5 route maze. The player starts at a marked cell, moves only to adjacent open cells, can backtrack, and reaches a marked goal. | Path length, detours, planning time, invalid moves |
 | 05 | Repeated information checking | An archive desk with inspectable evidence cards. The player can reopen evidence before committing to a decision. | Number and timing of rechecks, time to decision, final choice |
 | 06 | Ambiguous information processing | A fog-of-information scene. Evidence is intentionally incomplete; the player can choose an option or explicitly mark “not enough information.” | Uncertainty acknowledgement, choice distribution, decision time |
 | 07 | Social cue interpretation | Short neutral social vignettes with context cards. The player selects a response strategy such as asking for clarification, neutral interpretation, or inferring intent. | Strategy selection and consistency; do not score a single answer as clinically correct |
