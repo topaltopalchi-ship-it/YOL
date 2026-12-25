@@ -104,7 +104,17 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       }
       continue;
     }
-    if (roomNumber === 5) room.recordRecheck();
+    if (roomNumber === 5) {
+      room.choose("ASSESSMENT_EVIDENCE_CARD_0");
+      room.choose("ASSESSMENT_EVIDENCE_CARD_1");
+      room.choose("ASSESSMENT_EVIDENCE_CARD_2");
+      room.recordRecheck();
+    }
+    if (roomNumber === 6) {
+      room.choose("ASSESSMENT_AMBIGUITY_CLUE_0");
+      room.choose("ASSESSMENT_AMBIGUITY_CLUE_1");
+      room.choose("ASSESSMENT_AMBIGUITY_CLUE_2");
+    }
     if (roomNumber === 20) {
       room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
       continue;
@@ -145,7 +155,7 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 25);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.18.0", "1.7.0", "1.8.0", "1.9.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.20.0", "1.21.0", "1.7.0", "1.8.0", "1.9.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
@@ -177,6 +187,9 @@ assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.7.0");
 assert.equal(report.assessmentRoomSummary.ROOM_02.taskVersion, "1.16.0");
 assert.equal(report.assessmentRoomSummary.ROOM_03.taskVersion, "1.17.0");
 assert.equal(report.assessmentRoomSummary.ROOM_04.taskVersion, "1.18.0");
+assert.equal(report.assessmentRoomSummary.ROOM_05.taskVersion, "1.19.0");
+assert.equal(report.assessmentRoomSummary.ROOM_06.taskVersion, "1.20.0");
+assert.equal(report.assessmentRoomSummary.ROOM_07.taskVersion, "1.21.0");
 assert.equal(report.assessmentRoomSummary.ROOM_02.responseCount, 10);
 assert.equal(report.assessmentRoomSummary.ROOM_04.responseCount, 6);
 const searchResponses = logged.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_02");
@@ -233,6 +246,19 @@ assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postCha
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangeResponseSwitchRate, 0.667);
 assert.ok(logged.some(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05"));
 assert.equal(report.assessmentRoomSummary.ROOM_05.recheckCount, 6);
+const evidenceViews = logged.filter(event => event.type === "ASSESSMENT_EVIDENCE_CARD_VIEWED" && event.roomId === "ROOM_05");
+assert.equal(evidenceViews.length, 18);
+const room5Responses = logged.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_05");
+assert.equal(room5Responses.length, 6);
+assert.ok(room5Responses.every(event => event.uniqueEvidenceCardsViewed === 3 && event.evidenceCardViewCount === 3));
+const ambiguityViews = logged.filter(event => event.type === "ASSESSMENT_AMBIGUITY_CLUE_INSPECTED" && event.roomId === "ROOM_06");
+assert.equal(ambiguityViews.length, 18);
+const room6Responses = logged.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_06");
+assert.equal(room6Responses.length, 6);
+assert.ok(room6Responses.every(event => event.uniqueAmbiguityCluesViewed === 3 && event.responseScored === false && event.correct === null));
+const room7Responses = logged.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_07");
+assert.equal(room7Responses.length, 6);
+assert.ok(room7Responses.every(event => event.responseType === "social_interpretation_choice" && event.responseScored === false && event.socialScenarioId));
 assert.ok(report.assessmentRoomSummary.ROOM_14.taskTypes.includes("RESPONSE_LATENCY"));
 assert.equal(report.assessmentRoomSummary.ROOM_14.prematureResponseCount, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_14.meanStimulusDelayMs, 1100);
