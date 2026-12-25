@@ -267,6 +267,8 @@ window.psychGame = {
       memoryPhase: activeRoom.memoryPhase,
       memorySequence: [...(activeRoom.memorySequence || [])],
       memoryResponseIndex: activeRoom.memoryResponseIndex,
+      searchTargetIndex: activeRoom.searchTargetIndex,
+      routeSolution: activeRoom.routeSolution?.map(([row, column]) => [row, column]) || [],
       secondaryPhase: activeRoom.secondaryPhase,
       dividedAttentionPhase: activeRoom.dividedAttentionPhase,
       secondaryFlashSequenceDone: activeRoom.secondaryFlashSequenceDone,
