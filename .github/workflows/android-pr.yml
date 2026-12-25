@@ -56,6 +56,8 @@ jobs:
         run: npm run build
         env:
           CAPACITOR_BUILD: "true"
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://yol-api.tabrizlialtay.workers.dev' }}
+          VITE_DATA_UPLOAD_ENABLED: "false"
 
       - name: Generate Android project
         run: npx cap add android

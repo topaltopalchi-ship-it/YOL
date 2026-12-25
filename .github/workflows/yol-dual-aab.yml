@@ -61,6 +61,9 @@ jobs:
         env:
           CAPACITOR_BUILD: "true"
           VITE_YOL_EDITION: ${{ matrix.edition }}
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://yol-api.tabrizlialtay.workers.dev' }}
+          # Remote session upload stays off until consent and the ingestion token are reviewed.
+          VITE_DATA_UPLOAD_ENABLED: "false"
           # Public game starts immediately and does not persist behavioral data by default.
           VITE_DATA_COLLECTION_ENABLED: ${{ matrix.edition == 'public' && 'false' || 'true' }}
 
