@@ -36,6 +36,18 @@ async function completeAssessmentRoom(page, roomNumber) {
       continue;
     }
 
+    if (roomNumber === 2) {
+      await interact(page, "ASSESSMENT_SEARCH_ITEM_" + current.searchTargetIndex);
+      continue;
+    }
+
+    if (roomNumber === 4) {
+      for (const [row, column] of current.routeSolution) {
+        await interact(page, "ASSESSMENT_ROUTE_NODE_" + row + "_" + column);
+      }
+      continue;
+    }
+
     if (roomNumber === 3) {
       if (current.memoryPhase !== "recall") {
         await page.waitForFunction(
