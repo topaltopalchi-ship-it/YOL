@@ -215,12 +215,16 @@ window.addEventListener("psychgame-target", (event) => {
   if (gameFinished) return;
   const objectId = event.detail?.objectId;
   const memoryNames = activeRoom?.roomNumber === 3 ? { ASSESSMENT_OPTION_A: "کره آبی", ASSESSMENT_OPTION_B: "کره نارنجی", ASSESSMENT_OPTION_C: "کره سبز" } : {};
-  const label = targetLabels[objectId] || (memoryNames[objectId] ? memoryNames[objectId] + " — انتخاب کن" : objectId?.startsWith("ASSESSMENT_SEARCH_ITEM_") ? "شکل دیداری — انتخاب کن" : objectId?.startsWith("ASSESSMENT_ROUTE_NODE_") ? "خانه مسیر — انتخاب کن" : null);
+  const socialNames = activeRoom?.roomNumber === 7 ? { ASSESSMENT_OPTION_A: "درخواست توضیح", ASSESSMENT_OPTION_B: "برداشت خنثی", ASSESSMENT_OPTION_C: "حدس درباره نیت" } : {};
+  const evidenceMatch = objectId?.match(/^ASSESSMENT_EVIDENCE_CARD_(\\d+)$/);
+  const clueMatch = objectId?.match(/^ASSESSMENT_AMBIGUITY_CLUE_(\\d+)$/);
+  const customIndexedName = evidenceMatch ? "کارت اطلاعات " + (Number(evidenceMatch[1]) + 1) : clueMatch ? "نشانه " + (Number(clueMatch[1]) + 1) : null;
+  const label = targetLabels[objectId] || (memoryNames[objectId] ? memoryNames[objectId] + " — انتخاب کن" : socialNames[objectId] ? socialNames[objectId] + " — انتخاب کن" : customIndexedName ? customIndexedName + " — بررسی کن" : objectId?.startsWith("ASSESSMENT_SEARCH_ITEM_") ? "شکل دیداری — انتخاب کن" : objectId?.startsWith("ASSESSMENT_ROUTE_NODE_") ? "خانه مسیر — انتخاب کن" : null);
   targetPrompt.textContent = label || "برای تعامل، به یک گزینه نگاه کنید";
   targetPrompt.style.display = label ? "block" : "none";
   const interactButton = document.getElementById("pg-touch-interact");
   if (interactButton) {
-    const customName = memoryNames[objectId] || (objectId?.startsWith("ASSESSMENT_SEARCH_ITEM_") ? "شکل دیداری" : objectId?.startsWith("ASSESSMENT_ROUTE_NODE_") ? "خانه مسیر" : "گزینه");
+    const customName = memoryNames[objectId] || socialNames[objectId] || customIndexedName || (objectId?.startsWith("ASSESSMENT_SEARCH_ITEM_") ? "شکل دیداری" : objectId?.startsWith("ASSESSMENT_ROUTE_NODE_") ? "خانه مسیر" : "گزینه");
     interactButton.textContent = objectId ? ("تعامل: " + (targetNames[objectId] || customName)) : "تعامل";
     interactButton.style.opacity = objectId ? "1" : ".55";
   }
