@@ -1101,7 +1101,7 @@ export class AssessmentRoom {
     this.rule = this.roomNumber === 19 ? this.cognitiveFlexibilitySchedule[this.trialIndex] : this.roomNumber === 20 ? this.integratedCheckTrial.rule : "MATCH_CUE";
     this.cognitiveFlexibilityRuleTransitionType = this.roomNumber === 19 ? (this.trialIndex === 0 ? "initial" : this.cognitiveFlexibilitySchedule[this.trialIndex] === this.cognitiveFlexibilitySchedule[this.trialIndex - 1] ? "repeat" : "switch") : null;
     if (this.roomNumber === 13) this.rule = this.trialIndex < 9 ? "TARGET_A" : "TARGET_B";
-    const preferenceOnly = [7, 8, 16, 17].includes(this.roomNumber);
+    const preferenceOnly = [7, 16, 17].includes(this.roomNumber);
     const ambiguous = this.roomNumber === 6;
     const memoryTask = this.roomNumber === 3;
     const consistencyOrder = this.consistencyOrder || (this.consistencyOrder = (() => {
