@@ -423,6 +423,14 @@ export class SpecialistReport {
           conditionCount: conditions.size, trialCount: startedTrials.length, responseCount: choices.length,
           optionCounts, missingResponseCount: Math.max(0, startedTrials.length - choices.length),
           meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null,
+          meanSelectedAmount: choices.length ? Math.round(choices.reduce((sum, event) => sum + Number(event.selectedAmount || 0), 0) / choices.length * 10) / 10 : null,
+          meanPremiumVsImmediatePercent: choices.length ? Math.round(choices.reduce((sum, event) => sum + Number(event.premiumVsImmediatePercent || 0), 0) / choices.length * 10) / 10 : null,
+          selectedDelayCounts: {
+            immediate: choices.filter(event => event.selectedPreference === 0).length,
+            shortDelay: choices.filter(event => event.selectedPreference === 1).length,
+            longDelay: choices.filter(event => event.selectedPreference === 2).length
+          },
+          choiceTrace: choices.map(event => ({ conditionId: event.conditionId, selectedOptionLabel: event.selectedOptionLabel || null, selectedAmount: Number.isFinite(Number(event.selectedAmount)) ? Number(event.selectedAmount) : null, selectedDelay: event.selectedDelay || null, premiumVsImmediatePercent: Number.isFinite(Number(event.premiumVsImmediatePercent)) ? Number(event.premiumVsImmediatePercent) : null })),
           hypotheticalOnly: true, scoringStatus: "not_scored",
           interpretationNote: "These are choices among hypothetical point amounts and delays only. They are not real rewards, a validated measure of impulsivity, or a clinical indicator; no diagnostic inference is supported."
         };
