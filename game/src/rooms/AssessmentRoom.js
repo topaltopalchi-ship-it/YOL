@@ -1139,7 +1139,7 @@ export class AssessmentRoom {
       : null;
     this.routeCosts = this.roomNumber === 4 ? [[4,2,5],[3,5,2],[2,4,3],[5,3,4],[3,2,4],[4,5,2]][this.trialIndex] : null;
     this.expectedOption = this.roomNumber === 15 ? 1 : this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple" ? 1
-      : preferenceOnly || ambiguous || this.noGo || memoryTask || this.roomNumber === 2 || this.roomNumber === 4
+      : preferenceOnly || ambiguous || this.noGo || memoryTask || this.roomNumber === 2 || this.roomNumber === 4 || this.roomNumber === 8
       ? null
       : this.roomNumber === 4 ? this.routeCosts.indexOf(Math.min(...this.routeCosts))
       : this.roomNumber === 5 ? this.evidenceScenario.expectedOption
@@ -1335,11 +1335,14 @@ export class AssessmentRoom {
     const selectedOption = OPTION_IDS.indexOf(objectId);
     const responseLatencyMs = Math.max(0, Math.round(performance.now() - this.trialStartedAt));
     const preferenceOnly = [7, 8, 16, 17].includes(this.roomNumber);
+    const selfReportOnly = this.roomNumber === 8;
     const ambiguous = this.roomNumber === 6;
-    const correct = this.noGo ? false : (preferenceOnly || ambiguous ? null : selectedOption === this.expectedOption);
+    const correct = this.noGo ? false : (preferenceOnly || selfReportOnly || ambiguous ? null : selectedOption === this.expectedOption);
     const responseType = this.noGo
       ? "commission_error_on_no_go"
-      : this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient"
+      : selfReportOnly
+        ? "self_report"
+        : this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient"
         ? "insufficient_information_choice"
         : ambiguous
           ? (selectedOption === 3 ? "uncertainty_acknowledged" : "choice_under_ambiguity")
