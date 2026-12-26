@@ -343,6 +343,7 @@ const room6Responses = logged.filter(event => event.type === "ASSESSMENT_RESPONS
 assert.equal(room6Responses.length, 6);
 assert.ok(room6Responses.every(event => event.uniqueAmbiguityCluesViewed === 3 && event.responseScored === false && event.correct === null));
 assert.ok(room6Responses.every(event => event.ambiguityScenarioId && event.ambiguityPrompt && event.ambiguityChoiceLabel), "Room 06 must record the exact scenario and selected interpretation");
+assert.ok(room6Responses.some(event => event.ambiguityPrompt.includes("پیش‌بینی هوا")) && room6Responses.every(event => !event.ambiguityPrompt.includes("همکار")), "Room 06 evidence ambiguity must remain distinct from Room 07 social interpretation");
 assert.equal(new Set(room6Responses.map(event => event.ambiguityScenarioId)).size, 6, "Room 06 must use six distinct everyday ambiguity scenarios");
 assert.ok(ambiguityViews.every(event => event.ambiguityScenarioId && event.clueDescription), "Room 06 must record the semantic clue inspected");
 assert.match(ASSESSMENT_ROOM_SPECS[6].prompt, /موقعیت روزمره/);
