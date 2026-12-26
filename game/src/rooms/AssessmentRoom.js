@@ -977,12 +977,17 @@ export class AssessmentRoom {
     this.ambiguityCluesViewed.add(index);
     const clue = this.objects["ASSESSMENT_AMBIGUITY_CLUE_" + index];
     if (clue?.material) { clue.material.emissiveIntensity = 0.42; clue.scale.setScalar(1.12); }
+    const clueDescription = this.ambiguityScenario?.clues?.[index] ?? null;
     this.tracker.log("ASSESSMENT_AMBIGUITY_CLUE_INSPECTED", {
       roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion,
       trialIndex: this.trialIndex + 1, ambiguityScenarioId: this.ambiguityScenario?.scenarioId ?? null,
-      clueIndex: index, clueDescription: this.ambiguityScenario?.clues?.[index] ?? null,
+      clueIndex: index, clueDescription,
       uniqueCluesViewed: this.ambiguityCluesViewed.size
     });
+    const hint = typeof document !== "undefined" ? document.getElementById("pg-hint") : null;
+    if (hint && clueDescription) {
+      hint.textContent = clueDescription + " برای ادامه، سرنخ‌های دیگر را هم بررسی کن و سپس برداشت خود را انتخاب کن.";
+    }
   }
 
   start(context = {}) {
