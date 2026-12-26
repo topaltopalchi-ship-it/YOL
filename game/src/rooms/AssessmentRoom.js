@@ -65,7 +65,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.2", 9: "1.23.1", 10: "1.24.0", 11: "1.25.1", 12: "1.26.1", 13: "1.27.0", 14: "1.28.0", 15: "1.29.1", 16: "1.30.1", 17: "1.31.1", 18: "1.32.1", 19: "1.33.1", 20: "1.34.1" })[this.roomNumber] || "1.7.0";
+    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.2", 9: "1.23.1", 10: "1.24.0", 11: "1.25.1", 12: "1.26.2", 13: "1.27.0", 14: "1.28.0", 15: "1.29.1", 16: "1.30.1", 17: "1.31.1", 18: "1.32.1", 19: "1.33.1", 20: "1.34.1" })[this.roomNumber] || "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -1173,7 +1173,7 @@ export class AssessmentRoom {
         return scenarios;
       })()))
       : null;
-    this.uncertaintyTrial = this.roomNumber === 12 ? { ...uncertaintyConditions[this.trialIndex] } : null;
+    this.uncertaintyTrial = this.roomNumber === 12 ? { ...uncertaintyConditions[this.trialIndex], informationQuality: uncertaintyConditions[this.trialIndex].quality } : null;
     this.consistencyTrial = this.roomNumber === 10
       ? { ...CONSISTENCY_ITEMS[consistencyOrder[this.trialIndex]], repetitionIndex: this.trialIndex < 6 ? 1 : 2, formId: this.trialIndex < 6 ? "FORM_A" : "FORM_B" }
       : null;
