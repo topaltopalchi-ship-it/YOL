@@ -96,6 +96,8 @@ export class SpecialistPanel {
 
   renderRoomSpecific(room) {
     const sections = [];
+    const attention = room.sustainedAttentionSummary;
+    if (attention) sections.push(`<div class="scenario"><b>توجه پایدار و تشخیص هدف:</b> کشف درست ${this.format(attention.hitCount)} از ${this.format(attention.targetTrialCount)} هدف (${this.format(attention.hitRate === null ? null : attention.hitRate * 100, "%")})؛ پاسخ ازدست‌رفته به هدف ${this.format(attention.targetOmissionCount)} (${this.format(attention.targetOmissionRate === null ? null : attention.targetOmissionRate * 100, "%")})؛ پاسخ اشتباه به غیرهدف ${this.format(attention.falseAlarmCount)} از ${this.format(attention.nonTargetTrialCount)}؛ خودداری درست از پاسخ ${this.format(attention.correctWithholdingCount)}؛ میانه زمان پاسخ به هدف ${this.format(attention.medianTargetResponseLatencyMs, " میلی‌ثانیه")}. پنجره پاسخ به هدف ۱۸۰۰ میلی‌ثانیه است. این شاخص‌ها فقط عملکرد همین تکلیف را توصیف می‌کنند.</div>`);
     const spatial = room.spatialPlanningSummary;
     if (spatial) sections.push(`<div class="scenario"><b>برنامه‌ریزی مسیر:</b> تکمیل مسیر ${this.format(spatial.completedPathCount)} از ${this.format(spatial.attemptedPathCount)}؛ میانگین گام‌ها ${this.format(spatial.meanRouteLength)}؛ گام اضافه ${this.format(spatial.meanDetourCount)}؛ کارایی مسیر ${this.format(spatial.routeEfficiencyPercent, "%")}.</div>`);
     const checking = room.repeatedCheckingSummary;
