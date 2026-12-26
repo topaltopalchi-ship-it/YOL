@@ -543,7 +543,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_07.socialInterpretationSummary.sc
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialInterpretationSummary.scoringStatus, "not_scored");
 const room7Distribution = report.assessmentRoomSummary.ROOM_07.socialInterpretationSummary;
 assert.equal(room7Distribution.clarificationCount + room7Distribution.neutralInterpretationCount + room7Distribution.inferredIntentionCount, 6);
-assert.equal(room7Distribution.approachPercentages.clarification + room7Distribution.approachPercentages.neutralInterpretation + room7Distribution.approachPercentages.inferredIntention, 100);
+assert.ok(Math.abs(room7Distribution.approachPercentages.clarification + room7Distribution.approachPercentages.neutralInterpretation + room7Distribution.approachPercentages.inferredIntention - 100) < 0.001, "Room 7 displayed percentages must total 100 within floating-point precision");
 assert.ok(Object.values(room7Distribution.approachPercentages).every(value => Number.isFinite(value) && value >= 0 && value <= 100));
 assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportSummary.responseCount, 3);
 assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportSummary.dimensions.length, 3);
