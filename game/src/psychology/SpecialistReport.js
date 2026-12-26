@@ -556,7 +556,7 @@ export class SpecialistReport {
           rawValidResponseCount: rawLatencyResponses.length,
           timingEligibleResponseCount: latencyResponses.length,
           timingExcludedResponseCount: rawLatencyResponses.length - latencyResponses.length,
-          timingEligibleRule: "فقط پاسخ‌هایی وارد شاخص اصلی می‌شوند که تأخیر ثبت‌شدهٔ نمایش حداکثر ۱۰۰ میلی‌ثانیه باشد و صفحه در حالت پنهان نباشد.",
+          timingEligibleRule: "فقط پاسخ‌هایی وارد شاخص اصلی می‌شوند که تأخیر ثبت‌شدهٔ نمایش حداکثر ۱۰۰ میلی‌ثانیه باشد و صفحه هم هنگام نمایش محرک و هم هنگام پاسخ در حالت قابل‌مشاهده باشد.",
           catchTrialCount: catchTrials.length,
           catchFalseAlarmCount: catchResponses.filter(event => event.correct === false).length,
           correctCatchWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseLatencyTrialType === "catch").length,
