@@ -55,6 +55,18 @@ polishedOrbRoom.start();
 assert.ok(polishedOrbRoom.objects.ASSESSMENT_OPTION_A, "Response options must remain interactive after visual polishing");
 assert.equal(polishedOrbScene.children.filter(object => object.userData?.objectId === "ASSESSMENT_OPTION_A" && object.geometry?.type === "TorusGeometry").length, 1, "Response option halo must preserve its selectable object ID");
 
+const clueHint = { textContent: "" };
+const previousDocument = globalThis.document;
+globalThis.document = { getElementById(id) { return id === "pg-hint" ? clueHint : null; } };
+const readableClueEvents = [];
+const readableClueRoom = new AssessmentRoom(new THREE.Scene(), { log(type, payload) { readableClueEvents.push({ type, ...payload }); } }, 6);
+readableClueRoom.start();
+readableClueRoom.ambiguityScenario = { scenarioId: "READABLE_CLUE_TEST", clues: ["سرنخ قابل خواندن برای آزمون", "سرنخ دوم", "سرنخ سوم"] };
+readableClueRoom.recordAmbiguityClue(0);
+assert.ok(clueHint.textContent.includes("سرنخ قابل خواندن برای آزمون"), "Room 6 must visibly reveal the inspected clue in Persian, not only log it");
+assert.equal(readableClueEvents.at(-1).clueDescription, "سرنخ قابل خواندن برای آزمون");
+globalThis.document = previousDocument;
+
 const integrationEvents = [];
 const integrationTracker = { log(type, payload) { integrationEvents.push({ type, ...payload }); } };
 const dwellEvents = [];
