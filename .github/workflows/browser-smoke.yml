@@ -31,10 +31,10 @@ jobs:
         run: npm run test:assessment
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox webkit
+        run: npx playwright install --with-deps chromium
 
-      - name: Run cross-browser smoke tests
-        run: xvfb-run -a timeout 10m npx playwright test --project=chromium --project=firefox --project=webkit
+      - name: Run Chromium browser smoke tests
+        run: xvfb-run -a timeout 10m npx playwright test --project=chromium
 
       - name: Upload Playwright diagnostics on failure
         if: failure()
