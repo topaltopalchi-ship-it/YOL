@@ -113,6 +113,31 @@ for (let trial = 0; trial < 32; trial += 1) {
   }
 }
 
+const flankerEvents = [];
+const flankerRoom = new AssessmentRoom(scene, { log(type, payload) { flankerEvents.push({ type, ...payload }); } }, 11);
+flankerRoom.start();
+const flankerCounts = { congruent: 0, incongruent: 0, neutral: 0 };
+for (let trial = 0; trial < 18; trial += 1) {
+  const condition = flankerRoom.flankerCondition;
+  flankerCounts[condition] += 1;
+  const targetRotation = flankerRoom.flankerArrows[2].rotation.z;
+  for (let arrowIndex = 0; arrowIndex < 5; arrowIndex += 1) {
+    if (arrowIndex === 2) {
+      assert.equal(flankerRoom.flankerArrows[arrowIndex].children[1].visible, true, "The central target arrow must always remain visible");
+      continue;
+    }
+    const arrow = flankerRoom.flankerArrows[arrowIndex];
+    if (condition === "neutral") {
+      assert.equal(arrow.children[1].visible, false, "Neutral flankers must not point in a competing direction");
+    } else {
+      assert.equal(arrow.children[1].visible, true);
+      assert.equal(arrow.rotation.z === targetRotation, condition === "congruent", "Flanker direction must match the declared condition");
+    }
+  }
+  flankerRoom.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][flankerRoom.expectedOption]);
+}
+assert.deepEqual(flankerCounts, { congruent: 6, incongruent: 6, neutral: 6 });
+
 const searchQualityEvents = [];
 const searchQualityRoom = new AssessmentRoom(scene, { log(type, payload) { searchQualityEvents.push({ type, ...payload }); } }, 2);
 searchQualityRoom.start();
