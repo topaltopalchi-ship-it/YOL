@@ -376,7 +376,7 @@ assert.equal(logged.filter(event => event.roomId === "ROOM_09" && event.type ===
 assert.equal(logged.filter(event => event.roomId === "ROOM_09" && event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_target_response").every(event => event.stimulusClass === "target" && event.correct === false), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.16.0", "1.17.0", "1.18.0", "1.19.3", "1.20.0", "1.21.1", "1.22.3", "1.23.2", "1.24.0", "1.25.1", "1.26.2", "1.27.0", "1.28.1", "1.29.2", "1.30.1", "1.31.1", "1.32.1", "1.33.1", "1.34.1", "1.35.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.16.0", "1.17.0", "1.18.0", "1.19.3", "1.20.0", "1.21.1", "1.22.3", "1.23.2", "1.24.0", "1.25.1", "1.26.2", "1.27.0", "1.28.1", "1.29.3", "1.30.1", "1.31.1", "1.32.1", "1.33.1", "1.34.1", "1.35.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.26.2"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 const stationEvents = logged.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.interactionStation);
@@ -595,7 +595,18 @@ const room15Trials = logged.filter(event => event.type === "ASSESSMENT_TRIAL_STA
 assert.ok(room15Trials.filter(event => event.responseInhibitionTrialType === "go").every(event => event.expectedOption === 1 && event.responseWindowMs === 1800 && event.expectedResponse === "respond"));
 assert.ok(room15Trials.filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.expectedOption === null && event.responseWindowMs === 1000 && event.expectedResponse === "withhold"));
 assert.equal(new Set(room15Trials.map(event => event.randomizedTrialIndex)).size, 30);
-assert.ok(room15Trials.every(event => event.taskVersion === "1.29.2"));
+for (const trialType of ["go", "no_go"]) {
+  let longestRun = 0, currentRun = 0, previousType = null;
+  for (const trial of room15Trials) {
+    currentRun = trial.responseInhibitionTrialType === trialType
+      ? (previousType === trialType ? currentRun + 1 : 1)
+      : 0;
+    previousType = trial.responseInhibitionTrialType;
+    longestRun = Math.max(longestRun, currentRun);
+  }
+  assert.ok(longestRun <= 3, `Room 15 must not present more than three consecutive ${trialType} trials`);
+}
+assert.ok(room15Trials.every(event => event.taskVersion === "1.29.3"));
 assert.equal(report.assessmentRoomSummary.ROOM_16.responseCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.scenarioCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.formACount, 6);
