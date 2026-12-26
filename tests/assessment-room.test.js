@@ -278,12 +278,20 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     }
     if (roomNumber === 14) {
       if (trial === 0) room.choose("ASSESSMENT_OPTION_A");
-      room.trialInitiatedAt = performance.now() - room.stimulusDelayMs;
-      room.update();
       if (room.noGo) {
-        room.noGoDeadline = 0;
+        const catchTrialIndex = room.trialIndex;
+        room.trialInitiatedAt = performance.now();
+        room.update();
+        assert.equal(room.trialIndex, catchTrialIndex, "Room 14 catch trials must not finish before their foreperiod");
+        assert.equal(room.stimulusVisible, false, "Room 14 catch trials must preserve the initial foreperiod");
+        room.trialInitiatedAt = performance.now() - room.stimulusDelayMs;
+        room.update();
+        assert.equal(room.stimulusVisible, true, "Room 14 catch window begins only after the foreperiod");
+        room.noGoDeadline = performance.now() - 1;
         room.update();
       } else {
+        room.trialInitiatedAt = performance.now() - room.stimulusDelayMs;
+        room.update();
         const option = room.expectedOption === 1 ? "ASSESSMENT_OPTION_B" : ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption];
         room.choose(option);
       }
@@ -368,7 +376,7 @@ assert.equal(logged.filter(event => event.roomId === "ROOM_09" && event.type ===
 assert.equal(logged.filter(event => event.roomId === "ROOM_09" && event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_target_response").every(event => event.stimulusClass === "target" && event.correct === false), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.16.0", "1.17.0", "1.18.0", "1.19.3", "1.20.0", "1.21.1", "1.22.3", "1.23.2", "1.24.0", "1.25.1", "1.26.2", "1.27.0", "1.28.0", "1.29.2", "1.30.1", "1.31.1", "1.32.1", "1.33.1", "1.34.1", "1.35.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.16.0", "1.17.0", "1.18.0", "1.19.3", "1.20.0", "1.21.1", "1.22.3", "1.23.2", "1.24.0", "1.25.1", "1.26.2", "1.27.0", "1.28.1", "1.29.2", "1.30.1", "1.31.1", "1.32.1", "1.33.1", "1.34.1", "1.35.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.26.2"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 const stationEvents = logged.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.interactionStation);
