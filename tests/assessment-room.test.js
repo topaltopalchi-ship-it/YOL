@@ -143,6 +143,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     if (roomNumber === 5) {
       assert.equal(room.evidenceCardObjects.length, 3, "Room 05 must show three polished evidence cards");
       assert.ok(room.evidenceCardObjects.every(item => item.group.children.length >= 5), "Room 05 evidence cards must contain structured visual details");
+      assert.ok(room.evidenceCardObjects.every(item => item.group.children[0].geometry.type === "RoundedBoxGeometry" && item.group.children[1].geometry.type === "RoundedBoxGeometry"), "Room 05 evidence cards must use rounded premium 3D frames");
       room.choose("ASSESSMENT_EVIDENCE_CARD_0");
       room.choose("ASSESSMENT_EVIDENCE_CARD_1");
       room.choose("ASSESSMENT_EVIDENCE_CARD_2");
@@ -150,6 +151,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     }
     if (roomNumber === 6) {
       assert.equal(["ASSESSMENT_AMBIGUITY_CLUE_0","ASSESSMENT_AMBIGUITY_CLUE_1","ASSESSMENT_AMBIGUITY_CLUE_2"].every(id => room.objects[id]?.children?.length >= 4), true, "Room 06 must render recognizable clue-card visuals");
+      assert.equal(room.objects.ASSESSMENT_AMBIGUITY_CLUE_0.geometry.type, "RoundedBoxGeometry", "Room 06 clue cards must use rounded premium 3D frames");
       room.choose("ASSESSMENT_AMBIGUITY_CLUE_0");
       room.choose("ASSESSMENT_AMBIGUITY_CLUE_1");
       room.choose("ASSESSMENT_AMBIGUITY_CLUE_2");
