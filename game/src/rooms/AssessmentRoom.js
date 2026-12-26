@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { createAssessmentCueGeometry, createAssessmentOptionGeometry, createAssessmentRoomEnvironment } from "./AssessmentRoomVisuals.js";
 
 /**
@@ -374,11 +375,11 @@ export class AssessmentRoom {
     for (let index = 0; index < 3; index += 1) {
       const group = new THREE.Group();
       const cardMaterial = new THREE.MeshStandardMaterial({ color: cardPalette[index], roughness: 0.42, metalness: 0.12, emissive: cardPalette[index], emissiveIntensity: 0.045 });
-      const shadow = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.3, 0.12), new THREE.MeshStandardMaterial({ color: 0x101a22, roughness: 0.92 }));
+      const shadow = new THREE.Mesh(new RoundedBoxGeometry(1.02, 1.3, 0.12, 3, 0.055), new THREE.MeshStandardMaterial({ color: 0x101a22, roughness: 0.92 }));
       shadow.position.z = -0.045; group.add(shadow);
-      const card = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.24, 0.1), cardMaterial);
+      const card = new THREE.Mesh(new RoundedBoxGeometry(0.96, 1.24, 0.1, 3, 0.045), cardMaterial);
       group.add(card);
-      const header = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.12, 0.035), new THREE.MeshStandardMaterial({ color: 0xe8edf0, roughness: 0.78 }));
+      const header = new THREE.Mesh(new RoundedBoxGeometry(0.78, 0.12, 0.035, 3, 0.015), new THREE.MeshStandardMaterial({ color: 0xe8edf0, roughness: 0.78 }));
       header.position.set(0, 0.47, 0.075); group.add(header);
       const badge = new THREE.Mesh(new THREE.CircleGeometry(0.105, 24), new THREE.MeshStandardMaterial({ color: 0x172630, roughness: 0.4, metalness: 0.2 }));
       badge.position.set(-0.31, 0.47, 0.09); group.add(badge);
@@ -425,9 +426,9 @@ export class AssessmentRoom {
     this.ambiguityCluesViewed = new Set();
     const colors = [0x79a9c1, 0xc6a06f, 0x86a58e];
     for (let index = 0; index < 3; index += 1) {
-      const clue = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.18, 0.12),
+      const clue = new THREE.Mesh(new RoundedBoxGeometry(1.02, 1.18, 0.12, 3, 0.055),
         new THREE.MeshStandardMaterial({ color: colors[index], roughness: 0.42, metalness: 0.12, emissive: colors[index], emissiveIntensity: 0.06 }));
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.98, 0.035),
+      const panel = new THREE.Mesh(new RoundedBoxGeometry(0.84, 0.98, 0.035, 3, 0.014),
         new THREE.MeshStandardMaterial({ color: 0x172631, roughness: 0.48, metalness: 0.22 }));
       panel.position.z = 0.078; clue.add(panel);
       if (index === 0) {
@@ -445,7 +446,7 @@ export class AssessmentRoom {
           mark.position.set(-0.16 + (dot % 3) * 0.16, 0.08 - Math.floor(dot / 3) * 0.17, 0.13); clue.add(mark);
         }
       } else {
-        const bubble = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.27, 0.06), new THREE.MeshStandardMaterial({ color: 0xb6d5dc, roughness: 0.38 }));
+        const bubble = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.27, 0.06, 3, 0.025), new THREE.MeshStandardMaterial({ color: 0xb6d5dc, roughness: 0.38 }));
         bubble.position.set(0, 0.14, 0.13); clue.add(bubble);
         const tail = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.16, 3), new THREE.MeshStandardMaterial({ color: 0xb6d5dc }));
         tail.position.set(0.18, -0.04, 0.13); tail.rotation.z = Math.PI; clue.add(tail);
