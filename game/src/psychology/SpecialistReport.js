@@ -355,10 +355,75 @@ export class SpecialistReport {
           accuracyRate: scored.length ? Math.round(scored.filter(event => event.correct).length / scored.length * 1000) / 1000 : null
         }];
       })) : null;
+      const spatialPlanningSummary = roomNumber === 4 ? (() => {
+        const paths = responses.filter(event => event.responseType === "spatial_path_completion" && event.pathValid === true);
+        const mean = key => paths.length ? Math.round(paths.reduce((sum, event) => sum + (Number(event[key]) || 0), 0) / paths.length * 100) / 100 : null;
+        const actualSteps = paths.reduce((sum, event) => sum + (Number(event.routeLength) || 0), 0);
+        const optimalSteps = paths.reduce((sum, event) => sum + (Number(event.optimalRouteLength) || 0), 0);
+        return {
+          completedPathCount: paths.length,
+          attemptedPathCount: startedTrials.length,
+          routeCompletionRate: startedTrials.length ? Math.round(paths.length / startedTrials.length * 1000) / 1000 : null,
+          meanRouteLength: mean("routeLength"),
+          meanOptimalRouteLength: mean("optimalRouteLength"),
+          meanDetourCount: mean("detourCount"),
+          meanResponseLatencyMs: mean("responseLatencyMs"),
+          routeEfficiencyPercent: actualSteps > 0 ? Math.round(optimalSteps / actualSteps * 1000) / 10 : null,
+          scoringStatus: "descriptive_only",
+          interpretationNote: "تعداد گام‌ها، مسیرهای تکمیل‌شده و زمان اجرا فقط توصیف عملکرد در همین تکلیف هستند؛ این شاخص‌ها معیار هنجاری یا تشخیصی نیستند."
+        };
+      })() : null;
+      const repeatedCheckingSummary = roomNumber === 5 ? (() => {
+        const reviews = roomEvents.filter(event => event.type === "ASSESSMENT_EVIDENCE_CARD_VIEWED");
+        const rechecks = roomEvents.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK");
+        const byTrial = new Map();
+        for (const event of reviews) {
+          const key = Number(event.trialIndex) || 0;
+          const state = byTrial.get(key) || { uniqueCards: 0, views: 0 };
+          state.uniqueCards = Math.max(state.uniqueCards, Number(event.uniqueCardsViewed) || 0);
+          state.views += 1;
+          byTrial.set(key, state);
+        }
+        const reviewedTrials = [...byTrial.values()];
+        return {
+          totalReviewActions: reviews.length,
+          uniqueEvidenceCardCount: new Set(reviews.map(event => event.cardIndex)).size,
+          fullyReviewedTrialCount: reviewedTrials.filter(item => item.uniqueCards >= 3).length,
+          meanReviewActionsPerTrial: reviewedTrials.length ? Math.round(reviews.length / reviewedTrials.length * 100) / 100 : null,
+          explicitRecheckCount: rechecks.length,
+          scoringStatus: "descriptive_only",
+          interpretationNote: "تعداد بازبینی و پوشش کارت‌ها ثبت می‌شود؛ بازبینی بیشتر به‌تنهایی نشانه اختلال یا مشکل بالینی نیست."
+        };
+      })() : null;
+      const ambiguityProcessingSummary = roomNumber === 6 ? (() => {
+        const inspections = roomEvents.filter(event => event.type === "ASSESSMENT_AMBIGUITY_CLUE_INSPECTED");
+        const byTrial = new Map();
+        for (const event of inspections) {
+          const key = Number(event.trialIndex) || 0;
+          const state = byTrial.get(key) || new Set();
+          state.add(Number(event.clueIndex));
+          byTrial.set(key, state);
+        }
+        const acknowledged = responses.filter(event => event.responseType === "uncertainty_acknowledged").length;
+        const interpreted = responses.filter(event => event.responseType === "choice_under_ambiguity").length;
+        return {
+          clueInspectionCount: inspections.length,
+          uniqueClueCount: new Set(inspections.map(event => event.clueIndex)).size,
+          fullyInspectedTrialCount: [...byTrial.values()].filter(items => items.size >= 3).length,
+          uncertaintyAcknowledgedCount: acknowledged,
+          interpretationChoiceCount: interpreted,
+          responseCount: responses.length,
+          scoringStatus: "not_scored",
+          interpretationNote: "این بخش برداشت و انتخاب فرد در موقعیت ناقص را ثبت می‌کند؛ پاسخ درست یا غلط و تفسیر تشخیصی برای آن تعریف نشده است."
+        };
+      })() : null;
       assessmentRoomSummary[roomId] = {
         title: entry?.roomName ?? null,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
         informationQualitySummary,
+        spatialPlanningSummary,
+        repeatedCheckingSummary,
+        ambiguityProcessingSummary,
         responseLatencySummary,
         responseInhibitionSummary,
         approachAvoidanceSummary,
