@@ -65,7 +65,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.3", 6: "1.20.0", 7: "1.21.1", 8: "1.22.3", 9: "1.23.2", 10: "1.24.0", 11: "1.25.1", 12: "1.26.2", 13: "1.27.0", 14: "1.28.1", 15: "1.29.2", 16: "1.30.1", 17: "1.31.1", 18: "1.32.1", 19: "1.33.1", 20: "1.34.1" })[this.roomNumber] || "1.7.0";
+    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.3", 6: "1.20.0", 7: "1.21.1", 8: "1.22.3", 9: "1.23.2", 10: "1.24.0", 11: "1.25.1", 12: "1.26.2", 13: "1.27.0", 14: "1.28.1", 15: "1.29.3", 16: "1.30.1", 17: "1.31.1", 18: "1.32.1", 19: "1.33.1", 20: "1.34.1" })[this.roomNumber] || "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -167,8 +167,30 @@ export class AssessmentRoom {
       return Array.from({ length: 18 }, (_, index) => Math.floor(index / 3) % 2 === 0 ? firstRule : secondRule);
     })() : null;
     this.responseInhibitionSchedule = this.roomNumber === 15 ? (() => {
-      const trials = [...Array.from({ length: 20 }, () => ({ trialType: "go" })), ...Array.from({ length: 10 }, () => ({ trialType: "no_go" }))];
-      for (let index = trials.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [trials[index], trials[swapIndex]] = [trials[swapIndex], trials[index]]; }
+      const shuffle = () => {
+        const trials = [...Array.from({ length: 20 }, () => ({ trialType: "go" })), ...Array.from({ length: 10 }, () => ({ trialType: "no_go" }))];
+        for (let index = trials.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [trials[index], trials[swapIndex]] = [trials[swapIndex], trials[index]]; }
+        return trials;
+      };
+      const hasLongRun = sequence => {
+        let runLength = 0, previousType = null;
+        for (const trial of sequence) {
+          runLength = trial.trialType === previousType ? runLength + 1 : 1;
+          previousType = trial.trialType;
+          if (runLength > 3) return true;
+        }
+        return false;
+      };
+      let trials = shuffle();
+      let attempts = 0;
+      while (hasLongRun(trials) && attempts < 200) { trials = shuffle(); attempts += 1; }
+      // A rare deterministic fallback preserves the exact 20:10 ratio and limits runs to two.
+      if (hasLongRun(trials)) {
+        trials = [];
+        for (let index = 0; index < 10; index += 1) {
+          trials.push({ trialType: "go" }, { trialType: "go" }, { trialType: "no_go" });
+        }
+      }
       return trials;
     })() : null;
     this.approachAvoidanceSchedule = this.roomNumber === 16 ? (() => {
