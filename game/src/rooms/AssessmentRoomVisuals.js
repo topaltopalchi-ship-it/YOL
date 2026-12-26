@@ -66,23 +66,59 @@ function torus(scene, mat, radius, tube, position, rotation = [0, 0, 0]) {
 }
 
 function addBaseArchitecture(scene, theme) {
-  const floor = material(theme.floor, { roughness: 0.98 });
-  const wall = material(theme.wall, { roughness: 0.94 });
-  const trim = material(theme.accent, { roughness: 0.55, metalness: 0.28 });
+  const floor = material(theme.floor, { roughness: 0.9 });
+  const wall = material(theme.wall, { roughness: 0.88 });
+  const trim = material(theme.accent, { roughness: 0.38, metalness: 0.48, emissive: theme.accent, emissiveIntensity: 0.055 });
+  const darkTrim = material(0x111923, { roughness: 0.42, metalness: 0.58 });
+  const glow = material(theme.accent, { roughness: 0.32, metalness: 0.18, emissive: theme.accent, emissiveIntensity: 0.48 });
   box(scene, floor, [18, 0.2, 14], [0, -0.1, 0]);
-  box(scene, material(theme.accent, { roughness: 0.98 }), [10, 0.035, 8], [0, 0.02, -0.15]);
+  box(scene, material(theme.accent, { roughness: 0.94, metalness: 0.12 }), [10.8, 0.025, 8.8], [0, 0.012, -0.15]);
+  box(scene, darkTrim, [18, 0.09, 14], [0, -0.015, 0]);
   box(scene, wall, [18, 4.2, 0.28], [0, 2, -7]);
   box(scene, wall, [0.28, 4.2, 14], [-9, 2, 0]);
   box(scene, wall, [0.28, 4.2, 14], [9, 2, 0]);
   box(scene, wall, [18, 4.2, 0.28], [0, 2, 7]);
-  for (const x of [-8.65, 8.65]) {
-    box(scene, trim, [0.08, 3.7, 0.12], [x, 2, -0.1]);
-    box(scene, trim, [0.08, 3.7, 0.12], [x, 2, -5.8]);
+
+  // Architectural framing: layered wall panels, metallic corner pilasters and light channels.
+  for (const x of [-8.55, 8.55]) {
+    box(scene, darkTrim, [0.24, 3.85, 0.34], [x, 2, -0.1]);
+    box(scene, trim, [0.055, 3.65, 0.38], [x, 2, -0.1]);
+    for (const z of [-5.8, 5.8]) {
+      box(scene, darkTrim, [0.3, 3.85, 0.3], [x, 2, z]);
+      box(scene, glow, [0.07, 3.35, 0.34], [x, 2, z]);
+    }
   }
-  for (const z of [-6.6, 6.6]) box(scene, trim, [17.2, 0.1, 0.12], [0, 0.12, z]);
-  const atmosphere = new THREE.PointLight(theme.accent, 10, 18, 2);
-  atmosphere.position.set(0, 3.2, -2.8);
+  for (const z of [-6.6, 6.6]) {
+    box(scene, trim, [17.2, 0.1, 0.13], [0, 0.12, z]);
+    box(scene, darkTrim, [17.4, 0.08, 0.22], [0, 3.82, z]);
+  }
+  for (const x of [-6.7, -3.35, 0, 3.35, 6.7]) {
+    const panel = material(theme.accent, { roughness: 0.52, metalness: 0.22, transparent: true, opacity: 0.12 });
+    box(scene, panel, [0.035, 2.45, 0.035], [x, 1.95, -6.82]);
+    box(scene, panel, [0.035, 2.45, 0.035], [x, 1.95, 6.82]);
+  }
+
+  // Floor inlays and a restrained central concentric motif give every room a finished, premium look.
+  for (const x of [-7.8, 7.8]) {
+    box(scene, trim, [0.035, 0.018, 11.6], [x, 0.018, 0]);
+    box(scene, darkTrim, [0.12, 0.02, 11.8], [x + (x < 0 ? 0.09 : -0.09), 0.012, 0]);
+  }
+  for (const z of [-5.7, 5.7]) box(scene, trim, [15.6, 0.018, 0.035], [0, 0.02, z]);
+  const floorRing = material(theme.accent, { roughness: 0.38, metalness: 0.52, emissive: theme.accent, emissiveIntensity: 0.12 });
+  [1.35, 1.62].forEach((radius, index) => {
+    const ring = torus(scene, floorRing, radius, index ? 0.018 : 0.028, [0, 0.035, -0.15], [Math.PI / 2, 0, 0]);
+    ring.receiveShadow = false;
+  });
+  for (const z of [-4.8, -1.6, 1.6, 4.8]) {
+    box(scene, darkTrim, [4.8, 0.055, 0.42], [0, 3.86, z]);
+    box(scene, glow, [3.7, 0.035, 0.08], [0, 3.82, z]);
+  }
+  const atmosphere = new THREE.PointLight(theme.accent, 13, 20, 2);
+  atmosphere.position.set(0, 3.25, -2.8);
   scene.add(atmosphere);
+  const fill = new THREE.PointLight(0xc8d7e8, 5, 15, 2);
+  fill.position.set(0, 2.9, 4.5);
+  scene.add(fill);
   return { floor, wall, trim };
 }
 
