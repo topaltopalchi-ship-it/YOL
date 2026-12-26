@@ -1624,7 +1624,10 @@ export class AssessmentRoom {
       this.noGoDeadline = this.noGo ? now + 1200 : 0;
       this.responseDeadline = this.noGo ? 0 : now + 1800;
       this.cue.visible = !this.noGo;
-      this.tracker.log("ASSESSMENT_STIMULUS_PRESENTED", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_LATENCY", taskVersion: this.taskVersion, stimulusDelayMs: this.stimulusDelayMs, foreperiodMs: this.responseLatencyTrial.foreperiodMs, responseLatencyTrialType: this.responseLatencyTrial.trialType, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs, catchWindow: this.noGo });
+      this.tracker.log("ASSESSMENT_STIMULUS_PRESENTED", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_LATENCY", taskVersion: this.taskVersion, stimulusDelayMs: this.stimulusDelayMs, foreperiodMs: this.responseLatencyTrial.foreperiodMs, responseLatencyTrialType: this.responseLatencyTrial.trialType, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs,
+       documentVisibilityAtPresentation: typeof document !== "undefined" ? document.visibilityState || "unknown" : "unknown",
+       deviceTimingCalibration: "not_calibrated",
+       catchWindow: this.noGo });
       return;
     }
     if (this.roomNumber === 18 && !this.secondaryFlashSequenceDone && now >= this.secondaryFlashSequenceStartedAt) {
