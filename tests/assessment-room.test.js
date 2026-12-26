@@ -117,7 +117,7 @@ for (let trial = 0; trial < 18; trial += 1) {
 }
 assert.equal(new Set(uncertaintyIds).size, 18, "Room 12 must present 18 unique evidence scenarios");
 assert.deepEqual(uncertaintyQualityCounts, { high: 6, medium: 6, insufficient: 6 }, "Room 12 must balance the three evidence-quality conditions");
-assert.equal(uncertaintyRoom.completed, true);
+assert.ok(uncertaintyEvents.some(event => event.type === "ASSESSMENT_TASK_TRIALS_FINISHED" && event.roomId === "ROOM_12" && event.trialCount === 18 && event.responseCount === 18), "Room 12 must record completion of all 18 decision-and-confidence trials before the user exits the room");
 const uncertaintyConfidenceEvents = uncertaintyEvents.filter(event => event.type === "ASSESSMENT_CONFIDENCE_RATING");
 assert.equal(uncertaintyConfidenceEvents.length, 18);
 assert.ok(uncertaintyConfidenceEvents.every(event => event.uncertaintyScenarioId && event.correct === true && event.selectedOption !== null), "Confidence events must be linked to the exact decision and its correctness");
