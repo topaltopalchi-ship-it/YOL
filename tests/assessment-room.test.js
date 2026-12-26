@@ -107,6 +107,9 @@ const focusedReviewReport = SpecialistReport.build({ events: [...evidenceReviewE
 assert.equal(focusedReviewReport.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scenarioResponses.length, 6);
 assert.ok(focusedReviewReport.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scenarioResponses.every(item => item.question && item.selectedChoice && item.cardsViewed.length === 3));
 assert.deepEqual(focusedReviewReport.assessmentRoomSummary.ROOM_08.selfReportSummary.dimensions.map(item => item.timeframe), ["در همین لحظه", "در ۷ روز گذشته", "در ۷ شب گذشته"]);
+assert.deepEqual(focusedReviewReport.assessmentRoomSummary.ROOM_08.selfReportSummary.dimensions.map(item => item.selectedLevel), ["کم", "متوسط", "زیاد"]);
+assert.match(ASSESSMENT_ROOM_SPECS[8].prompt, /کم، متوسط، زیاد، خیلی زیاد/);
+assert.match(ASSESSMENT_ROOM_SPECS[8].prompt, /خیلی ضعیف، ضعیف، خوب، خیلی خوب/);
 
 const uncertaintyEvents = [];
 const uncertaintyRoom = new AssessmentRoom(scene, { log(type, payload) { uncertaintyEvents.push({ type, ...payload }); } }, 12);
@@ -348,7 +351,7 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 25);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.16.0", "1.17.0", "1.18.0", "1.19.1", "1.20.0", "1.21.0", "1.22.1", "1.23.1", "1.24.0", "1.25.1", "1.26.1", "1.27.0", "1.28.0", "1.29.1", "1.30.1", "1.31.1", "1.32.1", "1.33.1", "1.34.1", "1.35.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.16.0", "1.17.0", "1.18.0", "1.19.1", "1.20.0", "1.21.0", "1.22.2", "1.23.1", "1.24.0", "1.25.1", "1.26.1", "1.27.0", "1.28.0", "1.29.1", "1.30.1", "1.31.1", "1.32.1", "1.33.1", "1.34.1", "1.35.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.26.1"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 const stationEvents = logged.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.interactionStation);
@@ -407,7 +410,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_04.taskVersion, "1.18.0");
 assert.equal(report.assessmentRoomSummary.ROOM_05.taskVersion, "1.19.1");
 assert.equal(report.assessmentRoomSummary.ROOM_06.taskVersion, "1.20.0");
 assert.equal(report.assessmentRoomSummary.ROOM_07.taskVersion, "1.21.0");
-assert.equal(report.assessmentRoomSummary.ROOM_08.taskVersion, "1.22.1");
+assert.equal(report.assessmentRoomSummary.ROOM_08.taskVersion, "1.22.2");
 assert.equal(report.assessmentRoomSummary.ROOM_09.taskVersion, "1.23.1");
 assert.equal(report.assessmentRoomSummary.ROOM_10.taskVersion, "1.24.0");
 assert.equal(report.assessmentRoomSummary.ROOM_02.responseCount, 10);
