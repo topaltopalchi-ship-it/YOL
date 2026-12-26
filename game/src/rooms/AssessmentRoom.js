@@ -69,6 +69,16 @@ export class AssessmentRoom {
     this.socialScenarioId = null;
     this.socialScenarioText = null;
     this.selfReportDimension = null;
+    this.selfReportTimeframe = null;
+    this.evidenceScenario = null;
+    this.evidenceScenarioSchedule = this.roomNumber === 5 ? [
+      { scenarioId: "REVIEW_01", question: "کدام روز بیشترین فروش را داشته است؟", cards: ["نمودار: دوشنبه ۱۲، سه‌شنبه ۱۸، چهارشنبه ۱۵", "خلاصه: فروش در سه‌شنبه به اوج رسیده است.", "مقایسه: دوشنبه ۱۲ | سه‌شنبه ۱۸ | چهارشنبه ۱۵"], choices: ["دوشنبه", "سه‌شنبه", "چهارشنبه"], expectedOption: 1 },
+      { scenarioId: "REVIEW_02", question: "کدام بخش بیشترین کتاب را دارد؟", cards: ["نمودار: علمی ۱۴، تاریخی ۹، هنری ۱۱", "خلاصه: بخش علمی بزرگ‌ترین مجموعه را دارد.", "مقایسه: علمی ۱۴ | تاریخی ۹ | هنری ۱۱"], choices: ["علمی", "تاریخی", "هنری"], expectedOption: 0 },
+      { scenarioId: "REVIEW_03", question: "کدام مسیر زمان کمتری می‌برد؟", cards: ["نمودار: مسیر الف ۲۵، ب ۱۸، ج ۲۲ دقیقه", "خلاصه: مسیر ب کوتاه‌ترین زمان را دارد.", "مقایسه: الف ۲۵ | ب ۱۸ | ج ۲۲ دقیقه"], choices: ["مسیر الف", "مسیر ب", "مسیر ج"], expectedOption: 1 },
+      { scenarioId: "REVIEW_04", question: "در کدام روز مصرف آب کمتر بوده است؟", cards: ["نمودار: شنبه ۶، یکشنبه ۴، دوشنبه ۵ واحد", "خلاصه: کمترین مصرف مربوط به یکشنبه است.", "مقایسه: شنبه ۶ | یکشنبه ۴ | دوشنبه ۵"], choices: ["شنبه", "یکشنبه", "دوشنبه"], expectedOption: 1 },
+      { scenarioId: "REVIEW_05", question: "کدام وضعیت بیشترین تعداد کار را دارد؟", cards: ["نمودار: انجام‌شده ۸، درحال‌انجام ۵، باقی‌مانده ۳", "خلاصه: بیشترین کارها انجام شده‌اند.", "مقایسه: انجام‌شده ۸ | درحال‌انجام ۵ | باقی‌مانده ۳"], choices: ["انجام‌شده", "درحال‌انجام", "باقی‌مانده"], expectedOption: 0 },
+      { scenarioId: "REVIEW_06", question: "موجودی کدام کالا بیشتر است؟", cards: ["نمودار: کالا الف ۷، ب ۱۲، ج ۹ عدد", "خلاصه: موجودی کالای ب بیشترین است.", "مقایسه: الف ۷ | ب ۱۲ | ج ۹ عدد"], choices: ["کالا الف", "کالا ب", "کالا ج"], expectedOption: 1 }
+    ] : null;
     this.memorySequence = [];
     this.memoryResponseIndex = 0;
     this.searchTargetSchedule = this.roomNumber === 2 ? (() => {
@@ -921,8 +931,14 @@ export class AssessmentRoom {
     this.tracker.log("ASSESSMENT_EVIDENCE_CARD_VIEWED", {
       roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion,
       trialIndex: this.trialIndex + 1, cardIndex: index, cardLabel: ["نمودار روند", "خلاصه متنی", "مقایسه عددی"][index], viewCount: this.evidenceCardViewCount,
-      uniqueCardsViewed: this.evidenceCardsViewed.size
+      uniqueCardsViewed: this.evidenceCardsViewed.size,
+      evidenceScenarioId: this.evidenceScenario?.scenarioId ?? null,
+      evidenceContent: this.evidenceScenario?.cards?.[index] ?? null
     });
+    const hint = document.getElementById("pg-hint");
+    if (hint && this.evidenceScenario?.cards?.[index]) {
+      hint.textContent = this.evidenceScenario.cards[index] + " برای ادامه، کارت دیگری را بررسی کن یا پاسخ مناسب را انتخاب کن.";
+    }
   }
 
   recordAmbiguityClue(index) {
@@ -1032,7 +1048,11 @@ export class AssessmentRoom {
       });
     }
     if (this.roomNumber === 4) { this.setSpatialRouteForTrial(); this.routeStartedAt = performance.now(); }
-    if (this.roomNumber === 5) { this.evidenceCardsViewed = new Set(); this.evidenceCardViewCount = 0; }
+    if (this.roomNumber === 5) {
+      this.evidenceCardsViewed = new Set();
+      this.evidenceCardViewCount = 0;
+      this.evidenceScenario = this.evidenceScenarioSchedule[this.trialIndex];
+    }
     if (this.roomNumber === 6) this.ambiguityCluesViewed = new Set();
     this.ambiguityScenario = this.roomNumber === 6 ? this.ambiguityScenarioSchedule[this.trialIndex] : null;
     if (this.roomNumber === 7) {
@@ -1047,7 +1067,10 @@ export class AssessmentRoom {
       this.socialScenarioId = "SOCIAL_SCENARIO_" + String(this.trialIndex + 1).padStart(2, "0");
       this.socialScenarioText = socialScenarios[this.trialIndex] || null;
     }
-    if (this.roomNumber === 8) this.selfReportDimension = ["خستگی فعلی", "فشار روانی احساس‌شده", "کیفیت خواب اخیر"][this.trialIndex] || null;
+    if (this.roomNumber === 8) {
+      this.selfReportDimension = ["خستگی فعلی", "فشار روانی احساس‌شده", "کیفیت خواب اخیر"][this.trialIndex] || null;
+      this.selfReportTimeframe = ["در همین لحظه", "در ۷ روز گذشته", "در ۷ شب گذشته"][this.trialIndex] || null;
+    }
     this.approachAvoidanceTrial = this.roomNumber === 16 ? this.approachAvoidanceSchedule[this.trialIndex] : null;
     this.delayChoiceTrial = this.roomNumber === 17 ? this.delayChoiceSchedule[this.trialIndex] : null;
     if (this.roomNumber === 17) this.refreshDelayChoiceStation();
@@ -1119,6 +1142,7 @@ export class AssessmentRoom {
       : preferenceOnly || ambiguous || this.noGo || memoryTask || this.roomNumber === 2 || this.roomNumber === 4
       ? null
       : this.roomNumber === 4 ? this.routeCosts.indexOf(Math.min(...this.routeCosts))
+      : this.roomNumber === 5 ? this.evidenceScenario.expectedOption
       : this.roomNumber === 13 ? (this.trialIndex < 9 ? 1 : 2)
       : this.roomNumber === 10 ? this.consistencyTrial.expectedOption
       : this.roomNumber === 12 ? (this.uncertaintyTrial.informationQuality === "insufficient" ? 3 : (this.trialIndex * 2 + 1) % 3)
@@ -1184,7 +1208,7 @@ export class AssessmentRoom {
       ...(this.roomNumber === 5 ? { evidenceCardCount: 3, recheckEnabled: true } : {}),
       ...(this.roomNumber === 6 ? { ambiguityCueCount: 3, responseScored: false } : {}),
       ...(this.roomNumber === 7 ? { socialScenarioId: this.socialScenarioId, responseScored: false } : {}),
-      ...(this.roomNumber === 8 ? { selfReportScale: "four_level_ordinal", selfReportDimension: this.selfReportDimension, responseScored: false } : {}),
+      ...(this.roomNumber === 8 ? { selfReportScale: "four_level_ordinal", selfReportDimension: this.selfReportDimension, selfReportTimeframe: this.selfReportTimeframe, responseScored: false } : {}),
       ...(this.roomNumber === 9 ? { sustainedAttentionLane: "continuous_signal_stream", targetFrequency: 0.75 } : {}),
       ...(this.roomNumber === 10 ? { repeatedDecisionCard: true, responseScored: true, comparisonForm: this.consistencyTrial.formId } : {}),
       ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, responseScored: false, preferenceOnly: true } : {}),
@@ -1250,10 +1274,11 @@ export class AssessmentRoom {
       else if (this.rule === "REVERSED_MATCH") hint.textContent = "قاعده تغییر کرده است: ترتیب رنگ‌ها آبی، نارنجی، سبز است؛ رنگ بعدی پس از نشانه را انتخاب کن.";
       else if (this.roomNumber === 3) hint.textContent = "دنباله رنگ‌ها را مشاهده کن؛ پس از پایان نمایش، همان ترتیب را بازسازی کن.";
       else if (this.roomNumber === 4) hint.textContent = "از خانه آبی شروع کن؛ با لمس خانه‌های مجاور از میان دیوارها عبور کن و به مقصد طلایی برس. برای برگشت، خانه قبلی را دوباره لمس کن.";
+      else if (this.roomNumber === 5) hint.textContent = this.evidenceScenario.question + " سه کارت را بررسی کن؛ چپ: " + this.evidenceScenario.choices[0] + "، وسط: " + this.evidenceScenario.choices[1] + "، راست: " + this.evidenceScenario.choices[2] + ". برای دیدن محتوای هر کارت آن را لمس کن.";
       else if (this.roomNumber === 7) {
         hint.textContent = this.socialScenarioText + " چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت. هیچ پاسخ درست یا غلطی وجود ندارد.";
       }
-      else if (this.roomNumber === 8) hint.textContent = ["میزان خستگی فعلی را گزارش کن: خیلی کم، کم، متوسط یا زیاد.","فشار روانی احساس‌شده را گزارش کن: خیلی کم، کم، متوسط یا زیاد.","کیفیت خواب اخیر را گزارش کن: خیلی ضعیف، ضعیف، متوسط یا خوب."][this.trialIndex];
+      else if (this.roomNumber === 8) hint.textContent = ["خستگی خود را در همین لحظه گزارش کن: خیلی کم، کم، متوسط یا زیاد.","فشار روانی احساس‌شده در ۷ روز گذشته را گزارش کن: خیلی کم، کم، متوسط یا زیاد.","کیفیت خواب خود را در ۷ شب گذشته گزارش کن: خیلی ضعیف، ضعیف، متوسط یا خوب."][this.trialIndex];
       else if (this.roomNumber === 10) hint.textContent = `کارت نشانه ${this.consistencyTrial.itemId.slice(-1)} را با یکی از سه نشان پایین تطبیق بده. همین کارت در نوبت دیگری دوباره ارائه می‌شود؛ پاسخ‌ها برای مقایسه تکرار ثبت می‌شوند.`;
       else hint.textContent = this.spec.prompt;
     }
@@ -1334,10 +1359,10 @@ export class AssessmentRoom {
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs } : {}),
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType } : {}),
       recheckCount: this.roomNumber === 5 ? this.recheckCount : undefined,
-      ...(this.roomNumber === 5 ? { evidenceCardsViewed: [...this.evidenceCardsViewed], evidenceCardLabels: [...this.evidenceCardsViewed].map(index => ["نمودار روند", "خلاصه متنی", "مقایسه عددی"][index]), uniqueEvidenceCardsViewed: this.evidenceCardsViewed.size, evidenceCardViewCount: this.evidenceCardViewCount } : {}),
+      ...(this.roomNumber === 5 ? { evidenceScenarioId: this.evidenceScenario?.scenarioId ?? null, evidenceQuestion: this.evidenceScenario?.question ?? null, evidenceChoiceLabel: this.evidenceScenario?.choices?.[selectedOption] ?? null, evidenceExpectedLabel: this.evidenceScenario?.choices?.[this.evidenceScenario.expectedOption] ?? null, evidenceCardsViewed: [...this.evidenceCardsViewed], evidenceCardLabels: [...this.evidenceCardsViewed].map(index => ["نمودار روند", "خلاصه متنی", "مقایسه عددی"][index]), uniqueEvidenceCardsViewed: this.evidenceCardsViewed.size, evidenceCardViewCount: this.evidenceCardViewCount } : {}),
       ...(this.roomNumber === 6 ? { ambiguityScenarioId: this.ambiguityScenario?.scenarioId ?? null, ambiguityPrompt: this.ambiguityScenario?.prompt ?? null, ambiguityChoiceLabel: selectedOption === 3 ? "نامشخص" : this.ambiguityScenario?.interpretations?.[selectedOption] ?? null, ambiguityCluesViewed: [...this.ambiguityCluesViewed], uniqueAmbiguityCluesViewed: this.ambiguityCluesViewed.size, responseScored: false } : {}),
       ...(this.roomNumber === 7 ? { socialScenarioId: this.socialScenarioId, socialScenarioText: this.socialScenarioText, interpretationApproach: ["clarify", "neutral_interpretation", "infer_intention"][selectedOption] || "unspecified", responseScored: false } : {}),
-      ...(this.roomNumber === 8 ? { selfReportScale: "four_level_ordinal", selfReportDimension: this.selfReportDimension, selfReportLabel: (this.trialIndex === 2 ? ["خیلی ضعیف", "ضعیف", "متوسط", "خوب"] : ["خیلی کم", "کم", "متوسط", "زیاد"])[selectedOption] || null, responseScored: false } : {}),
+      ...(this.roomNumber === 8 ? { selfReportScale: "four_level_ordinal", selfReportDimension: this.selfReportDimension, selfReportTimeframe: this.selfReportTimeframe, selfReportLabel: (this.trialIndex === 2 ? ["خیلی ضعیف", "ضعیف", "متوسط", "خوب"] : ["خیلی کم", "کم", "متوسط", "زیاد"])[selectedOption] || null, responseScored: false } : {}),
       rule: this.noGo ? "NO_GO" : this.rule,
       ...(this.uncertaintyTrial ? { informationQuality: this.uncertaintyTrial.informationQuality } : {}),
       ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, perseverativeResponse: this.trialIndex >= 9 && selectedOption === 1, targetMapping: this.expectedOption } : {}),
