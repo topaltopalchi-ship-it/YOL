@@ -81,13 +81,22 @@ export class AssessmentRoom {
     })() : null;
     this.searchTargetIndex = null;
     this.searchItems = [];
-    this.routeBlockedCells = new Set(["4,1", "3,1", "1,0", "1,1", "1,3", "2,3", "3,3", "3,4"]);
+    this.routeLayouts = [
+      ["1,0","1,1","1,3","2,3","3,3","3,4"],
+      ["0,1","1,1","2,1","3,1","1,3","2,3"],
+      ["0,0","1,0","1,2","2,2","3,2","3,4"],
+      ["0,2","1,2","2,0","2,1","2,3","3,3"],
+      ["1,0","2,0","2,2","2,3","3,3","4,2"],
+      ["0,1","1,1","1,3","2,1","3,1","3,3"]
+    ];
+    this.routeBlockedCells = new Set();
     this.routeStart = [4, 0];
     this.routeGoal = [0, 4];
-    this.routeSolution = [[4,0],[3,0],[2,0],[2,1],[2,2],[1,2],[0,2],[0,3],[0,4]];
+    this.routeSolution = [];
     this.routePath = [];
     this.routeStartedAt = 0;
-    this.routeOptimalLength = this.routeSolution.length - 1;
+    this.routeOptimalLength = 0;
+    this.routeBoardGroup = null;
     this.memoryPhase = "idle";
     this.memoryIndex = 0;
     this.memoryFlashOn = false;
@@ -258,7 +267,47 @@ export class AssessmentRoom {
     });
   }
 
+  setSpatialRouteForTrial() {
+    const layout = this.routeLayouts[this.trialIndex % this.routeLayouts.length];
+    this.routeBlockedCells = new Set(layout);
+    this.routeStart = [4, 0];
+    this.routeGoal = [0, 4];
+    this.routePath = [];
+    const queue = [{ cell: this.routeStart, path: [this.routeStart] }];
+    const visited = new Set([this.routeStart.join(",")]);
+    this.routeSolution = [];
+    while (queue.length) {
+      const current = queue.shift();
+      if (current.cell[0] === this.routeGoal[0] && current.cell[1] === this.routeGoal[1]) {
+        this.routeSolution = current.path;
+        break;
+      }
+      for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const row = current.cell[0] + dr;
+        const column = current.cell[1] + dc;
+        const key = row + "," + column;
+        if (row < 0 || row > 4 || column < 0 || column > 4 || this.routeBlockedCells.has(key) || visited.has(key)) continue;
+        visited.add(key);
+        queue.push({ cell: [row, column], path: [...current.path, [row, column]] });
+      }
+    }
+    if (!this.routeSolution.length) throw new Error("Spatial planning layout has no valid route");
+    this.routeOptimalLength = this.routeSolution.length - 1;
+    if (this.routeBoardGroup) {
+      this.scene.remove(this.routeBoardGroup);
+      this.routeBoardGroup.traverse(object => {
+        object.geometry?.dispose?.();
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach(material => material?.dispose?.());
+      });
+    }
+    Object.keys(this.objects).filter(id => id.startsWith("ASSESSMENT_ROUTE_NODE_")).forEach(id => delete this.objects[id]);
+    this.buildSpatialPlanningBoard();
+    this.refreshRouteBoard();
+  }
+
   buildSpatialPlanningBoard() {
+    this.routeBoardGroup = new THREE.Group();
     const frameMaterial = new THREE.MeshStandardMaterial({ color: 0x17232b, roughness: 0.38, metalness: 0.55 });
     const edgeMaterial = new THREE.MeshStandardMaterial({ color: this.environmentProfile.accent, roughness: 0.32, metalness: 0.5, emissive: this.environmentProfile.accent, emissiveIntensity: 0.16 });
     const blockedMaterial = new THREE.MeshStandardMaterial({ color: 0x34434a, roughness: 0.72, metalness: 0.18 });
@@ -267,14 +316,14 @@ export class AssessmentRoom {
     const goalMaterial = new THREE.MeshStandardMaterial({ color: 0xe2bb72, emissive: 0x9a6b22, emissiveIntensity: 0.4, roughness: 0.28, metalness: 0.25 });
     const board = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.16, 4.05), frameMaterial);
     board.position.set(0, -0.02, -2.94);
-    this.scene.add(board);
+    this.routeBoardGroup.add(board);
     for (const x of [-2.04, 2.04]) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 4.12), edgeMaterial);
-      rail.position.set(x, 0.08, -2.94); this.scene.add(rail);
+      rail.position.set(x, 0.08, -2.94); this.routeBoardGroup.add(rail);
     }
     for (const z of [-5.0, -0.88]) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(4.12, 0.07, 0.07), edgeMaterial);
-      rail.position.set(0, 0.08, z); this.scene.add(rail);
+      rail.position.set(0, 0.08, z); this.routeBoardGroup.add(rail);
     }
     for (let row = 0; row < 5; row += 1) for (let column = 0; column < 5; column += 1) {
       const blocked = this.routeBlockedCells.has(row + "," + column);
@@ -289,11 +338,15 @@ export class AssessmentRoom {
       if (!blocked) {
         if (isStart || isGoal) {
           const halo = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.025, 8, 32), edgeMaterial);
-          halo.rotation.x = Math.PI / 2; halo.position.set(tile.position.x, 0.19, tile.position.z); this.scene.add(halo);
+          halo.rotation.x = Math.PI / 2; halo.position.set(tile.position.x, 0.19, tile.position.z); this.routeBoardGroup.add(halo);
         }
-        this.add("ASSESSMENT_ROUTE_NODE_" + row + "_" + column, tile);
-      } else this.scene.add(tile);
+      }
+      const nodeId = "ASSESSMENT_ROUTE_NODE_" + row + "_" + column;
+      tile.userData.objectId = nodeId;
+      this.objects[nodeId] = tile;
+      this.routeBoardGroup.add(tile);
     }
+    this.scene.add(this.routeBoardGroup);
   }
 
   refreshRouteBoard() {
@@ -971,7 +1024,7 @@ export class AssessmentRoom {
         item.rotation.set(0.12 * (index % 3), 0.24 * ((index + this.trialIndex) % 4), 0);
       });
     }
-    if (this.roomNumber === 4) { this.routePath = []; this.routeStartedAt = performance.now(); this.refreshRouteBoard(); }
+    if (this.roomNumber === 4) { this.setSpatialRouteForTrial(); this.routeStartedAt = performance.now(); }
     if (this.roomNumber === 5) { this.evidenceCardsViewed = new Set(); this.evidenceCardViewCount = 0; }
     if (this.roomNumber === 6) this.ambiguityCluesViewed = new Set();
     this.ambiguityScenario = this.roomNumber === 6 ? this.ambiguityScenarioSchedule[this.trialIndex] : null;
