@@ -356,7 +356,7 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 25);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.16.0", "1.17.0", "1.18.0", "1.19.3", "1.20.0", "1.21.0", "1.22.3", "1.23.1", "1.24.0", "1.25.1", "1.26.2", "1.27.0", "1.28.0", "1.29.2", "1.30.1", "1.31.1", "1.32.1", "1.33.1", "1.34.1", "1.35.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.16.0", "1.17.0", "1.18.0", "1.19.3", "1.20.0", "1.21.1", "1.22.3", "1.23.1", "1.24.0", "1.25.1", "1.26.2", "1.27.0", "1.28.0", "1.29.2", "1.30.1", "1.31.1", "1.32.1", "1.33.1", "1.34.1", "1.35.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.26.2"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 const stationEvents = logged.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.interactionStation);
@@ -414,7 +414,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_03.taskVersion, "1.17.0");
 assert.equal(report.assessmentRoomSummary.ROOM_04.taskVersion, "1.18.0");
 assert.equal(report.assessmentRoomSummary.ROOM_05.taskVersion, "1.19.1");
 assert.equal(report.assessmentRoomSummary.ROOM_06.taskVersion, "1.20.0");
-assert.equal(report.assessmentRoomSummary.ROOM_07.taskVersion, "1.21.0");
+assert.equal(report.assessmentRoomSummary.ROOM_07.taskVersion, "1.21.1");
 assert.equal(report.assessmentRoomSummary.ROOM_08.taskVersion, "1.22.2");
 assert.equal(report.assessmentRoomSummary.ROOM_09.taskVersion, "1.23.1");
 assert.equal(report.assessmentRoomSummary.ROOM_10.taskVersion, "1.24.0");
@@ -529,6 +529,11 @@ const room7Responses = logged.filter(event => event.type === "ASSESSMENT_RESPONS
 assert.equal(room7Responses.length, 6);
 assert.ok(room7Responses.every(event => event.responseType === "social_interpretation_choice" && event.responseScored === false && event.socialScenarioId));
 assert.ok(room7Responses.every(event => event.socialScenarioText && event.socialScenarioText.startsWith("موقعیت:")));
+assert.ok(room7Responses.every(event => event.socialPresentedOptions?.length === 3 && event.interpretationApproach === event.socialPresentedOptions[event.selectedOption]), "Room 07 must preserve the semantic choice after position counterbalancing");
+for (let position = 0; position < 3; position += 1) {
+  const counts = Object.fromEntries(["clarify", "neutral_interpretation", "infer_intention"].map(approach => [approach, room7Responses.filter(event => event.socialPresentedOptions[position] === approach).length]));
+  assert.deepEqual(counts, { clarify: 2, neutral_interpretation: 2, infer_intention: 2 }, "Room 07 must balance each interpretation across left, middle and right positions");
+}
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialInterpretationSummary.scenarioCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialInterpretationSummary.scoringStatus, "not_scored");
 assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportSummary.responseCount, 3);
