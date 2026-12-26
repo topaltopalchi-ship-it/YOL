@@ -119,12 +119,15 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     if (roomNumber === 9) assert.equal(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"].every(id => Boolean(room.objects[id])), true, "Room 09 must use three signal response pads");
     if (roomNumber === 10) assert.equal(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"].every(id => Boolean(room.objects[id])), true, "Room 10 must use three comparison cards");
     if (roomNumber === 5) {
+      assert.equal(room.evidenceCardObjects.length, 3, "Room 05 must show three polished evidence cards");
+      assert.ok(room.evidenceCardObjects.every(item => item.group.children.length >= 5), "Room 05 evidence cards must contain structured visual details");
       room.choose("ASSESSMENT_EVIDENCE_CARD_0");
       room.choose("ASSESSMENT_EVIDENCE_CARD_1");
       room.choose("ASSESSMENT_EVIDENCE_CARD_2");
       room.recordRecheck();
     }
     if (roomNumber === 6) {
+      assert.equal(["ASSESSMENT_AMBIGUITY_CLUE_0","ASSESSMENT_AMBIGUITY_CLUE_1","ASSESSMENT_AMBIGUITY_CLUE_2"].every(id => room.objects[id]?.children?.length >= 4), true, "Room 06 must render recognizable clue-card visuals");
       room.choose("ASSESSMENT_AMBIGUITY_CLUE_0");
       room.choose("ASSESSMENT_AMBIGUITY_CLUE_1");
       room.choose("ASSESSMENT_AMBIGUITY_CLUE_2");
@@ -194,6 +197,9 @@ assert.equal(report.specialistReportEn.language, "en");
 assert.equal(report.specialistReportEn.roomObservations.length, 20);
 assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 299);
 assert.equal(report.specialistReportFa.schemaVersion, 2);
+assert.equal(report.specialistReportFa.language, "fa-IR");
+assert.match(report.specialistReportFa.title, /گزارش توصیفی/);
+assert.match(report.specialistReportFa.interpretationBoundary, /تشخیص مستقل نیست/);
 assert.equal(report.specialistReportEn.contextAndConfounders.collectionStatus, "not_systematically_collected");
 assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 0);
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
