@@ -325,6 +325,10 @@ assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.complet
 assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.distinctMazeCount, 6, "Room 4 report must identify all six distinct mazes completed");
 assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.mazeIds.length, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.uniqueEvidenceCardCount, 3);
+assert.equal(report.assessmentRoomSummary.ROOM_10.decisionConsistencySummary.itemPairCount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_10.decisionConsistencySummary.completePairCount, 6);
+assert.ok(report.assessmentRoomSummary.ROOM_10.decisionConsistencySummary.withinSessionAgreementRate >= 0 && report.assessmentRoomSummary.ROOM_10.decisionConsistencySummary.withinSessionAgreementRate <= 1);
+assert.ok(report.assessmentRoomSummary.ROOM_10.decisionConsistencySummary.itemComparisons.every(item => item.firstForm === "FORM_A" && item.secondForm === "FORM_B" && typeof item.agreement === "boolean"));
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.uniqueClueCount, 3);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.scoringStatus, "not_scored");
 assert.equal(Object.keys(report.assessmentRoomSummary).length, 20);
