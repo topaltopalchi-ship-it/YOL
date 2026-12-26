@@ -45,13 +45,6 @@ jobs:
             playwright-report/
             test-results/
 
-      - name: Upload preview log on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: psychgame-preview-log
-          path: /tmp/psychgame-preview.log
-
   clinician-auth:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -70,12 +63,6 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
-      - name: Build game
-        run: npm run build
-
-      - name: Start preview server
-        run: npm run preview -- --host 127.0.0.1 > /tmp/psychgame-clinician-preview.log 2>&1 &
-
       - name: Verify local clinician account
         run: xvfb-run -a timeout 2m npx playwright test tests/clinician-auth.spec.js --project=chromium --trace=off
 
@@ -87,4 +74,3 @@ jobs:
           path: |
             playwright-report/
             test-results/
-            /tmp/psychgame-clinician-preview.log
