@@ -232,6 +232,7 @@ test("clinician dashboard requires server authentication and labels local mode a
   await expect(page.locator("#localLogin")).toBeAttached();
   await expect(page.locator("#accountAdminCard")).toBeHidden();
 
+  await page.locator("#apiUrl").fill("https://api.yol.test");
   await page.locator("#username").fill("reviewer-one");
   await page.locator("#pin").fill("short");
   await page.locator("#login").click();
