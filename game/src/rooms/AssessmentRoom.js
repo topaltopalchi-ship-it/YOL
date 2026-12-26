@@ -65,7 +65,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.1", 9: "1.23.1", 10: "1.24.0", 11: "1.25.1", 12: "1.26.1", 13: "1.27.0", 14: "1.28.0", 15: "1.29.1", 16: "1.30.1", 17: "1.31.1", 18: "1.32.0", 19: "1.33.0", 20: "1.34.0" })[this.roomNumber] || "1.7.0";
+    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.1", 9: "1.23.1", 10: "1.24.0", 11: "1.25.1", 12: "1.26.1", 13: "1.27.0", 14: "1.28.0", 15: "1.29.1", 16: "1.30.1", 17: "1.31.1", 18: "1.32.1", 19: "1.33.0", 20: "1.34.0" })[this.roomNumber] || "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -142,6 +142,14 @@ export class AssessmentRoom {
       const phases = [...Array(6).fill("primary_only"), ...Array(6).fill("secondary_only"), ...Array(6).fill("dual")];
       for (let index = phases.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [phases[index], phases[swapIndex]] = [phases[swapIndex], phases[index]]; }
       return phases;
+    })() : null;
+    this.dividedAttentionFlashCountSchedule = this.roomNumber === 18 ? (() => {
+      const countsByPhase = { primary_only: [], secondary_only: [1, 2, 3, 1, 2, 3], dual: [1, 2, 3, 1, 2, 3] };
+      for (const counts of Object.values(countsByPhase)) {
+        for (let index = counts.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [counts[index], counts[swapIndex]] = [counts[swapIndex], counts[index]]; }
+      }
+      const used = { primary_only: 0, secondary_only: 0, dual: 0 };
+      return this.dividedAttentionSchedule.map(phase => phase === "primary_only" ? null : countsByPhase[phase][used[phase]++]);
     })() : null;
     this.integratedCheckSchedule = this.roomNumber === 20 ? (() => {
       const families = [
@@ -1115,7 +1123,7 @@ export class AssessmentRoom {
     this.dividedAttentionPhase = this.roomNumber === 18 ? this.dividedAttentionSchedule[this.trialIndex] : null;
     this.secondaryPhase = this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only" ? 1 : 0;
     this.primaryResponse = null;
-    this.secondaryExpectedCount = this.roomNumber === 18 ? (this.trialIndex % 3) + 1 : null;
+    this.secondaryExpectedCount = this.roomNumber === 18 ? this.dividedAttentionFlashCountSchedule[this.trialIndex] : null;
     this.secondaryFlashesRemaining = this.secondaryExpectedCount || 0;
     this.secondaryFlashesShown = 0;
     this.secondaryFlashOn = false;
@@ -1240,7 +1248,7 @@ export class AssessmentRoom {
       ...(this.flankerCondition ? { distractorCondition: this.flankerCondition } : {}),
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
       ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, targetMapping: this.expectedOption } : {}),
-      ...(this.roomNumber === 18 ? { dividedAttentionPhase: this.dividedAttentionPhase } : {}),
+      ...(this.roomNumber === 18 ? { dividedAttentionPhase: this.dividedAttentionPhase, expectedFlashCount: this.secondaryExpectedCount, flashPulseDurationMs: 120, flashIntervalMs: 300, flashSequenceStartDelayMs: 180 } : {}),
       ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1 } : {}),
       ...(this.integratedCheckTrial ? { integratedTaskFamily: this.integratedCheckTrial.familyId, anchorItemId: this.integratedCheckTrial.anchorItemId, formId: this.integratedCheckTrial.formId, distractorCondition: this.integratedCheckTrial.distractorCondition } : {}),
       targetFrequency: this.roomNumber === 9 ? 0.75 : null,
@@ -1673,7 +1681,10 @@ export class AssessmentRoom {
           taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1,
           expectedFlashCount: this.secondaryExpectedCount,
           shownFlashCount: this.secondaryFlashesShown,
-          stimulusAvailable: Boolean(this.distractorCue)
+          flashPulseDurationMs: 120,
+          flashIntervalMs: 300,
+          stimulusAvailable: Boolean(this.distractorCue),
+          documentVisibility: typeof document !== "undefined" ? document.visibilityState || "unknown" : "unknown"
         });
         if (this.secondaryPhase === 1) {
           const hint = document.getElementById("pg-hint");
