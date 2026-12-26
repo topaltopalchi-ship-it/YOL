@@ -248,17 +248,40 @@ export class AssessmentRoom {
   }
 
   buildSpatialPlanningBoard() {
-    const blockedMaterial = new THREE.MeshStandardMaterial({ color: 0x39463f, roughness: 0.92 });
-    const openMaterial = new THREE.MeshStandardMaterial({ color: 0x718b77, roughness: 0.7, metalness: 0.08 });
-    const startMaterial = new THREE.MeshStandardMaterial({ color: 0x5ca6c8, emissive: 0x24566d, emissiveIntensity: 0.25 });
-    const goalMaterial = new THREE.MeshStandardMaterial({ color: 0xd3ad68, emissive: 0x75521e, emissiveIntensity: 0.25 });
+    const frameMaterial = new THREE.MeshStandardMaterial({ color: 0x17232b, roughness: 0.38, metalness: 0.55 });
+    const edgeMaterial = new THREE.MeshStandardMaterial({ color: this.environmentProfile.accent, roughness: 0.32, metalness: 0.5, emissive: this.environmentProfile.accent, emissiveIntensity: 0.16 });
+    const blockedMaterial = new THREE.MeshStandardMaterial({ color: 0x34434a, roughness: 0.72, metalness: 0.18 });
+    const openMaterial = new THREE.MeshStandardMaterial({ color: 0x789b8c, roughness: 0.48, metalness: 0.16 });
+    const startMaterial = new THREE.MeshStandardMaterial({ color: 0x58b8d4, emissive: 0x1b6d84, emissiveIntensity: 0.42, roughness: 0.28, metalness: 0.2 });
+    const goalMaterial = new THREE.MeshStandardMaterial({ color: 0xe2bb72, emissive: 0x9a6b22, emissiveIntensity: 0.4, roughness: 0.28, metalness: 0.25 });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.16, 4.05), frameMaterial);
+    board.position.set(0, -0.02, -2.94);
+    this.scene.add(board);
+    for (const x of [-2.04, 2.04]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 4.12), edgeMaterial);
+      rail.position.set(x, 0.08, -2.94); this.scene.add(rail);
+    }
+    for (const z of [-5.0, -0.88]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(4.12, 0.07, 0.07), edgeMaterial);
+      rail.position.set(0, 0.08, z); this.scene.add(rail);
+    }
     for (let row = 0; row < 5; row += 1) for (let column = 0; column < 5; column += 1) {
       const blocked = this.routeBlockedCells.has(row + "," + column);
-      const material = blocked ? blockedMaterial : (row === 4 && column === 0) ? startMaterial : (row === 0 && column === 4) ? goalMaterial : openMaterial;
-      const tile = new THREE.Mesh(blocked ? new THREE.BoxGeometry(0.52, 0.58, 0.52) : new THREE.CylinderGeometry(0.22, 0.22, 0.12, 20), blocked ? material : material.clone());
-      tile.position.set((column - 2) * 0.72, blocked ? 0.32 : 0.12, -4.38 + row * 0.72);
-      if (!blocked) this.add("ASSESSMENT_ROUTE_NODE_" + row + "_" + column, tile);
-      else this.scene.add(tile);
+      const isStart = row === this.routeStart[0] && column === this.routeStart[1];
+      const isGoal = row === this.routeGoal[0] && column === this.routeGoal[1];
+      const material = blocked ? blockedMaterial : isStart ? startMaterial : isGoal ? goalMaterial : openMaterial;
+      const tile = new THREE.Mesh(
+        blocked ? new THREE.BoxGeometry(0.56, 0.48, 0.56) : new THREE.CylinderGeometry(0.255, 0.255, 0.105, 32),
+        blocked ? material : material.clone()
+      );
+      tile.position.set((column - 2) * 0.72, blocked ? 0.31 : 0.12, -4.38 + row * 0.72);
+      if (!blocked) {
+        if (isStart || isGoal) {
+          const halo = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.025, 8, 32), edgeMaterial);
+          halo.rotation.x = Math.PI / 2; halo.position.set(tile.position.x, 0.19, tile.position.z); this.scene.add(halo);
+        }
+        this.add("ASSESSMENT_ROUTE_NODE_" + row + "_" + column, tile);
+      } else this.scene.add(tile);
     }
   }
 
@@ -347,39 +370,95 @@ export class AssessmentRoom {
     this.evidenceCardsViewed = new Set();
     this.evidenceCardViewCount = 0;
     this.evidenceCardObjects = [];
+    const cardPalette = [0x6f9fb4, 0xb18d62, 0x789b86];
     for (let index = 0; index < 3; index += 1) {
       const group = new THREE.Group();
-      const cardMaterial = new THREE.MeshStandardMaterial({ color: [0x7897a9, 0x9a8b70, 0x77917e][index], roughness: 0.82 });
-      group.add(new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.12, 0.12), cardMaterial));
-      for (let line = 0; line < 3; line += 1) {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.58 - line * 0.08, 0.045, 0.025), new THREE.MeshStandardMaterial({ color: 0xe3e6e2, roughness: 0.9 }));
-        bar.position.set(0, 0.24 - line * 0.2, 0.085);
-        group.add(bar);
+      const cardMaterial = new THREE.MeshStandardMaterial({ color: cardPalette[index], roughness: 0.42, metalness: 0.12, emissive: cardPalette[index], emissiveIntensity: 0.045 });
+      const shadow = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.3, 0.12), new THREE.MeshStandardMaterial({ color: 0x101a22, roughness: 0.92 }));
+      shadow.position.z = -0.045; group.add(shadow);
+      const card = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.24, 0.1), cardMaterial);
+      group.add(card);
+      const header = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.12, 0.035), new THREE.MeshStandardMaterial({ color: 0xe8edf0, roughness: 0.78 }));
+      header.position.set(0, 0.47, 0.075); group.add(header);
+      const badge = new THREE.Mesh(new THREE.CircleGeometry(0.105, 24), new THREE.MeshStandardMaterial({ color: 0x172630, roughness: 0.4, metalness: 0.2 }));
+      badge.position.set(-0.31, 0.47, 0.09); group.add(badge);
+      if (index === 0) {
+        for (let line = 0; line < 3; line += 1) {
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.62 - line * 0.09, 0.035, 0.025), new THREE.MeshStandardMaterial({ color: 0xe7edf0, roughness: 0.8 }));
+          bar.position.set(-0.02, 0.2 - line * 0.15, 0.08); group.add(bar);
+        }
+        for (let point = 0; point < 4; point += 1) {
+          const dot = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), new THREE.MeshStandardMaterial({ color: 0x193b4a, emissive: 0x193b4a, emissiveIntensity: 0.12 }));
+          dot.position.set(-0.23 + point * 0.15, -0.36 + [0.02, 0.11, -0.04, 0.08][point], 0.1); group.add(dot);
+        }
+      } else if (index === 1) {
+        for (let line = 0; line < 3; line += 1) {
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.035, 0.025), new THREE.MeshStandardMaterial({ color: 0xf0e8dc, roughness: 0.8 }));
+          bar.position.set(0, 0.19 - line * 0.15, 0.08); group.add(bar);
+        }
+        for (let dot = 0; dot < 3; dot += 1) {
+          const marker = new THREE.Mesh(new THREE.CircleGeometry(0.055, 18), new THREE.MeshStandardMaterial({ color: 0x263e43 }));
+          marker.position.set(-0.29, 0.19 - dot * 0.15, 0.105); group.add(marker);
+        }
+      } else {
+        for (let bar = 0; bar < 4; bar += 1) {
+          const column = new THREE.Mesh(new THREE.BoxGeometry(0.1, [0.18, 0.32, 0.25, 0.42][bar], 0.035), new THREE.MeshStandardMaterial({ color: 0xe5eee8, roughness: 0.62 }));
+          column.position.set(-0.25 + bar * 0.17, -0.28 + [0.09, 0.16, 0.125, 0.21][bar], 0.09); group.add(column);
+        }
       }
-      group.position.set((index - 1) * 1.28, 1.75, -3.2);
+      group.position.set((index - 1) * 1.35, 1.78, -3.2);
       this.add("ASSESSMENT_EVIDENCE_CARD_" + index, group);
       this.evidenceCardObjects[index] = { group, cardMaterial };
     }
-    const lens = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.11, 12, 28),
-      new THREE.MeshStandardMaterial({ color: this.environmentProfile.accent, emissive: this.environmentProfile.accent, emissiveIntensity: 0.22 }));
-    lens.position.set(0, 1.05, -1.65);
-    this.add("ASSESSMENT_RECHECK", lens);
+    const lensFrame = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.1, 16, 36),
+      new THREE.MeshStandardMaterial({ color: this.environmentProfile.accent, metalness: 0.62, roughness: 0.28, emissive: this.environmentProfile.accent, emissiveIntensity: 0.28 }));
+    lensFrame.position.set(0, 1.05, -1.65);
+    this.add("ASSESSMENT_RECHECK", lensFrame);
+    const lensGlass = new THREE.Mesh(new THREE.CircleGeometry(0.32, 32),
+      new THREE.MeshStandardMaterial({ color: 0xa9d6e0, transparent: true, opacity: 0.18, roughness: 0.12, metalness: 0.25 }));
+    lensGlass.position.set(0, 1.05, -1.64);
+    this.scene.add(lensGlass);
     this.buildResponseOrbs();
   }
 
   buildAmbiguityStation() {
     this.ambiguityCluesViewed = new Set();
-    const geometries = [new THREE.OctahedronGeometry(0.48, 0), new THREE.TorusGeometry(0.38, 0.12, 10, 22), new THREE.IcosahedronGeometry(0.44, 0)];
-    const colors = [0x82a8bf, 0xc3a17a, 0x879a8a];
-    geometries.forEach((geometry, index) => {
-      const material = new THREE.MeshStandardMaterial({ color: colors[index], transparent: true, opacity: 0.68, roughness: 0.35, emissive: colors[index], emissiveIntensity: 0.08 });
-      const clue = new THREE.Mesh(geometry, material);
-      clue.position.set((index - 1) * 1.35, 1.85, -3.45);
-      clue.rotation.set(0.2 * index, 0.35 * index, 0);
+    const colors = [0x79a9c1, 0xc6a06f, 0x86a58e];
+    for (let index = 0; index < 3; index += 1) {
+      const clue = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.18, 0.12),
+        new THREE.MeshStandardMaterial({ color: colors[index], roughness: 0.42, metalness: 0.12, emissive: colors[index], emissiveIntensity: 0.06 }));
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.98, 0.035),
+        new THREE.MeshStandardMaterial({ color: 0x172631, roughness: 0.48, metalness: 0.22 }));
+      panel.position.z = 0.078; clue.add(panel);
+      if (index === 0) {
+        const clockFace = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.035, 10, 32), new THREE.MeshStandardMaterial({ color: 0xb9d8e3, metalness: 0.45 }));
+        clockFace.position.set(0, 0.12, 0.12); clue.add(clockFace);
+        const hand = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.025), new THREE.MeshStandardMaterial({ color: 0xe5c68d }));
+        hand.position.set(0.04, 0.2, 0.14); hand.rotation.z = -0.45; clue.add(hand);
+        const hand2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.025), new THREE.MeshStandardMaterial({ color: 0xe5c68d }));
+        hand2.position.set(0.08, 0.12, 0.14); clue.add(hand2);
+      } else if (index === 1) {
+        const calendarTop = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.09, 0.035), new THREE.MeshStandardMaterial({ color: 0xe5c68d }));
+        calendarTop.position.set(0, 0.28, 0.12); clue.add(calendarTop);
+        for (let dot = 0; dot < 6; dot += 1) {
+          const mark = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.03), new THREE.MeshStandardMaterial({ color: dot === 4 ? 0xe5a56e : 0xa9c6d0 }));
+          mark.position.set(-0.16 + (dot % 3) * 0.16, 0.08 - Math.floor(dot / 3) * 0.17, 0.13); clue.add(mark);
+        }
+      } else {
+        const bubble = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.27, 0.06), new THREE.MeshStandardMaterial({ color: 0xb6d5dc, roughness: 0.38 }));
+        bubble.position.set(0, 0.14, 0.13); clue.add(bubble);
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.16, 3), new THREE.MeshStandardMaterial({ color: 0xb6d5dc }));
+        tail.position.set(0.18, -0.04, 0.13); tail.rotation.z = Math.PI; clue.add(tail);
+        for (let dot = 0; dot < 3; dot += 1) {
+          const point = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshStandardMaterial({ color: 0x29414a }));
+          point.position.set(-0.12 + dot * 0.12, 0.14, 0.18); clue.add(point);
+        }
+      }
+      clue.position.set((index - 1) * 1.42, 1.82, -3.45);
       this.add("ASSESSMENT_AMBIGUITY_CLUE_" + index, clue);
-    });
-    const veil = new THREE.Mesh(new THREE.SphereGeometry(1.05, 24, 16),
-      new THREE.MeshStandardMaterial({ color: 0x8c9aa4, transparent: true, opacity: 0.12, roughness: 0.2, side: THREE.DoubleSide }));
+    }
+    const veil = new THREE.Mesh(new THREE.SphereGeometry(1.35, 28, 18),
+      new THREE.MeshStandardMaterial({ color: 0x8c9aa4, transparent: true, opacity: 0.055, roughness: 0.2, side: THREE.DoubleSide }));
     veil.position.set(0, 1.85, -3.65);
     this.scene.add(veil);
     this.ambiguityVeil = veil;
