@@ -33,12 +33,6 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox webkit
 
-      - name: Build game
-        run: npm run build
-
-      - name: Start preview server
-        run: npm run preview -- --host 127.0.0.1 > /tmp/psychgame-preview.log 2>&1 &
-
       - name: Run cross-browser smoke tests
         run: xvfb-run -a timeout 10m npx playwright test --project=chromium --project=firefox --project=webkit
 
