@@ -218,7 +218,19 @@ export class SpecialistReport {
           const secondary = phaseResponses.filter(event => event.taskType === "DIVIDED_ATTENTION_SECONDARY");
           const rate = list => list.length ? Math.round(list.filter(event => event.correct === true).length / list.length * 1000) / 1000 : null;
           const mean = list => { const values = list.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite); return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null; };
-          return [phase, { trialCount: startedTrials.filter(event => event.dividedAttentionPhase === phase).length, primaryResponseCount: primary.length, secondaryResponseCount: secondary.length, primaryAccuracyRate: rate(primary), secondaryAccuracyRate: rate(secondary), primaryMeanLatencyMs: mean(primary), secondaryMeanLatencyMs: mean(secondary) }];
+          const phaseTrials = startedTrials.filter(event => event.dividedAttentionPhase === phase);
+          const flashCountDistribution = Object.fromEntries([1, 2, 3].map(count => [count, phaseTrials.filter(event => event.expectedFlashCount === count).length]));
+          return [phase, {
+            trialCount: phaseTrials.length,
+            primaryResponseCount: primary.length,
+            secondaryResponseCount: secondary.length,
+            primaryAccuracyRate: rate(primary),
+            secondaryAccuracyRate: rate(secondary),
+            primaryMeanLatencyMs: mean(primary),
+            secondaryMeanLatencyMs: mean(secondary),
+            expectedFlashCountDistribution: flashCountDistribution,
+            observedFlashSequenceCount: roomEvents.filter(event => event.type === "ASSESSMENT_SECONDARY_SEQUENCE_COMPLETED" && event.trialIndex && phaseTrials.some(trial => trial.trialIndex === event.trialIndex)).length
+          }];
         }));
         const primaryBase = phaseStats.primary_only.primaryAccuracyRate;
         const primaryDual = phaseStats.dual.primaryAccuracyRate;
@@ -226,6 +238,8 @@ export class SpecialistReport {
         const secondaryDual = phaseStats.dual.secondaryAccuracyRate;
         return {
           phases: phaseStats,
+          flashCountBalanceVerified: ["secondary_only", "dual"].every(phase => Object.values(phaseStats[phase].expectedFlashCountDistribution).every(count => count === 2)),
+          flashStimulusTiming: { pulseDurationMs: 120, intervalMs: 300, startDelayMs: 180, displayCalibration: "not_calibrated" },
           primaryAccuracyCost: primaryBase !== null && primaryDual !== null ? Math.round((primaryBase - primaryDual) * 1000) / 1000 : null,
           secondaryAccuracyCost: secondaryBase !== null && secondaryDual !== null ? Math.round((secondaryBase - secondaryDual) * 1000) / 1000 : null,
           primaryLatencyCostMs: phaseStats.primary_only.primaryMeanLatencyMs !== null && phaseStats.dual.primaryMeanLatencyMs !== null ? phaseStats.dual.primaryMeanLatencyMs - phaseStats.primary_only.primaryMeanLatencyMs : null,
