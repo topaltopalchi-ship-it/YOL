@@ -240,8 +240,14 @@ window.addEventListener("psychgame-target", (event) => {
   const interactButton = document.getElementById("pg-touch-interact");
   if (interactButton) {
     const customName = customOptionName || customIndexedName || (objectId?.startsWith("ASSESSMENT_SEARCH_ITEM_") ? "شکل دیداری" : objectId?.startsWith("ASSESSMENT_ROUTE_NODE_") ? "خانه مسیر" : "گزینه");
-    interactButton.textContent = objectId ? ("تعامل: " + (customOptionName || targetNames[objectId] || customName)) : "تعامل";
-    interactButton.style.opacity = objectId ? "1" : ".55";
+    const canInteract = Boolean(objectId);
+    interactButton.disabled = !canInteract;
+    interactButton.textContent = canInteract
+      ? ("انتخاب: " + (customOptionName || targetNames[objectId] || customName))
+      : "ابتدا یک گزینه را نشانه بگیرید";
+    interactButton.setAttribute("aria-label", interactButton.textContent);
+    interactButton.style.opacity = canInteract ? "1" : ".55";
+    interactButton.style.cursor = canInteract ? "pointer" : "not-allowed";
   }
 });
 
