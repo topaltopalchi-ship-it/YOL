@@ -107,7 +107,7 @@ const focusedReviewReport = SpecialistReport.build({ events: [...evidenceReviewE
 assert.equal(focusedReviewReport.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scenarioResponses.length, 6);
 assert.ok(focusedReviewReport.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scenarioResponses.every(item => item.question && item.selectedChoice && item.cardsViewed.length === 3));
 assert.deepEqual(focusedReviewReport.assessmentRoomSummary.ROOM_08.selfReportSummary.dimensions.map(item => item.timeframe), ["در همین لحظه", "در ۷ روز گذشته", "در ۷ شب گذشته"]);
-assert.deepEqual(focusedReviewReport.assessmentRoomSummary.ROOM_08.selfReportSummary.dimensions.map(item => item.selectedLevel), ["کم", "متوسط", "زیاد"]);
+assert.deepEqual(focusedReviewReport.assessmentRoomSummary.ROOM_08.selfReportSummary.dimensions.map(item => item.selectedLevel), ["کم", "متوسط", "خیلی خوب"]);
 assert.match(ASSESSMENT_ROOM_SPECS[8].prompt, /کم، متوسط، زیاد، خیلی زیاد/);
 assert.match(ASSESSMENT_ROOM_SPECS[8].prompt, /خیلی ضعیف، ضعیف، خوب، خیلی خوب/);
 
