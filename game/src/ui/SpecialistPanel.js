@@ -148,6 +148,10 @@ export class SpecialistPanel {
     }).join("");
     const roomCards = Object.entries(rooms).map(([roomId, room]) => {
       const signals = room.behavioralSignals || {};
+      const looks = (report.lookSummary || []).filter(item => item.roomId === roomId);
+      const repeated = (report.repeatedInteractions || []).filter(item => item.roomId === roomId);
+      const lookDetails = looks.map(item => `${this.escape(item.objectId || "هدف")} : ${this.format(item.looks)} بار؛ میانگین مکث ${this.format(item.averageLookMs, " میلی‌ثانیه")}`).join(" | ");
+      const repeatedDetails = repeated.map(item => `${this.escape(item.objectId || "هدف")} (${this.format(item.attempts)} بار)`).join("، ");
       return `<article class="room-card">
         <h4>${this.escape(roomId)} · ${this.escape(room.title || "اتاق ارزیابی")}</h4>
         <p><b>محور رفتاری:</b> ${this.escape(room.behavioralFocusFa || "در این نسخه تعریف نشده است.")}</p>
@@ -172,6 +176,8 @@ export class SpecialistPanel {
           ${this.metric("خطای پاسخ در نوبت منع", signals.commissionErrorCount)}
         </div>
         ${this.renderRoomSpecific(room)}
+        ${looks.length ? `<div class="scenario"><b>مکث روی هدف مرکزی:</b> ${lookDetails}</div>` : ""}
+        ${repeated.length ? `<div class="scenario"><b>تعامل‌های تکرارشده:</b> ${repeatedDetails}</div>` : ""}
       </article>`;
     }).join("");
     const notAssessed = (fa.contextAndConfounders?.notAssessed || []).map(item => `<li>${this.escape(item)}</li>`).join("");
@@ -179,6 +185,7 @@ export class SpecialistPanel {
       <section class="report-section">
         <h3>${this.escape(fa.title || "گزارش توصیفی ارزیابی YOL")}</h3>
         <p class="report-muted">${this.escape(fa.scope || "خلاصه عملکرد ثبت‌شده در اتاق‌های ارزیابی.")}</p>
+        <p class="report-muted">${this.escape(fa.observationMethodFa || "")}</p>
         <div class="warning">${this.escape(fa.interpretationBoundary || "این گزارش تشخیص پزشکی یا روان‌شناختی ارائه نمی‌کند.")}</div>
         <div class="report-grid">
           <div class="report-stat"><small>اتاق‌های تکمیل‌شده</small><strong>${this.format(summary.completedRoomCount)} / ${this.format(summary.expectedRoomCount || 20)}</strong></div>
