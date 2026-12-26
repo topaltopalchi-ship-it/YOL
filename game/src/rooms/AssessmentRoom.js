@@ -301,11 +301,24 @@ export class AssessmentRoom {
   buildResponseOrbs(optionIds = OPTION_IDS) {
     const colors = [0x4d9fd2, 0xd58d55, 0x83a96e, 0x9b9ba8];
     const xPositions = optionIds.length === 3 ? [-1.35, 0, 1.35] : [-1.8, -0.6, 0.6, 1.8];
+    const pedestalMaterial = new THREE.MeshStandardMaterial({ color: 0x18232b, metalness: 0.68, roughness: 0.32 });
     optionIds.forEach((id, index) => {
       const color = colors[index];
-      const object = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 16),
-        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.16, roughness: 0.4 }));
-      object.position.set(xPositions[index], 0.72, -5.0);
+      const x = xPositions[index];
+      const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.14, 32), pedestalMaterial.clone());
+      pedestal.position.set(x, 0.12, -5.0);
+      this.scene.add(pedestal);
+
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.024, 12, 48),
+        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.28, metalness: 0.52, roughness: 0.28 }));
+      halo.rotation.x = Math.PI / 2;
+      halo.position.set(x, 0.22, -5.0);
+      halo.userData.objectId = id;
+      this.scene.add(halo);
+
+      const object = new THREE.Mesh(new THREE.SphereGeometry(0.38, 32, 24),
+        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.12, roughness: 0.28, metalness: 0.18 }));
+      object.position.set(x, 0.62, -5.0);
       this.add(id, object);
     });
   }
