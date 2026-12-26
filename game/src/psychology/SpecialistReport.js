@@ -444,8 +444,10 @@ export class SpecialistReport {
         };
       })() : null;
       const responseLatencySummary = roomNumber === 14 ? (() => {
-        const latencyResponses = responses.filter(event => ["simple", "choice"].includes(event.responseLatencyTrialType) && Number.isFinite(event.responseLatencyMs));
+        const rawLatencyResponses = responses.filter(event => ["simple", "choice"].includes(event.responseLatencyTrialType) && Number.isFinite(event.responseLatencyMs));
+        const latencyResponses = rawLatencyResponses.filter(event => event.timingQualityEligible === true);
         const valuesFor = type => latencyResponses.filter(event => event.responseLatencyTrialType === type).map(event => Number(event.responseLatencyMs)).sort((a, b) => a - b);
+        const rawValuesFor = type => rawLatencyResponses.filter(event => event.responseLatencyTrialType === type).map(event => Number(event.responseLatencyMs)).sort((a, b) => a - b);
         const stats = values => {
           if (!values.length) return { count: 0, medianMs: null, meanMs: null, standardDeviationMs: null };
           const middle = Math.floor(values.length / 2);
@@ -460,6 +462,11 @@ export class SpecialistReport {
         const anticipatory = roomEvents.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE");
         return {
           simple: stats(valuesFor("simple")), choice: stats(valuesFor("choice")),
+          rawSimple: stats(rawValuesFor("simple")), rawChoice: stats(rawValuesFor("choice")),
+          rawValidResponseCount: rawLatencyResponses.length,
+          timingEligibleResponseCount: latencyResponses.length,
+          timingExcludedResponseCount: rawLatencyResponses.length - latencyResponses.length,
+          timingEligibleRule: "فقط پاسخ‌هایی وارد شاخص اصلی می‌شوند که تأخیر ثبت‌شدهٔ نمایش حداکثر ۱۰۰ میلی‌ثانیه باشد و صفحه در حالت پنهان نباشد.",
           catchTrialCount: catchTrials.length,
           catchFalseAlarmCount: catchResponses.filter(event => event.correct === false).length,
           correctCatchWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseLatencyTrialType === "catch").length,
@@ -469,8 +476,10 @@ export class SpecialistReport {
           stimulusPresentationCount: presented.length,
           meanStimulusOnsetLatenessMs: onsetLateness.length ? Math.round(onsetLateness.reduce((sum, value) => sum + value, 0) / onsetLateness.length) : null,
           stimulusOnsetOver100MsCount: onsetLateness.filter(value => value > 100).length,
-          timingQuality: onsetLateness.length === presented.length && onsetLateness.length > 0 && onsetLateness.every(value => value <= 100) ? "within_provisional_100ms_threshold" : "review_required_or_incomplete",
-          timingThresholdNote: "The 100 ms flag is an engineering review threshold, not a validated clinical cutoff. Browser scheduling and input-device latency remain unmeasured."
+          hiddenDocumentPresentationCount: presented.filter(event => event.documentVisibilityAtPresentation === "hidden").length,
+          deviceTimingCalibration: "not_calibrated",
+          timingQuality: onsetLateness.length === presented.length && onsetLateness.length > 0 && onsetLateness.every(value => value <= 100) && presented.every(event => event.documentVisibilityAtPresentation !== "hidden") ? "within_provisional_100ms_threshold" : "review_required_or_incomplete",
+          timingThresholdNote: "آستانهٔ ۱۰۰ میلی‌ثانیه فقط معیار کنترل فنی اولیه است، نه حد بالینی معتبر. زمان نمایش واقعی پیکسل و تأخیر لمس/ماوس دستگاه کالیبره نشده‌اند؛ بنابراین حتی زمان‌های پذیرفته‌شده نیز تقریبی‌اند."
         };
       })() : null;
       const informationQualitySummary = roomNumber === 12 ? Object.fromEntries(["high", "medium", "insufficient"].map(quality => {
