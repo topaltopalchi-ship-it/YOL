@@ -66,7 +66,7 @@ test("patient and session rows open when tapped", async ({ page }) => {
   // Tapping the session row should open the report.
   await page.locator('[data-session-index="0"]').click();
   await expect(page.locator("#reportCard")).toBeVisible();
-  await expect(page.locator("#reportCard")).toContainText("YOL Specialist Assessment Report");
+  await expect(page.locator("#reportCard")).toContainText("گزارش فارسی ارزیابی YOL");
 });
 
 
@@ -220,7 +220,7 @@ test("specialist can connect to the protected API with an individual session tok
   await expect(page.locator("#patientCard")).toContainText("REMOTE-SESSION-01");
   await page.locator('[data-remote-session="REMOTE-SESSION-01"]').click();
   await expect(page.locator("#reportCard")).toBeVisible();
-  await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-01");
+  await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-۰۱");
 
   expect(seenAuthorization.length).toBeGreaterThanOrEqual(3);
   expect(seenAuthorization.every(value => value === "Bearer " + token)).toBe(true);
