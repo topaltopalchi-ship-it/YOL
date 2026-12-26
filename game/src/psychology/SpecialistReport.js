@@ -126,6 +126,28 @@ export class SpecialistReport {
         ? "این گزارش بر اساس اتاق‌ها و رویدادهای ثبت‌شده تهیه شده است؛ برای اتاق یا شاخص ثبت‌نشده، نتیجه‌ای استنباط نشده است."
         : "هر ۲۰ اتاق در گزارش ثبت شده‌اند؛ تکمیل هر اتاق و شاخص‌های مفقود جداگانه بررسی می‌شوند."
     };
+    const behavioralFocusFa = {
+      1: "انتخاب محرک هدف و مهار پاسخ در نوبت‌های بدون هدف",
+      2: "جست‌وجوی دیداری، یافتن هدف و زمان انتخاب",
+      3: "یادآوری دنباله، خطاهای جایگاهی و زمان بازسازی",
+      4: "تکمیل مسیر، تعداد گام‌ها، انحراف و زمان پیمایش",
+      5: "میزان پوشش اطلاعات، بازبینی کارت‌ها و تکرار بررسی",
+      6: "بررسی سرنخ‌های موقعیت مبهم و نوع برداشت انتخاب‌شده",
+      7: "نوع تفسیر نشانه‌های اجتماعی؛ بدون امتیاز درست یا غلط",
+      8: "خوداظهاری خستگی، فشار ادراک‌شده و کیفیت خواب",
+      9: "پایداری پاسخ به هدف، مهار پاسخ به غیرهدف و حذف پاسخ",
+      10: "توافق یا تفاوت انتخاب‌ها در ارائه دوباره موقعیت‌های مشابه",
+      11: "مقایسه پاسخ در شرایط محرک همسو، ناهمسو و خنثی",
+      12: "عملکرد در کیفیت‌های مختلف اطلاعات و میزان اطمینان",
+      13: "تغییر پاسخ پس از عوض‌شدن نگاشت هدف و خطاهای تداوم قاعده قبلی",
+      14: "میانه و پراکندگی زمان واکنش، پاسخ پیش‌دستانه و پاسخ حذف‌شده",
+      15: "پاسخ به محرک هدف و خطای پاسخ در نوبت‌های منع پاسخ",
+      16: "ترجیحات انتخاب مسیر در سناریوهای فرضی؛ بدون امتیازدهی",
+      17: "انتخاب فرضی میان پاداش فوری و پاداش با تأخیر",
+      18: "مقایسه عملکرد تکلیف اصلی و فرعی به‌تنهایی و هم‌زمان",
+      19: "عملکرد در تکرار قاعده و پس از جابه‌جایی قاعده",
+      20: "توافق پاسخ به موارد لنگر تکرارشده در خانواده‌های تکلیف"
+    };
     const assessmentRoomSummary = {};
     for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       const roomId = `ROOM_${String(roomNumber).padStart(2, "0")}`;
@@ -406,7 +428,26 @@ export class SpecialistReport {
         }
         const acknowledged = responses.filter(event => event.responseType === "uncertainty_acknowledged").length;
         const interpreted = responses.filter(event => event.responseType === "choice_under_ambiguity").length;
+        const scenarioGroups = new Map();
+        for (const response of responses.filter(event => event.ambiguityScenarioId)) {
+          const scenario = scenarioGroups.get(response.ambiguityScenarioId) || {
+            scenarioId: response.ambiguityScenarioId, prompt: response.ambiguityPrompt ?? null,
+            selectedInterpretations: [], clueDescriptions: []
+          };
+          scenario.selectedInterpretations.push(response.ambiguityChoiceLabel ?? "ثبت‌نشده");
+          scenarioGroups.set(response.ambiguityScenarioId, scenario);
+        }
+        for (const inspection of inspections.filter(event => event.ambiguityScenarioId)) {
+          const scenario = scenarioGroups.get(inspection.ambiguityScenarioId) || {
+            scenarioId: inspection.ambiguityScenarioId, prompt: null,
+            selectedInterpretations: [], clueDescriptions: []
+          };
+          if (inspection.clueDescription && !scenario.clueDescriptions.includes(inspection.clueDescription)) scenario.clueDescriptions.push(inspection.clueDescription);
+          scenarioGroups.set(inspection.ambiguityScenarioId, scenario);
+        }
         return {
+          scenarioCount: scenarioGroups.size,
+          scenarioSummaries: [...scenarioGroups.values()],
           clueInspectionCount: inspections.length,
           uniqueClueCount: new Set(inspections.map(event => event.clueIndex)).size,
           fullyInspectedTrialCount: [...byTrial.values()].filter(items => items.size >= 3).length,
@@ -419,6 +460,8 @@ export class SpecialistReport {
       })() : null;
       assessmentRoomSummary[roomId] = {
         title: entry?.roomName ?? null,
+        behavioralFocusFa: behavioralFocusFa[roomNumber],
+        measurementBoundaryFa: "این اتاق فقط رفتار ثبت‌شده در همین تکلیف را توصیف می‌کند؛ شاخص آن به‌تنهایی تشخیص یا ویژگی پایدار شخص را ثابت نمی‌کند.",
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
         informationQualitySummary,
         spatialPlanningSummary,
