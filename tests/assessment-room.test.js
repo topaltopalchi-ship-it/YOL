@@ -428,7 +428,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_05.taskVersion, "1.19.3");
 assert.equal(report.assessmentRoomSummary.ROOM_06.taskVersion, "1.20.0");
 assert.equal(report.assessmentRoomSummary.ROOM_07.taskVersion, "1.21.1");
 assert.equal(report.assessmentRoomSummary.ROOM_08.taskVersion, "1.22.3");
-assert.equal(report.assessmentRoomSummary.ROOM_09.taskVersion, "1.23.1");
+assert.equal(report.assessmentRoomSummary.ROOM_09.taskVersion, "1.23.2");
 assert.equal(report.assessmentRoomSummary.ROOM_10.taskVersion, "1.24.0");
 assert.equal(report.assessmentRoomSummary.ROOM_02.responseCount, 10);
 assert.equal(report.assessmentRoomSummary.ROOM_04.responseCount, 6);
