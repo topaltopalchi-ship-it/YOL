@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import * as THREE from "three";
 import fs from "node:fs";
 import vm from "node:vm";
 import { AssessmentRoom, ASSESSMENT_ROOM_SPECS } from "../game/src/rooms/AssessmentRoom.js";
-import { ROOM_ENVIRONMENT_THEMES } from "../game/src/rooms/AssessmentRoomVisuals.js";
+import { ROOM_ENVIRONMENT_THEMES, createAssessmentRoomEnvironment } from "../game/src/rooms/AssessmentRoomVisuals.js";
 import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 import { BehaviorAnalyzer } from "../game/src/psychology/BehaviorAnalyzer.js";
 import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";
@@ -12,6 +13,22 @@ assert.deepEqual(roomNumbers, Array.from({ length: 20 }, (_, index) => index + 1
 const visualRoomNumbers = Object.keys(ROOM_ENVIRONMENT_THEMES).map(Number).sort((a, b) => a - b);
 assert.deepEqual(visualRoomNumbers, roomNumbers, "Every assessment room must have a visual environment");
 assert.equal(new Set(Object.values(ROOM_ENVIRONMENT_THEMES).map(theme => theme.id)).size, 20, "Every room environment must have a distinct theme");
+
+for (const roomNumber of visualRoomNumbers) {
+  const visualScene = new THREE.Scene();
+  createAssessmentRoomEnvironment(visualScene, roomNumber);
+  const tagged = visualScene.children.filter(object => object.userData?.visualLayer);
+  const countLayer = layer => tagged.filter(object => object.userData.visualLayer === layer).length;
+  assert.ok(countLayer("wall-panel") >= 4, `Room ${roomNumber} must include layered wall panels`);
+  assert.ok(countLayer("wall-panel-frame") >= 16, `Room ${roomNumber} must include framed architectural details`);
+  assert.equal(countLayer("ceiling-rail"), 4, `Room ${roomNumber} must include a finished ceiling perimeter`);
+  assert.equal(countLayer("ceiling-sculpture"), 2, `Room ${roomNumber} must include the ceiling light sculpture`);
+  assert.equal(countLayer("floor-joint"), 4, `Room ${roomNumber} must include subtle floor detailing`);
+  assert.equal(countLayer("accent-light"), 2, `Room ${roomNumber} must include balanced accent lighting`);
+  const translucentFloor = tagged.find(object => object.userData.visualLayer === "floor-inlay");
+  assert.equal(translucentFloor?.material?.transparent, true, `Room ${roomNumber} must not use a solid accent slab as the floor`);
+  assert.ok(translucentFloor.material.opacity <= 0.12, `Room ${roomNumber} floor inlay must remain subtle`);
+}
 
 const logged = [];
 const dispatched = [];
