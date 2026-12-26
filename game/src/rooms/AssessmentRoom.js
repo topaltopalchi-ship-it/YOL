@@ -1215,7 +1215,14 @@ export class AssessmentRoom {
       confidenceRequired: this.roomNumber === 12,
       ...(this.uncertaintyTrial ? { uncertaintyScenarioId: this.uncertaintyTrial.id, uncertaintyPrompt: this.uncertaintyTrial.prompt, uncertaintyEvidence: this.uncertaintyTrial.evidence, uncertaintyOptions: this.uncertaintyTrial.options, confidenceScale: ["low", "moderate", "high"] } : {}),
       stimulusDelayMs: this.stimulusDelayMs,
-      ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, timingClock: "performance.now" } : {}),
+      ...(this.responseLatencyTrial ? {
+         responseLatencyTrialType: this.responseLatencyTrial.trialType,
+         foreperiodMs: this.responseLatencyTrial.foreperiodMs,
+         timingClock: "performance.now",
+         timingStartMethod: "update_loop_when_stimulus_visibility_is_enabled",
+         documentVisibilityAtTrialStart: typeof document !== "undefined" ? document.visibilityState || "unknown" : "unknown",
+         deviceTimingCalibration: "not_calibrated"
+       } : {}),
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType, randomizedTrialIndex: this.trialIndex + 1 } : {}),
       distractorIndex: this.roomNumber === 11 ? (this.flankerCondition === "congruent" ? cueIndex : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null) : null,
       distractorCondition: this.flankerCondition,
@@ -1384,7 +1391,14 @@ export class AssessmentRoom {
       ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, selectedPreference: selectedOption, responseScored: false } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, selectedPreference: selectedOption, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {}),
       responseLatencyMs,
-      ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs } : {}),
+      ...(this.responseLatencyTrial ? {
+         responseLatencyTrialType: this.responseLatencyTrial.trialType,
+         foreperiodMs: this.responseLatencyTrial.foreperiodMs,
+         stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs,
+         documentVisibilityAtResponse: typeof document !== "undefined" ? document.visibilityState || "unknown" : "unknown",
+         timingQualityEligible: Number.isFinite(this.stimulusOnsetLatenessMs) && this.stimulusOnsetLatenessMs <= 100 && (typeof document === "undefined" || document.visibilityState !== "hidden"),
+         timingQualityRule: "onset_lateness_le_100ms_and_document_not_hidden"
+       } : {}),
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType } : {}),
       recheckCount: this.roomNumber === 5 ? this.recheckCount : undefined,
       ...(this.roomNumber === 5 ? { evidenceScenarioId: this.evidenceScenario?.scenarioId ?? null, evidenceQuestion: this.evidenceScenario?.question ?? null, evidenceChoiceLabel: this.evidenceScenario?.choices?.[selectedOption] ?? null, evidenceExpectedLabel: this.evidenceScenario?.choices?.[this.evidenceScenario.expectedOption] ?? null, evidenceCardsViewed: [...this.evidenceCardsViewed], evidenceCardLabels: [...this.evidenceCardsViewed].map(index => ["نمودار روند", "خلاصه متنی", "مقایسه عددی"][index]), uniqueEvidenceCardsViewed: this.evidenceCardsViewed.size, evidenceCardViewCount: this.evidenceCardViewCount } : {}),
