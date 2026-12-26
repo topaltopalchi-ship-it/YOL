@@ -1148,15 +1148,15 @@ export class AssessmentRoom {
     this.flankerCondition = this.roomNumber === 11 ? this.flankerConditions[this.trialIndex] : null;
     const uncertaintyConditions = this.roomNumber === 12
       ? (this.uncertaintyConditions || (this.uncertaintyConditions = (() => {
-        const conditions = ["high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient"];
-        for (let index = conditions.length - 1; index > 0; index -= 1) {
+        const scenarios = [...UNCERTAINTY_SCENARIOS];
+        for (let index = scenarios.length - 1; index > 0; index -= 1) {
           const swapIndex = Math.floor(Math.random() * (index + 1));
-          [conditions[index], conditions[swapIndex]] = [conditions[swapIndex], conditions[index]];
+          [scenarios[index], scenarios[swapIndex]] = [scenarios[swapIndex], scenarios[index]];
         }
-        return conditions;
+        return scenarios;
       })()))
       : null;
-    this.uncertaintyTrial = this.roomNumber === 12 ? { ...UNCERTAINTY_SCENARIOS.filter(item => item.quality === uncertaintyConditions[this.trialIndex])[Math.floor(this.trialIndex / 3)], informationQuality: uncertaintyConditions[this.trialIndex] } : null;
+    this.uncertaintyTrial = this.roomNumber === 12 ? { ...uncertaintyConditions[this.trialIndex] } : null;
     this.consistencyTrial = this.roomNumber === 10
       ? { ...CONSISTENCY_ITEMS[consistencyOrder[this.trialIndex]], repetitionIndex: this.trialIndex < 6 ? 1 : 2, formId: this.trialIndex < 6 ? "FORM_A" : "FORM_B" }
       : null;
