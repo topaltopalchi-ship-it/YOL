@@ -242,6 +242,9 @@ assert.match(specialistPanelSource, /direction: "rtl"/, "Specialist report UI mu
 assert.match(specialistPanelSource, /گزارش فارسی ارزیابی رفتاری/, "Specialist report UI must be Persian-first");
 assert.match(specialistPanelSource, /چاپ \/ ذخیره PDF/, "Persian specialist report must support print-to-PDF");
 assert.match(specialistPanelSource, /size:A4/, "Persian specialist report must use A4 print layout");
+assert.match(specialistPanelSource, /مکث روی هدف مرکزی/, "Persian report must include visual dwell observations");
+assert.match(specialistPanelSource, /تعامل‌های تکرارشده/, "Persian report must include repeated interaction observations");
+assert.match(report.specialistReportFa.observationMethodFa, /ردیابی چشم نیست/);
 assert.equal(report.specialistReportEn.contextAndConfounders.collectionStatus, "not_systematically_collected");
 assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 0);
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
