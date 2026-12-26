@@ -268,7 +268,9 @@ export class AssessmentRoom {
   }
 
   setSpatialRouteForTrial() {
-    const layout = this.routeLayouts[this.trialIndex % this.routeLayouts.length];
+    const layoutIndex = this.trialIndex % this.routeLayouts.length;
+    const layout = this.routeLayouts[layoutIndex];
+    this.routeLayoutId = "SPATIAL_MAZE_" + String(layoutIndex + 1).padStart(2, "0");
     this.routeBlockedCells = new Set(layout);
     this.routeStart = [4, 0];
     this.routeGoal = [0, 4];
@@ -1403,7 +1405,7 @@ export class AssessmentRoom {
     if (row === this.routeGoal[0] && column === this.routeGoal[1]) {
       const routeLength = this.routePath.length - 1;
       const response = { trialIndex: this.trialIndex + 1, selectedOption: routeLength, expectedOption: null, correct: true,
-        responseType: "spatial_path_completion", pathValid: true, path: this.routePath.map(([pathRow, pathColumn]) => [pathRow, pathColumn]),
+        responseType: "spatial_path_completion", mazeId: this.routeLayoutId, pathValid: true, path: this.routePath.map(([pathRow, pathColumn]) => [pathRow, pathColumn]),
         routeLength, optimalRouteLength: this.routeOptimalLength, detourCount: Math.max(0, routeLength - this.routeOptimalLength),
         responseLatencyMs: Math.max(0, Math.round(performance.now() - this.routeStartedAt)) };
       this.responses.push(response);
