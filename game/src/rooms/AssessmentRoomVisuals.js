@@ -111,11 +111,10 @@ function addBaseArchitecture(scene, theme) {
   }
 
   // Three framed feature panels on the rear wall, with a dark inset and fine illuminated edges.
-  for (const x of [-5.8, 0, 5.8]) {
+  for (const x of [-4.8, 4.8]) {
     architecturalBox(scene, darkTrim, [2.75, 2.48, 0.11], [x, 2.05, -6.79], "wall-panel");
     for (const dx of [-1.29, 1.29]) {
       architecturalBox(scene, trim, [0.045, 2.2, 0.045], [x + dx, 2.05, -6.71], "wall-panel-frame");
-      architecturalBox(scene, glow, [0.018, 1.35, 0.035], [x + dx * 0.88, 2.05, -6.68], "wall-panel-light");
     }
     for (const y of [0.96, 3.14]) {
       architecturalBox(scene, trim, [2.62, 0.045, 0.045], [x, y, -6.71], "wall-panel-frame");
@@ -124,16 +123,14 @@ function addBaseArchitecture(scene, theme) {
 
   // Side-wall display bays add depth without putting objects in the interaction area.
   for (const side of [-1, 1]) {
-    for (const z of [-3.55, 0, 3.55]) {
-      architecturalBox(scene, darkTrim, [0.11, 2.35, 2.18], [side * 8.78, 2.02, z], "wall-panel");
-      const faceX = side * 8.69;
-      for (const dz of [-1.02, 1.02]) {
-        architecturalBox(scene, trim, [0.045, 2.12, 0.045], [faceX, 2.02, z + dz], "wall-panel-frame");
-      }
-      for (const y of [0.98, 3.06]) {
-        architecturalBox(scene, trim, [0.045, 0.045, 2.08], [faceX, y, z], "wall-panel-frame");
-      }
-      architecturalBox(scene, glow, [0.035, 1.35, 0.025], [faceX - side * 0.025, 2.02, z], "wall-panel-light");
+    const z = 0;
+    architecturalBox(scene, darkTrim, [0.11, 2.35, 2.18], [side * 8.78, 2.02, z], "wall-panel");
+    const faceX = side * 8.69;
+    for (const dz of [-1.02, 1.02]) {
+      architecturalBox(scene, trim, [0.045, 2.12, 0.045], [faceX, 2.02, z + dz], "wall-panel-frame");
+    }
+    for (const y of [0.98, 3.06]) {
+      architecturalBox(scene, trim, [0.045, 0.045, 2.08], [faceX, y, z], "wall-panel-frame");
     }
   }
 
@@ -162,13 +159,13 @@ function addBaseArchitecture(scene, theme) {
     architecturalBox(scene, trim, [0.035, 0.018, 11.6], [x, 0.018, 0], "floor-inlay");
     architecturalBox(scene, darkTrim, [0.12, 0.02, 11.8], [x + (x < 0 ? 0.09 : -0.09), 0.012, 0], "floor-inlay");
   }
-  for (const x of [-5, -2.5, 2.5, 5]) {
+  for (const x of [-5, 5]) {
     architecturalBox(scene, floorLine, [0.014, 0.012, 10.2], [x, 0.012, 0], "floor-joint");
   }
   for (const z of [-5.7, 5.7]) {
     architecturalBox(scene, trim, [15.6, 0.018, 0.035], [0, 0.02, z], "floor-inlay");
   }
-  for (const z of [-4, -2, 2, 4]) {
+  for (const z of [-4, 4]) {
     architecturalBox(scene, floorLine, [12.4, 0.012, 0.014], [0, 0.012, z], "floor-joint");
   }
   const floorRing = material(theme.accent, { roughness: 0.34, metalness: 0.62, emissive: theme.accent, emissiveIntensity: 0.16 });
