@@ -617,7 +617,7 @@ export class SpecialistReport {
           byTrial.set(key, state);
         }
         const reviewedTrials = [...byTrial.values()];
-        const cardViewCounts = Object.fromEntries(["نمودار روند", "خلاصه متنی", "مقایسه عددی"].map(label => [label, reviews.filter(event => event.cardLabel === label).length]));
+        const cardViewCounts = Object.fromEntries(["معیار تصمیم", "داده‌های اصلی", "اطلاعات تکمیلی"].map(label => [label, reviews.filter(event => event.cardLabel === label).length]));
         return {
           totalReviewActions: reviews.length,
           cardViewCounts,
