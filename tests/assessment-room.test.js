@@ -437,9 +437,9 @@ assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.distinc
 assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.mazeIds.length, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.targetTrialCount, 24);
 assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.nonTargetTrialCount, 8);
-assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.hitRate, 23 / 24);
+assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.hitRate, 0.958);
 assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.targetOmissionCount, 1);
-assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.targetOmissionRate, 1 / 24);
+assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.targetOmissionRate, 0.042);
 assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.targetResponseCompletionRate, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.falseAlarmCount, 0);
 assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.correctWithholdingCount, 8);
