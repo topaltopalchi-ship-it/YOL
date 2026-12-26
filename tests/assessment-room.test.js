@@ -255,7 +255,7 @@ assert.match(specialistPanelSource, /چاپ \/ ذخیره PDF/, "Persian special
 assert.match(specialistPanelSource, /size:A4/, "Persian specialist report must use A4 print layout");
 assert.match(specialistPanelSource, /مکث روی هدف مرکزی/, "Persian report must include visual dwell observations");
 assert.match(specialistPanelSource, /تعامل‌های تکرارشده/, "Persian report must include repeated interaction observations");
-assert.match(report.specialistReportFa.observationMethodFa, /ردیابی چشم نیست/);
+assert.match(report.specialistReportFa.observationMethodFa, /ردیابی چشم یا اندازه‌گیری نگاه واقعی نیست/);
 assert.equal(report.specialistReportEn.contextAndConfounders.collectionStatus, "not_systematically_collected");
 assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 0);
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
