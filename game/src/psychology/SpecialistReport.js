@@ -481,7 +481,7 @@ export class SpecialistReport {
             selectedChoice: event.uncertaintyChoiceLabel ?? null,
             expectedChoice: event.uncertaintyExpectedLabel ?? null,
             correct: event.correct,
-            confidenceRating: event.confidenceRating ?? null,
+            confidenceRating: confidenceEvents.find(confidence => confidence.uncertaintyScenarioId === event.uncertaintyScenarioId)?.confidenceRating ?? null,
             responseLatencyMs: event.responseLatencyMs ?? null
           })),
           confidenceAccuracyByLevel: Object.fromEntries(["low", "moderate", "high"].map(level => {
