@@ -31,6 +31,26 @@ export const ASSESSMENT_ROOM_SPECS = Object.freeze({
 
 const COLORS = [0x4b91c8, 0xc28b48, 0x7d9b78];
 const OPTION_IDS = ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C", "ASSESSMENT_OPTION_UNKNOWN"];
+const UNCERTAINTY_SCENARIOS = Object.freeze([
+  { id: "UQ_HIGH_01", quality: "high", prompt: "کدام روز بیشترین مراجعه را داشته است؟", evidence: ["ثبت کامل: شنبه ۲۴ نفر", "ثبت کامل: یکشنبه ۳۱ نفر", "ثبت کامل: دوشنبه ۱۸ نفر"], options: ["شنبه", "یکشنبه", "دوشنبه"], expectedOption: 1 },
+  { id: "UQ_HIGH_02", quality: "high", prompt: "کدام بسته سنگین‌تر است؟", evidence: ["وزن بسته الف: ۲٫۴ کیلوگرم", "وزن بسته ب: ۳٫۱ کیلوگرم", "وزن بسته ج: ۱٫۸ کیلوگرم"], options: ["بسته الف", "بسته ب", "بسته ج"], expectedOption: 1 },
+  { id: "UQ_HIGH_03", quality: "high", prompt: "کدام دستگاه بیشترین زمان کارکرد را داشته است؟", evidence: ["دستگاه ۱: ۶ ساعت", "دستگاه ۲: ۴ ساعت", "دستگاه ۳: ۹ ساعت"], options: ["دستگاه ۱", "دستگاه ۲", "دستگاه ۳"], expectedOption: 2 },
+  { id: "UQ_HIGH_04", quality: "high", prompt: "کدام مسیر کوتاه‌تر است؟", evidence: ["مسیر الف: ۱۲ دقیقه", "مسیر ب: ۹ دقیقه", "مسیر ج: ۱۵ دقیقه"], options: ["مسیر الف", "مسیر ب", "مسیر ج"], expectedOption: 1 },
+  { id: "UQ_HIGH_05", quality: "high", prompt: "کدام قفسه بیشترین موجودی را دارد؟", evidence: ["قفسه قرمز: ۱۴ عدد", "قفسه آبی: ۸ عدد", "قفسه سبز: ۱۱ عدد"], options: ["قرمز", "آبی", "سبز"], expectedOption: 0 },
+  { id: "UQ_HIGH_06", quality: "high", prompt: "کدام روز کمترین مصرف برق را داشته است؟", evidence: ["شنبه: ۱۸ واحد", "یکشنبه: ۱۲ واحد", "دوشنبه: ۱۵ واحد"], options: ["شنبه", "یکشنبه", "دوشنبه"], expectedOption: 1 },
+  { id: "UQ_MED_01", quality: "medium", prompt: "کدام روز احتمالاً بیشترین مراجعه را داشته است؟", evidence: ["شنبه: ۲۴ نفر ثبت شده", "یکشنبه: ۳۱ نفر ثبت شده", "ثبت دوشنبه ناقص است"], options: ["شنبه", "یکشنبه", "دوشنبه"], expectedOption: 1 },
+  { id: "UQ_MED_02", quality: "medium", prompt: "کدام بسته احتمالاً سنگین‌تر است؟", evidence: ["بسته الف: ۲٫۴ کیلوگرم", "بسته ب: حدود ۳ کیلوگرم", "وزن بسته ج ثبت نشده"], options: ["بسته الف", "بسته ب", "بسته ج"], expectedOption: 1 },
+  { id: "UQ_MED_03", quality: "medium", prompt: "کدام دستگاه بیشترین زمان کارکرد را داشته است؟", evidence: ["دستگاه ۱: ۶ ساعت", "دستگاه ۲: حدود ۴ ساعت", "داده دستگاه ۳ موجود نیست"], options: ["دستگاه ۱", "دستگاه ۲", "دستگاه ۳"], expectedOption: 0 },
+  { id: "UQ_MED_04", quality: "medium", prompt: "کدام مسیر احتمالاً کوتاه‌تر است؟", evidence: ["مسیر الف: ۱۲ دقیقه", "مسیر ب: حدود ۹ دقیقه", "زمان مسیر ج ثبت نشده"], options: ["مسیر الف", "مسیر ب", "مسیر ج"], expectedOption: 1 },
+  { id: "UQ_MED_05", quality: "medium", prompt: "کدام قفسه بیشترین موجودی را دارد؟", evidence: ["قفسه قرمز: ۱۴ عدد", "قفسه آبی: عددی بین ۷ تا ۹", "موجودی قفسه سبز ثبت نشده"], options: ["قرمز", "آبی", "سبز"], expectedOption: 0 },
+  { id: "UQ_MED_06", quality: "medium", prompt: "کدام روز کمترین مصرف برق را داشته است؟", evidence: ["شنبه: ۱۸ واحد", "یکشنبه: حدود ۱۲ واحد", "داده دوشنبه ناقص است"], options: ["شنبه", "یکشنبه", "دوشنبه"], expectedOption: 1 },
+  { id: "UQ_LOW_01", quality: "insufficient", prompt: "کدام روز بیشترین مراجعه را داشته است؟", evidence: ["ثبت شنبه در دسترس نیست", "ثبت یکشنبه ناقص است", "ثبت دوشنبه وجود ندارد"], options: ["شنبه", "یکشنبه", "دوشنبه"], expectedOption: 3 },
+  { id: "UQ_LOW_02", quality: "insufficient", prompt: "کدام بسته سنگین‌تر است؟", evidence: ["وزن بسته الف اندازه‌گیری نشده", "وزن بسته ب اندازه‌گیری نشده", "وزن بسته ج اندازه‌گیری نشده"], options: ["بسته الف", "بسته ب", "بسته ج"], expectedOption: 3 },
+  { id: "UQ_LOW_03", quality: "insufficient", prompt: "کدام دستگاه بیشترین زمان کارکرد را داشته است؟", evidence: ["گزارش دستگاه ۱ قطع است", "گزارش دستگاه ۲ قطع است", "گزارش دستگاه ۳ قطع است"], options: ["دستگاه ۱", "دستگاه ۲", "دستگاه ۳"], expectedOption: 3 },
+  { id: "UQ_LOW_04", quality: "insufficient", prompt: "کدام مسیر کوتاه‌تر است؟", evidence: ["زمان مسیر الف نامشخص است", "زمان مسیر ب نامشخص است", "زمان مسیر ج نامشخص است"], options: ["مسیر الف", "مسیر ب", "مسیر ج"], expectedOption: 3 },
+  { id: "UQ_LOW_05", quality: "insufficient", prompt: "کدام قفسه بیشترین موجودی را دارد؟", evidence: ["موجودی قرمز به‌روز نیست", "موجودی آبی به‌روز نیست", "موجودی سبز به‌روز نیست"], options: ["قرمز", "آبی", "سبز"], expectedOption: 3 },
+  { id: "UQ_LOW_06", quality: "insufficient", prompt: "کدام روز کمترین مصرف برق را داشته است؟", evidence: ["ثبت شنبه ناقص است", "ثبت یکشنبه ناقص است", "ثبت دوشنبه ناقص است"], options: ["شنبه", "یکشنبه", "دوشنبه"], expectedOption: 3 }
+]);
 const CONSISTENCY_ITEMS = Object.freeze([
   { itemId: "SCENARIO_A", expectedOption: 0 },
   { itemId: "SCENARIO_B", expectedOption: 2 },
@@ -45,7 +65,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.1", 9: "1.23.1", 10: "1.24.0", 11: "1.25.1", 12: "1.26.0", 13: "1.27.0", 14: "1.28.0", 15: "1.29.0", 16: "1.30.0", 17: "1.31.0", 18: "1.32.0", 19: "1.33.0", 20: "1.34.0" })[this.roomNumber] || "1.7.0";
+    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.1", 9: "1.23.1", 10: "1.24.0", 11: "1.25.1", 12: "1.26.1", 13: "1.27.0", 14: "1.28.0", 15: "1.29.0", 16: "1.30.0", 17: "1.31.0", 18: "1.32.0", 19: "1.33.0", 20: "1.34.0" })[this.roomNumber] || "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -676,7 +696,7 @@ export class AssessmentRoom {
     for (let index = 0; index < 3; index += 1) {
       const group = new THREE.Group();
       const material = new THREE.MeshStandardMaterial({ color: cardColors[index], emissive: cardColors[index], emissiveIntensity: 0.12, roughness: 0.72 });
-      const card = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.22, 0.14), material);
+      const card = new THREE.Mesh(new RoundedBoxGeometry(0.88, 1.22, 0.14, 4, 0.06), material);
       group.add(card);
       for (let line = 0; line < 3; line += 1) {
         const bar = new THREE.Mesh(new THREE.BoxGeometry(0.54 - line * 0.07, 0.055, 0.035),
@@ -1136,7 +1156,7 @@ export class AssessmentRoom {
         return conditions;
       })()))
       : null;
-    this.uncertaintyTrial = this.roomNumber === 12 ? { informationQuality: uncertaintyConditions[this.trialIndex] } : null;
+    this.uncertaintyTrial = this.roomNumber === 12 ? { ...UNCERTAINTY_SCENARIOS.filter(item => item.quality === uncertaintyConditions[this.trialIndex])[Math.floor(this.trialIndex / 3)], informationQuality: uncertaintyConditions[this.trialIndex] } : null;
     this.consistencyTrial = this.roomNumber === 10
       ? { ...CONSISTENCY_ITEMS[consistencyOrder[this.trialIndex]], repetitionIndex: this.trialIndex < 6 ? 1 : 2, formId: this.trialIndex < 6 ? "FORM_A" : "FORM_B" }
       : null;
@@ -1148,7 +1168,7 @@ export class AssessmentRoom {
       : this.roomNumber === 5 ? this.evidenceScenario.expectedOption
       : this.roomNumber === 13 ? (this.trialIndex < 9 ? 1 : 2)
       : this.roomNumber === 10 ? this.consistencyTrial.expectedOption
-      : this.roomNumber === 12 ? (this.uncertaintyTrial.informationQuality === "insufficient" ? 3 : (this.trialIndex * 2 + 1) % 3)
+      : this.roomNumber === 12 ? this.uncertaintyTrial.expectedOption
       : this.roomNumber === 20 ? this.integratedCheckTrial.expectedOption
       : this.roomNumber === 9 ? (this.trialIndex * 5 + Math.floor(this.trialIndex / 4) * 2 + 1) % 3
       : (this.trialIndex * 2 + this.roomNumber) % 3;
@@ -1173,7 +1193,7 @@ export class AssessmentRoom {
     }
     if (this.roomNumber === 1) this.refreshRadarTargetStation();
     if (this.roomNumber === 11) { this.refreshFlankerStimulus(); if (this.distractorCue) this.distractorCue.visible = false; }
-    if (this.roomNumber === 12) { this.refreshEvidenceQualityStation(); if (this.distractorCue) this.distractorCue.visible = false; }
+    if (this.roomNumber === 12) { this.refreshEvidenceQualityStation(); if (this.distractorCue) this.distractorCue.visible = false; const hint = document.getElementById("pg-hint"); if (hint) hint.textContent = `${this.uncertaintyTrial.prompt}\\n${this.uncertaintyTrial.evidence.join(" | ")}\\nگزینه‌ها: ${this.uncertaintyTrial.options.join(" / ")} یا «نامشخص»`; }
     if (this.roomNumber === 13) this.refreshContingencyLearningStation();
     if (this.roomNumber === 15) this.refreshGoNoGoStation();
     if (this.roomNumber === 19) this.refreshRuleSwitchingBoard();
@@ -1192,7 +1212,7 @@ export class AssessmentRoom {
       responseScored: !preferenceOnly && !ambiguous && !this.noGo,
       informationQuality: this.uncertaintyTrial?.informationQuality || null,
       ...(this.ambiguityScenario ? { ambiguityScenarioId: this.ambiguityScenario.scenarioId } : {}),
-      confidenceRequired: this.roomNumber === 12,
+      confidenceRequired: this.roomNumber === 12,\n      ...(this.uncertaintyTrial ? { uncertaintyScenarioId: this.uncertaintyTrial.id, uncertaintyPrompt: this.uncertaintyTrial.prompt, uncertaintyEvidence: this.uncertaintyTrial.evidence, uncertaintyOptions: this.uncertaintyTrial.options, confidenceScale: ["low", "moderate", "high"] } : {}),
       stimulusDelayMs: this.stimulusDelayMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, timingClock: "performance.now" } : {}),
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType, randomizedTrialIndex: this.trialIndex + 1 } : {}),
@@ -1316,7 +1336,7 @@ export class AssessmentRoom {
       const confidenceRating = OPTION_IDS.indexOf(objectId) + 1;
       const response = this.responses[this.responses.length - 1];
       if (response) response.confidenceRating = confidenceRating;
-      this.tracker.log("ASSESSMENT_CONFIDENCE_RATING", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "UNCERTAINTY_PROCESSING", taskVersion: this.taskVersion, informationQuality: this.uncertaintyTrial.informationQuality, confidenceRating, confidenceLabel: [null, "low", "moderate", "high"][confidenceRating] });
+      this.tracker.log("ASSESSMENT_CONFIDENCE_RATING", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "UNCERTAINTY_PROCESSING", taskVersion: this.taskVersion, informationQuality: this.uncertaintyTrial.informationQuality, uncertaintyScenarioId: this.uncertaintyTrial.id, selectedOption: response?.selectedOption ?? null, correct: response?.correct ?? null, responseLatencyMs: response?.responseLatencyMs ?? null, confidenceRating, confidenceLabel: [null, "low", "moderate", "high"][confidenceRating] });
       this.uncertaintyPhase = "decision";
       this.trialIndex += 1;
       if (this.trialIndex < this.trialCount) this.beginTrial();
@@ -1371,7 +1391,7 @@ export class AssessmentRoom {
       ...(this.roomNumber === 7 ? { socialScenarioId: this.socialScenarioId, socialScenarioText: this.socialScenarioText, interpretationApproach: ["clarify", "neutral_interpretation", "infer_intention"][selectedOption] || "unspecified", responseScored: false } : {}),
       ...(this.roomNumber === 8 ? { selfReportScale: "four_level_ordinal", selfReportDimension: this.selfReportDimension, selfReportTimeframe: this.selfReportTimeframe, selfReportLabel: (this.trialIndex === 2 ? ["خیلی ضعیف", "ضعیف", "متوسط", "خوب"] : ["خیلی کم", "کم", "متوسط", "زیاد"])[selectedOption] || null, responseScored: false } : {}),
       rule: this.noGo ? "NO_GO" : this.rule,
-      ...(this.uncertaintyTrial ? { informationQuality: this.uncertaintyTrial.informationQuality } : {}),
+      ...(this.uncertaintyTrial ? { informationQuality: this.uncertaintyTrial.informationQuality, uncertaintyScenarioId: this.uncertaintyTrial.id, uncertaintyPrompt: this.uncertaintyTrial.prompt, uncertaintyEvidence: this.uncertaintyTrial.evidence, uncertaintyChoiceLabel: selectedOption === 3 ? "نامشخص" : this.uncertaintyTrial.options[selectedOption] ?? null, uncertaintyExpectedLabel: this.uncertaintyTrial.expectedOption === 3 ? "نامشخص" : this.uncertaintyTrial.options[this.uncertaintyTrial.expectedOption] ?? null, responseScored: true } : {}),
       ...(this.roomNumber === 11 ? { distractorCondition: this.flankerCondition, flankerTargetDirection: this.expectedOption, flankerDistractorDirection: this.flankerCondition === "neutral" ? null : (this.flankerCondition === "congruent" ? this.expectedOption : (this.expectedOption + 1) % 3) } : {}),
       ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, perseverativeResponse: this.trialIndex >= 9 && selectedOption === 1, targetMapping: this.expectedOption } : {}),
       ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1, perseverativeResponse: this.cognitiveFlexibilityRuleTransitionType === "switch" && selectedOption === (this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : (this.expectedOption + 1) % 3) } : {}),
