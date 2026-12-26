@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 export const ROOM_ENVIRONMENT_THEMES = Object.freeze({
   1: { id: "signal-control", floor: 0x20242a, wall: 0x252a31, accent: 0xc34c48, cue: 0xe15b52, options: [0xd84d45, 0x6d9d70, 0x78899c, 0x89929d], shape: "cylinder" },
@@ -65,24 +66,127 @@ function torus(scene, mat, radius, tube, position, rotation = [0, 0, 0]) {
   return mesh(scene, new THREE.TorusGeometry(radius, tube, 8, 32), mat, position, rotation);
 }
 
+function tagVisual(object, layer) {
+  object.userData.visualLayer = layer;
+  return object;
+}
+
+function architecturalBox(scene, mat, size, position, layer, rotation = [0, 0, 0]) {
+  return tagVisual(box(scene, mat, size, position, rotation), layer);
+}
+
+function architecturalLight(scene, color, intensity, distance, position) {
+  const light = new THREE.PointLight(color, intensity, distance, 2);
+  light.position.set(...position);
+  light.userData.visualLayer = "accent-light";
+  scene.add(light);
+  return light;
+}
+
 function addBaseArchitecture(scene, theme) {
-  const floor = material(theme.floor, { roughness: 0.98 });
-  const wall = material(theme.wall, { roughness: 0.94 });
-  const trim = material(theme.accent, { roughness: 0.55, metalness: 0.28 });
-  box(scene, floor, [18, 0.2, 14], [0, -0.1, 0]);
-  box(scene, material(theme.accent, { roughness: 0.98 }), [10, 0.035, 8], [0, 0.02, -0.15]);
-  box(scene, wall, [18, 4.2, 0.28], [0, 2, -7]);
-  box(scene, wall, [0.28, 4.2, 14], [-9, 2, 0]);
-  box(scene, wall, [0.28, 4.2, 14], [9, 2, 0]);
-  box(scene, wall, [18, 4.2, 0.28], [0, 2, 7]);
-  for (const x of [-8.65, 8.65]) {
-    box(scene, trim, [0.08, 3.7, 0.12], [x, 2, -0.1]);
-    box(scene, trim, [0.08, 3.7, 0.12], [x, 2, -5.8]);
+  const floor = material(theme.floor, { roughness: 0.94 });
+  const wall = material(theme.wall, { roughness: 0.88 });
+  const trim = material(theme.accent, { roughness: 0.34, metalness: 0.62, emissive: theme.accent, emissiveIntensity: 0.075 });
+  const darkTrim = material(0x111923, { roughness: 0.38, metalness: 0.66 });
+  const glow = material(theme.accent, { roughness: 0.28, metalness: 0.2, emissive: theme.accent, emissiveIntensity: 0.62 });
+  const floorTint = material(theme.accent, { roughness: 0.9, metalness: 0.08, transparent: true, opacity: 0.1 });
+  const floorLine = material(0x83919a, { roughness: 0.7, metalness: 0.24, transparent: true, opacity: 0.2 });
+
+  architecturalBox(scene, floor, [18, 0.2, 14], [0, -0.1, 0], "floor-base");
+  // A subtle translucent inlay replaces the old solid accent-colored floor slab.
+  architecturalBox(scene, floorTint, [10.8, 0.018, 8.8], [0, 0.011, -0.15], "floor-inlay");
+
+  architecturalBox(scene, wall, [18, 4.2, 0.28], [0, 2, -7], "wall-shell");
+  architecturalBox(scene, wall, [0.28, 4.2, 14], [-9, 2, 0], "wall-shell");
+  architecturalBox(scene, wall, [0.28, 4.2, 14], [9, 2, 0], "wall-shell");
+  architecturalBox(scene, wall, [18, 4.2, 0.28], [0, 2, 7], "wall-shell");
+
+  // Deep metallic corner pilasters and continuous light channels.
+  for (const x of [-8.55, 8.55]) {
+    architecturalBox(scene, darkTrim, [0.24, 3.85, 0.34], [x, 2, -0.1], "wall-pilaster");
+    architecturalBox(scene, trim, [0.055, 3.65, 0.38], [x, 2, -0.1], "wall-pilaster");
+    for (const z of [-5.8, 5.8]) {
+      architecturalBox(scene, darkTrim, [0.3, 3.85, 0.3], [x, 2, z], "wall-pilaster");
+      architecturalBox(scene, glow, [0.07, 3.35, 0.34], [x, 2, z], "wall-light-channel");
+    }
   }
-  for (const z of [-6.6, 6.6]) box(scene, trim, [17.2, 0.1, 0.12], [0, 0.12, z]);
-  const atmosphere = new THREE.PointLight(theme.accent, 10, 18, 2);
-  atmosphere.position.set(0, 3.2, -2.8);
+
+  // Three framed feature panels on the rear wall, with a dark inset and fine illuminated edges.
+  for (const x of [-4.8, 4.8]) {
+    architecturalBox(scene, darkTrim, [2.75, 2.48, 0.11], [x, 2.05, -6.79], "wall-panel");
+    for (const dx of [-1.29, 1.29]) {
+      architecturalBox(scene, trim, [0.045, 2.2, 0.045], [x + dx, 2.05, -6.71], "wall-panel-frame");
+    }
+    for (const y of [0.96, 3.14]) {
+      architecturalBox(scene, trim, [2.62, 0.045, 0.045], [x, y, -6.71], "wall-panel-frame");
+    }
+  }
+
+  // Side-wall display bays add depth without putting objects in the interaction area.
+  for (const side of [-1, 1]) {
+    const z = 0;
+    architecturalBox(scene, darkTrim, [0.11, 2.35, 2.18], [side * 8.78, 2.02, z], "wall-panel");
+    const faceX = side * 8.69;
+    for (const dz of [-1.02, 1.02]) {
+      architecturalBox(scene, trim, [0.045, 2.12, 0.045], [faceX, 2.02, z + dz], "wall-panel-frame");
+    }
+    for (const y of [0.98, 3.06]) {
+      architecturalBox(scene, trim, [0.045, 0.045, 2.08], [faceX, y, z], "wall-panel-frame");
+    }
+  }
+
+  // Architectural ceiling rails and a restrained floating light sculpture.
+  for (const z of [-6.55, 6.55]) {
+    architecturalBox(scene, darkTrim, [17.2, 0.09, 0.2], [0, 4.0, z], "ceiling-rail");
+    architecturalBox(scene, glow, [15.8, 0.025, 0.045], [0, 3.94, z + (z < 0 ? 0.12 : -0.12)], "ceiling-light");
+  }
+  for (const x of [-8.55, 8.55]) {
+    architecturalBox(scene, darkTrim, [0.2, 0.09, 12.9], [x, 4.0, 0], "ceiling-rail");
+  }
+  const ceilingRing = material(theme.accent, { roughness: 0.3, metalness: 0.68, emissive: theme.accent, emissiveIntensity: 0.2 });
+  [1.35, 1.78].forEach((radius, index) => {
+    const ring = torus(scene, ceilingRing, radius, index ? 0.022 : 0.035, [0, 3.82, -5.35], [Math.PI / 2, 0, 0]);
+    tagVisual(ring, "ceiling-sculpture");
+    ring.receiveShadow = false;
+  });
+  for (const x of [-5.6, 5.6]) {
+    const downlight = sphere(scene, glow, 0.11, [x, 3.78, -5.95]);
+    tagVisual(downlight, "ceiling-light");
+    downlight.castShadow = false;
+  }
+
+  // Fine floor joints and perimeter inlays create a more crafted, less empty floor.
+  for (const x of [-7.8, 7.8]) {
+    architecturalBox(scene, trim, [0.035, 0.018, 11.6], [x, 0.018, 0], "floor-inlay");
+    architecturalBox(scene, darkTrim, [0.12, 0.02, 11.8], [x + (x < 0 ? 0.09 : -0.09), 0.012, 0], "floor-inlay");
+  }
+  for (const x of [-5, 5]) {
+    architecturalBox(scene, floorLine, [0.014, 0.012, 10.2], [x, 0.012, 0], "floor-joint");
+  }
+  for (const z of [-5.7, 5.7]) {
+    architecturalBox(scene, trim, [15.6, 0.018, 0.035], [0, 0.02, z], "floor-inlay");
+  }
+  for (const z of [-4, 4]) {
+    architecturalBox(scene, floorLine, [12.4, 0.012, 0.014], [0, 0.012, z], "floor-joint");
+  }
+  const floorRing = material(theme.accent, { roughness: 0.34, metalness: 0.62, emissive: theme.accent, emissiveIntensity: 0.16 });
+  [1.35, 1.62].forEach((radius, index) => {
+    const ring = torus(scene, floorRing, radius, index ? 0.018 : 0.028, [0, 0.035, -0.15], [Math.PI / 2, 0, 0]);
+    tagVisual(ring, "floor-medallion");
+    ring.receiveShadow = false;
+  });
+
+  // Soft colored side fill improves material separation while keeping the central play area clear.
+  architecturalLight(scene, theme.accent, 2.6, 10, [-7.1, 3.05, 0]);
+  architecturalLight(scene, theme.accent, 2.6, 10, [7.1, 3.05, 0]);
+  const atmosphere = new THREE.PointLight(theme.accent, 10, 20, 2);
+  atmosphere.position.set(0, 3.25, -2.8);
+  atmosphere.userData.visualLayer = "ambient-light";
   scene.add(atmosphere);
+  const fill = new THREE.PointLight(0xc8d7e8, 4.5, 15, 2);
+  fill.position.set(0, 2.9, 4.5);
+  fill.userData.visualLayer = "ambient-light";
+  scene.add(fill);
   return { floor, wall, trim };
 }
 
@@ -305,14 +409,14 @@ export function createAssessmentRoomEnvironment(scene, roomNumber) {
 }
 
 function createShape(shape, size) {
-  if (shape === "cylinder") return new THREE.CylinderGeometry(size * 0.72, size * 0.72, size * 1.35, 18);
-  if (shape === "torus") return new THREE.TorusGeometry(size * 0.72, size * 0.2, 10, 24);
+  if (shape === "cylinder") return new THREE.CylinderGeometry(size * 0.72, size * 0.72, size * 1.35, 32);
+  if (shape === "torus") return new THREE.TorusGeometry(size * 0.72, size * 0.2, 16, 48);
   if (shape === "tetrahedron") return new THREE.TetrahedronGeometry(size);
   if (shape === "octahedron") return new THREE.OctahedronGeometry(size);
   if (shape === "dodecahedron") return new THREE.DodecahedronGeometry(size);
-  if (shape === "cone") return new THREE.ConeGeometry(size * 0.72, size * 1.4, 5);
-  if (shape === "sphere") return new THREE.IcosahedronGeometry(size, 1);
-  return new THREE.BoxGeometry(size * 1.45, size * 1.45, size * 0.5);
+  if (shape === "cone") return new THREE.ConeGeometry(size * 0.72, size * 1.4, 24);
+  if (shape === "sphere") return new THREE.SphereGeometry(size, 32, 24);
+  return new RoundedBoxGeometry(size * 1.45, size * 1.45, size * 0.5, 3, size * 0.08);
 }
 
 export function createAssessmentCueGeometry(roomNumber, size = 0.48) {

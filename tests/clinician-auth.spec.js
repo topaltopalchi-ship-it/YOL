@@ -2,13 +2,14 @@ import { test, expect } from "@playwright/test";
 
 test("clinician can create and use a local account on this device", async ({ page }) => {
   await page.goto("clinician.html", { waitUntil: "networkidle" });
+  await page.locator("details").filter({ hasText: "ورود محلی آزمایشی" }).evaluate(details => { details.open = true; });
   await expect(page.locator("#authCard")).toBeVisible();
 
   const username = "specialist-test";
   const password = "local-test-password-123";
   await page.locator("#username").fill(username);
   await page.locator("#pin").fill(password);
-  await page.locator("#login").click();
+  await page.locator("#localLogin").click();
 
   await expect(page.locator("#app")).toBeVisible();
   await expect(page.locator("#authCard")).toBeHidden();
@@ -23,9 +24,10 @@ test("clinician can create and use a local account on this device", async ({ pag
   // Lock the panel, then verify the same local credentials work again.
   await page.locator("#logout").click();
   await expect(page.locator("#authCard")).toBeVisible();
+  await page.locator("details").filter({ hasText: "ورود محلی آزمایشی" }).evaluate(details => { details.open = true; });
   await page.locator("#username").fill(username);
   await page.locator("#pin").fill(password);
-  await page.locator("#login").click();
+  await page.locator("#localLogin").click();
   await expect(page.locator("#app")).toBeVisible();
   await expect(page.locator("#authCard")).toBeHidden();
 });
@@ -33,9 +35,10 @@ test("clinician can create and use a local account on this device", async ({ pag
 
 test("patient and session rows open when tapped", async ({ page }) => {
   await page.goto("clinician.html", { waitUntil: "networkidle" });
+  await page.locator("details").filter({ hasText: "ورود محلی آزمایشی" }).evaluate(details => { details.open = true; });
   await page.locator("#username").fill("specialist-test");
   await page.locator("#pin").fill("local-test-password-123");
-  await page.locator("#login").click();
+  await page.locator("#localLogin").click();
   await expect(page.locator("#app")).toBeVisible();
 
   await page.evaluate(() => {
@@ -63,15 +66,16 @@ test("patient and session rows open when tapped", async ({ page }) => {
   // Tapping the session row should open the report.
   await page.locator('[data-session-index="0"]').click();
   await expect(page.locator("#reportCard")).toBeVisible();
-  await expect(page.locator("#reportCard")).toContainText("YOL Specialist Assessment Report");
+  await expect(page.locator("#reportCard")).toContainText("گزارش فارسی ارزیابی YOL");
 });
 
 
 test("specialist can import an offline YOL session file and open its report", async ({ page }) => {
   await page.goto("clinician.html", { waitUntil: "networkidle" });
+  await page.locator("details").filter({ hasText: "ورود محلی آزمایشی" }).evaluate(details => { details.open = true; });
   await page.locator("#username").fill("specialist-import-test");
   await page.locator("#pin").fill("local-test-password-456");
-  await page.locator("#login").click();
+  await page.locator("#localLogin").click();
   await expect(page.locator("#app")).toBeVisible();
 
   page.on("dialog", async dialog => {
@@ -204,6 +208,7 @@ test("specialist can connect to the protected API with an individual session tok
   });
 
   await page.goto("clinician.html", { waitUntil: "networkidle" });
+  await page.locator("details").filter({ hasText: "ورود محلی آزمایشی" }).evaluate(details => { details.open = true; });
   await page.locator("#apiUrl").fill("https://api.yol.test");
   await page.locator("#username").fill("reviewer-one");
   await page.locator("#pin").fill("test-clinician-password-123");
@@ -215,7 +220,7 @@ test("specialist can connect to the protected API with an individual session tok
   await expect(page.locator("#patientCard")).toContainText("REMOTE-SESSION-01");
   await page.locator('[data-remote-session="REMOTE-SESSION-01"]').click();
   await expect(page.locator("#reportCard")).toBeVisible();
-  await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-01");
+  await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-۰۱");
 
   expect(seenAuthorization.length).toBeGreaterThanOrEqual(3);
   expect(seenAuthorization.every(value => value === "Bearer " + token)).toBe(true);

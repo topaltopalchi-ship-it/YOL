@@ -1,7 +1,7 @@
 name: Browser Smoke Tests
 on:
   push:
-    branches: [main]
+    branches: [main, feature/yol-android-room-gameplay-redesign]
   workflow_dispatch:
 
 concurrency:
@@ -27,14 +27,11 @@ jobs:
       - name: Run API smoke test
         run: npm run test:api
 
+      - name: Run assessment room tests
+        run: npm run test:assessment
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox webkit
-
-      - name: Build game
-        run: npm run build
-
-      - name: Start preview server
-        run: npm run preview -- --host 127.0.0.1 > /tmp/psychgame-preview.log 2>&1 &
 
       - name: Run cross-browser smoke tests
         run: xvfb-run -a timeout 10m npx playwright test --project=chromium --project=firefox --project=webkit
@@ -47,13 +44,6 @@ jobs:
           path: |
             playwright-report/
             test-results/
-
-      - name: Upload preview log on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: psychgame-preview-log
-          path: /tmp/psychgame-preview.log
 
   clinician-auth:
     runs-on: ubuntu-latest
@@ -73,12 +63,6 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
-      - name: Build game
-        run: npm run build
-
-      - name: Start preview server
-        run: npm run preview -- --host 127.0.0.1 > /tmp/psychgame-clinician-preview.log 2>&1 &
-
       - name: Verify local clinician account
         run: xvfb-run -a timeout 2m npx playwright test tests/clinician-auth.spec.js --project=chromium --trace=off
 
@@ -90,4 +74,3 @@ jobs:
           path: |
             playwright-report/
             test-results/
-            /tmp/psychgame-clinician-preview.log

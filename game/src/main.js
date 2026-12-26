@@ -214,13 +214,40 @@ const targetNames = {
 window.addEventListener("psychgame-target", (event) => {
   if (gameFinished) return;
   const objectId = event.detail?.objectId;
-  const label = targetLabels[objectId];
+  const memoryNames = activeRoom?.roomNumber === 3 ? { ASSESSMENT_OPTION_A: "کره آبی", ASSESSMENT_OPTION_B: "کره نارنجی", ASSESSMENT_OPTION_C: "کره سبز" } : {};
+  const socialNames = activeRoom?.roomNumber === 7 ? { ASSESSMENT_OPTION_A: "درخواست توضیح", ASSESSMENT_OPTION_B: "برداشت خنثی", ASSESSMENT_OPTION_C: "حدس درباره نیت" } : {};
+  const selfReportNames = activeRoom?.roomNumber === 8 ? { ASSESSMENT_OPTION_A: "خیلی کم", ASSESSMENT_OPTION_B: "کم", ASSESSMENT_OPTION_C: "متوسط", ASSESSMENT_OPTION_UNKNOWN: "زیاد" } : {};
+  const attentionNames = activeRoom?.roomNumber === 9 ? { ASSESSMENT_OPTION_A: "آبی", ASSESSMENT_OPTION_B: "نارنجی", ASSESSMENT_OPTION_C: "سبز" } : {};
+  const consistencyNames = activeRoom?.roomNumber === 10 ? { ASSESSMENT_OPTION_A: "نشان آبی", ASSESSMENT_OPTION_B: "نشان نارنجی", ASSESSMENT_OPTION_C: "نشان سبز" } : {};
+  const radarNames = activeRoom?.roomNumber === 1 ? { ASSESSMENT_OPTION_A: "نشانگر آبی", ASSESSMENT_OPTION_B: "نشانگر نارنجی", ASSESSMENT_OPTION_C: "نشانگر سبز" } : {};
+  const flankerNames = activeRoom?.roomNumber === 11 ? { ASSESSMENT_OPTION_A: "پیکان چپ", ASSESSMENT_OPTION_B: "پیکان بالا", ASSESSMENT_OPTION_C: "پیکان راست" } : {};
+  const confidenceNames = activeRoom?.roomNumber === 12 ? (activeRoom.uncertaintyPhase === "confidence" ? { ASSESSMENT_OPTION_A: "اطمینان کم", ASSESSMENT_OPTION_B: "اطمینان متوسط", ASSESSMENT_OPTION_C: "اطمینان زیاد" } : { ASSESSMENT_OPTION_A: "گزینه چپ", ASSESSMENT_OPTION_B: "گزینه وسط", ASSESSMENT_OPTION_C: "گزینه راست", ASSESSMENT_OPTION_UNKNOWN: "اطلاعات ناکافی" }) : {};
+  const contingencyNames = activeRoom?.roomNumber === 13 ? { ASSESSMENT_OPTION_A: "جایگاه آبی", ASSESSMENT_OPTION_B: "جایگاه نارنجی", ASSESSMENT_OPTION_C: "جایگاه سبز" } : {};
+  const reactionNames = activeRoom?.roomNumber === 14 ? { ASSESSMENT_OPTION_A: "پاسخ آبی", ASSESSMENT_OPTION_B: "پاسخ وسط", ASSESSMENT_OPTION_C: "پاسخ سبز" } : {};
+  const goNoGoNames = activeRoom?.roomNumber === 15 ? { ASSESSMENT_OPTION_B: "دکمه مرکزی — پاسخ به چراغ سبز" } : {};
+  const routePreferenceNames = activeRoom?.roomNumber === 16 ? { ASSESSMENT_OPTION_A: "مسیر اول", ASSESSMENT_OPTION_B: "مسیر دوم", ASSESSMENT_OPTION_C: "مسیر سوم" } : {};
+  const delayChoiceNames = activeRoom?.roomNumber === 17 ? { ASSESSMENT_OPTION_A: "پاداش کمتر و فوری", ASSESSMENT_OPTION_B: "پاداش متوسط با انتظار کوتاه", ASSESSMENT_OPTION_C: "پاداش بیشتر با انتظار طولانی" } : {};
+  const dividedAttentionNames = activeRoom?.roomNumber === 18 ? (activeRoom.secondaryPhase === 1 ? { ASSESSMENT_OPTION_A: "یک چشمک", ASSESSMENT_OPTION_B: "دو چشمک", ASSESSMENT_OPTION_C: "سه چشمک" } : { ASSESSMENT_OPTION_A: "آبی", ASSESSMENT_OPTION_B: "نارنجی", ASSESSMENT_OPTION_C: "سبز" }) : {};
+  const ruleSwitchNames = activeRoom?.roomNumber === 19 ? { ASSESSMENT_OPTION_A: "گزینه آبی", ASSESSMENT_OPTION_B: "گزینه نارنجی", ASSESSMENT_OPTION_C: "گزینه سبز" } : {};
+  const integratedNames = activeRoom?.roomNumber === 20 ? { ASSESSMENT_OPTION_A: "ناحیه اول", ASSESSMENT_OPTION_B: "ناحیه دوم", ASSESSMENT_OPTION_C: "ناحیه سوم" } : {};
+  const evidenceMatch = objectId?.match(/^ASSESSMENT_EVIDENCE_CARD_(\\d+)$/);
+  const clueMatch = objectId?.match(/^ASSESSMENT_AMBIGUITY_CLUE_(\\d+)$/);
+  const customIndexedName = evidenceMatch ? "کارت اطلاعات " + (Number(evidenceMatch[1]) + 1) : clueMatch ? "نشانه " + (Number(clueMatch[1]) + 1) : null;
+  const customOptionName = memoryNames[objectId] || socialNames[objectId] || selfReportNames[objectId] || attentionNames[objectId] || consistencyNames[objectId] || radarNames[objectId] || flankerNames[objectId] || confidenceNames[objectId] || contingencyNames[objectId] || reactionNames[objectId] || goNoGoNames[objectId] || routePreferenceNames[objectId] || delayChoiceNames[objectId] || dividedAttentionNames[objectId] || ruleSwitchNames[objectId] || integratedNames[objectId];
+  const label = customOptionName ? customOptionName + " — انتخاب کن" : targetLabels[objectId] || (customIndexedName ? customIndexedName + " — بررسی کن" : objectId?.startsWith("ASSESSMENT_SEARCH_ITEM_") ? "شکل دیداری — انتخاب کن" : objectId?.startsWith("ASSESSMENT_ROUTE_NODE_") ? "خانه مسیر — انتخاب کن" : null);
   targetPrompt.textContent = label || "برای تعامل، به یک گزینه نگاه کنید";
   targetPrompt.style.display = label ? "block" : "none";
   const interactButton = document.getElementById("pg-touch-interact");
   if (interactButton) {
-    interactButton.textContent = objectId ? ("تعامل: " + (targetNames[objectId] || "گزینه")) : "تعامل";
-    interactButton.style.opacity = objectId ? "1" : ".55";
+    const customName = customOptionName || customIndexedName || (objectId?.startsWith("ASSESSMENT_SEARCH_ITEM_") ? "شکل دیداری" : objectId?.startsWith("ASSESSMENT_ROUTE_NODE_") ? "خانه مسیر" : "گزینه");
+    const canInteract = Boolean(objectId);
+    interactButton.disabled = !canInteract;
+    interactButton.textContent = canInteract
+      ? ("انتخاب: " + (customOptionName || targetNames[objectId] || customName))
+      : "ابتدا یک گزینه را نشانه بگیرید";
+    interactButton.setAttribute("aria-label", interactButton.textContent);
+    interactButton.style.opacity = canInteract ? "1" : ".55";
+    interactButton.style.cursor = canInteract ? "pointer" : "not-allowed";
   }
 });
 
@@ -247,6 +274,18 @@ window.psychGame = {
   interactAt: (x, y) => interaction.interactAt(x, y),
   getPlayerCode: () => session.getPlayerCode(),
   ...(browserSmoke ? {
+    getObjectScreenPosition: (objectId) => {
+      const target = interaction.interactables.find((object) => object?.userData?.objectId === objectId);
+      if (!target) return null;
+      const point = new THREE.Vector3();
+      target.getWorldPosition(point);
+      point.project(camera);
+      if (point.z < -1 || point.z > 1) return null;
+      return {
+        x: Math.round((point.x + 1) * window.innerWidth / 2),
+        y: Math.round((1 - point.y) * window.innerHeight / 2)
+      };
+    },
     interactObject: (objectId) => {
       const target = interaction.interactables.find((object) => object?.userData?.objectId === objectId);
       if (!target) return false;
@@ -265,6 +304,8 @@ window.psychGame = {
       memoryPhase: activeRoom.memoryPhase,
       memorySequence: [...(activeRoom.memorySequence || [])],
       memoryResponseIndex: activeRoom.memoryResponseIndex,
+      searchTargetIndex: activeRoom.searchTargetIndex,
+      routeSolution: activeRoom.routeSolution?.map(([row, column]) => [row, column]) || [],
       secondaryPhase: activeRoom.secondaryPhase,
       dividedAttentionPhase: activeRoom.dividedAttentionPhase,
       secondaryFlashSequenceDone: activeRoom.secondaryFlashSequenceDone,

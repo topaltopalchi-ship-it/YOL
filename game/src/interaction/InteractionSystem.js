@@ -27,10 +27,11 @@ export class InteractionSystem {
   }
 
   setRoom(room, roomNumber = 1) {
+    // Close the previous room's dwell interval before changing its room identity.
+    this.clearTargets();
     this.room = room;
     this.roomNumber = roomNumber;
     this.gameFinished = false;
-    this.clearTargets();
     if (room?.getInteractableObjects) {
       room.getInteractableObjects().forEach((object) => {
         this.register(object, object.userData.objectId);
@@ -102,6 +103,7 @@ export class InteractionSystem {
     if (this.lastLookedObject === null || this.lookStartTime === null) return;
     this.tracker.log("OBJECT_LOOK_END", {
       objectId: this.lastLookedObject,
+      roomId: `ROOM_${String(this.roomNumber).padStart(2, "0")}`,
       durationMs: Math.max(0, Math.round(performance.now() - this.lookStartTime))
     });
     this.lastLookedObject = null;
@@ -149,7 +151,7 @@ export class InteractionSystem {
       return;
     }
 
-    if (objectId.startsWith("ASSESSMENT_OPTION_")) {
+    if (objectId.startsWith("ASSESSMENT_OPTION_") || objectId.startsWith("ASSESSMENT_SEARCH_ITEM_") || objectId.startsWith("ASSESSMENT_ROUTE_NODE_") || objectId.startsWith("ASSESSMENT_EVIDENCE_CARD_") || objectId.startsWith("ASSESSMENT_AMBIGUITY_CLUE_")) {
       this.room.choose?.(objectId);
       return;
     }
