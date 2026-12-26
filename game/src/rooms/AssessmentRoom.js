@@ -1193,7 +1193,7 @@ export class AssessmentRoom {
     }
     if (this.roomNumber === 1) this.refreshRadarTargetStation();
     if (this.roomNumber === 11) { this.refreshFlankerStimulus(); if (this.distractorCue) this.distractorCue.visible = false; }
-    if (this.roomNumber === 12) { this.refreshEvidenceQualityStation(); if (this.distractorCue) this.distractorCue.visible = false; const hint = document.getElementById("pg-hint"); if (hint) hint.textContent = `${this.uncertaintyTrial.prompt}\\n${this.uncertaintyTrial.evidence.join(" | ")}\\nگزینه‌ها: ${this.uncertaintyTrial.options.join(" / ")} یا «نامشخص»`; }
+    if (this.roomNumber === 12) { this.refreshEvidenceQualityStation(); if (this.distractorCue) this.distractorCue.visible = false; const hint = document.getElementById("pg-hint"); if (hint) hint.textContent = `${this.uncertaintyTrial.prompt}\n${this.uncertaintyTrial.evidence.join(" | ")}\nگزینه‌ها: ${this.uncertaintyTrial.options.join(" / ")} یا «نامشخص»`; }
     if (this.roomNumber === 13) this.refreshContingencyLearningStation();
     if (this.roomNumber === 15) this.refreshGoNoGoStation();
     if (this.roomNumber === 19) this.refreshRuleSwitchingBoard();
@@ -1212,7 +1212,8 @@ export class AssessmentRoom {
       responseScored: !preferenceOnly && !ambiguous && !this.noGo,
       informationQuality: this.uncertaintyTrial?.informationQuality || null,
       ...(this.ambiguityScenario ? { ambiguityScenarioId: this.ambiguityScenario.scenarioId } : {}),
-      confidenceRequired: this.roomNumber === 12,\n      ...(this.uncertaintyTrial ? { uncertaintyScenarioId: this.uncertaintyTrial.id, uncertaintyPrompt: this.uncertaintyTrial.prompt, uncertaintyEvidence: this.uncertaintyTrial.evidence, uncertaintyOptions: this.uncertaintyTrial.options, confidenceScale: ["low", "moderate", "high"] } : {}),
+      confidenceRequired: this.roomNumber === 12,
+      ...(this.uncertaintyTrial ? { uncertaintyScenarioId: this.uncertaintyTrial.id, uncertaintyPrompt: this.uncertaintyTrial.prompt, uncertaintyEvidence: this.uncertaintyTrial.evidence, uncertaintyOptions: this.uncertaintyTrial.options, confidenceScale: ["low", "moderate", "high"] } : {}),
       stimulusDelayMs: this.stimulusDelayMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, timingClock: "performance.now" } : {}),
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType, randomizedTrialIndex: this.trialIndex + 1 } : {}),
