@@ -73,7 +73,6 @@ function addBaseArchitecture(scene, theme) {
   const glow = material(theme.accent, { roughness: 0.32, metalness: 0.18, emissive: theme.accent, emissiveIntensity: 0.48 });
   box(scene, floor, [18, 0.2, 14], [0, -0.1, 0]);
   box(scene, material(theme.accent, { roughness: 0.94, metalness: 0.12 }), [10.8, 0.025, 8.8], [0, 0.012, -0.15]);
-  box(scene, darkTrim, [18, 0.09, 14], [0, -0.015, 0]);
   box(scene, wall, [18, 4.2, 0.28], [0, 2, -7]);
   box(scene, wall, [0.28, 4.2, 14], [-9, 2, 0]);
   box(scene, wall, [0.28, 4.2, 14], [9, 2, 0]);
