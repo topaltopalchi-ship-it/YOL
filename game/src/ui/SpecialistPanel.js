@@ -99,7 +99,10 @@ export class SpecialistPanel {
     const spatial = room.spatialPlanningSummary;
     if (spatial) sections.push(`<div class="scenario"><b>برنامه‌ریزی مسیر:</b> تکمیل مسیر ${this.format(spatial.completedPathCount)} از ${this.format(spatial.attemptedPathCount)}؛ میانگین گام‌ها ${this.format(spatial.meanRouteLength)}؛ گام اضافه ${this.format(spatial.meanDetourCount)}؛ کارایی مسیر ${this.format(spatial.routeEfficiencyPercent, "%")}.</div>`);
     const checking = room.repeatedCheckingSummary;
-    if (checking) sections.push(`<div class="scenario"><b>بازبینی اطلاعات:</b> ${this.format(checking.totalReviewActions)} بار مشاهده کارت؛ ${this.format(checking.uniqueEvidenceCardCount)} کارت یکتا؛ میانگین ${this.format(checking.meanReviewActionsPerTrial)} بازبینی در هر موقعیت. توزیع مشاهده: ${Object.entries(checking.cardViewCounts || {}).map(([label, count]) => `${this.escape(label)} ${this.format(count)} بار`).join("؛ ")}.</div>`);
+    if (checking) {
+      const reviewScenarios = (checking.scenarioResponses || []).map(item => `<div class="scenario"><b>${this.escape(item.scenarioId)}:</b> ${this.escape(item.question || "پرسش بازبینی")}<br>پاسخ انتخاب‌شده: ${this.escape(item.selectedChoice || "ثبت‌نشده")}؛ پاسخ مبتنی بر داده‌ها: ${this.escape(item.expectedChoice || "ثبت‌نشده")}؛ ${item.correct ? "پاسخ مطابق داده‌ها" : "پاسخ متفاوت با داده‌ها"}<br>کارت‌های بررسی‌شده: ${this.escape((item.cardsViewed || []).join("، ") || "ثبت نشده")}؛ تعداد مشاهده: ${this.format(item.viewCount)}.</div>`).join("");
+      sections.push(`<div class="scenario"><b>بازبینی اطلاعات:</b> ${this.format(checking.totalReviewActions)} بار مشاهده کارت؛ ${this.format(checking.uniqueEvidenceCardCount)} کارت یکتا؛ میانگین ${this.format(checking.meanReviewActionsPerTrial)} بازبینی در هر موقعیت. توزیع مشاهده: ${Object.entries(checking.cardViewCounts || {}).map(([label, count]) => `${this.escape(label)} ${this.format(count)} بار`).join("؛ ")}.</div>${reviewScenarios}`);
+    }
     const ambiguity = room.ambiguityProcessingSummary;
     if (ambiguity) {
       const scenarios = (ambiguity.scenarioSummaries || []).map(item => `<div class="scenario"><b>${this.escape(item.scenarioId)}:</b> ${this.escape(item.prompt || "سناریو")}<br><span>سرنخ‌های بررسی‌شده: ${this.escape((item.clueDescriptions || []).join("؛ ") || "ثبت نشده")}</span><br><span>انتخاب ثبت‌شده: ${this.escape((item.selectedInterpretations || []).join("، ") || "ثبت نشده")}</span></div>`).join("");
@@ -111,7 +114,7 @@ export class SpecialistPanel {
       sections.push(`<div><b>تفسیر موقعیت‌های اجتماعی:</b> درخواست توضیح ${this.format(room.socialInterpretationSummary.clarificationCount)}؛ برداشت خنثی ${this.format(room.socialInterpretationSummary.neutralInterpretationCount)}؛ حدس درباره نیت ${this.format(room.socialInterpretationSummary.inferredIntentionCount)}. این بخش امتیاز درست و غلط ندارد.${scenarios}</div>`);
     }
     if (room.selfReportSummary) {
-      const dimensions = (room.selfReportSummary.dimensions || []).map(item => `${this.escape(item.dimension)}: ${this.escape(item.selectedLevel || "ثبت‌نشده")}`).join("؛ ");
+      const dimensions = (room.selfReportSummary.dimensions || []).map(item => `${this.escape(item.dimension)} (${this.escape(item.timeframe || "بازه زمانی ثبت‌نشده")}): ${this.escape(item.selectedLevel || "ثبت‌نشده")}`).join("؛ ");
       sections.push(`<div class="scenario"><b>خوداظهاری:</b> ${dimensions || "پاسخی ثبت نشده است."} این داده‌ها خوداظهاری هستند.</div>`);
     }
     if (room.flankerConditionSummary) {
