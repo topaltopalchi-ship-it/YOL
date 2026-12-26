@@ -303,6 +303,35 @@ export class SpecialistReport {
           interpretationNote: "Choices describe preferences only under the displayed hypothetical scenarios. They do not measure fear, avoidance pathology, ability, or real-world behavior; no choice is correct or incorrect."
         };
       })() : null;
+      const socialInterpretationSummary = roomNumber === 7 ? (() => {
+        const socialResponses = responses.filter(event => event.responseType === "social_interpretation_choice");
+        const scenarioGroups = new Map();
+        for (const response of socialResponses) {
+          const scenarioId = response.socialScenarioId || "UNKNOWN";
+          const group = scenarioGroups.get(scenarioId) || { scenarioId, prompt: response.socialScenarioText || null, choice: null };
+          group.choice = response.interpretationApproach || "unspecified";
+          scenarioGroups.set(scenarioId, group);
+        }
+        return {
+          scenarioCount: scenarioGroups.size,
+          responseCount: socialResponses.length,
+          clarificationCount: socialResponses.filter(event => event.interpretationApproach === "clarify").length,
+          neutralInterpretationCount: socialResponses.filter(event => event.interpretationApproach === "neutral_interpretation").length,
+          inferredIntentionCount: socialResponses.filter(event => event.interpretationApproach === "infer_intention").length,
+          scenarios: [...scenarioGroups.values()],
+          scoringStatus: "not_scored",
+          interpretationNote: "این انتخاب‌ها سبک پاسخ به موقعیت‌های فرضی را توصیف می‌کنند؛ هیچ پاسخ درست یا غلط و هیچ استنباط تشخیصی برای آن‌ها تعریف نشده است."
+        };
+      })() : null;
+      const selfReportSummary = roomNumber === 8 ? (() => {
+        const selfReports = responses.filter(event => event.selfReportDimension);
+        return {
+          responseCount: selfReports.length,
+          dimensions: selfReports.map(event => ({ dimension: event.selfReportDimension, selectedLevel: event.selfReportLabel, selectedOption: event.selectedOption })),
+          scoringStatus: "self_report_only",
+          interpretationNote: "این موارد خوداظهاری کوتاه هستند و اندازه‌گیری عینی خواب، خستگی یا فشار روانی محسوب نمی‌شوند."
+        };
+      })() : null;
       const delayChoiceSummary = roomNumber === 17 ? (() => {
         const choices = responses.filter(event => event.responseType === "preference_choice");
         const optionCounts = { immediate: choices.filter(event => event.selectedOption === 0).length, shortDelay: choices.filter(event => event.selectedOption === 1).length, longDelay: choices.filter(event => event.selectedOption === 2).length };
@@ -410,8 +439,10 @@ export class SpecialistReport {
           byTrial.set(key, state);
         }
         const reviewedTrials = [...byTrial.values()];
+        const cardViewCounts = Object.fromEntries(["نمودار روند", "خلاصه متنی", "مقایسه عددی"].map(label => [label, reviews.filter(event => event.cardLabel === label).length]));
         return {
           totalReviewActions: reviews.length,
+          cardViewCounts,
           uniqueEvidenceCardCount: new Set(reviews.map(event => event.cardIndex)).size,
           fullyReviewedTrialCount: reviewedTrials.filter(item => item.uniqueCards >= 3).length,
           meanReviewActionsPerTrial: reviewedTrials.length ? Math.round(reviews.length / reviewedTrials.length * 100) / 100 : null,
@@ -471,6 +502,8 @@ export class SpecialistReport {
         spatialPlanningSummary,
         repeatedCheckingSummary,
         ambiguityProcessingSummary,
+        socialInterpretationSummary,
+        selfReportSummary,
         responseLatencySummary,
         responseInhibitionSummary,
         approachAvoidanceSummary,
