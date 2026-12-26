@@ -78,6 +78,12 @@ assert.equal(searchQualityRoom.responses[0].correct, false, "visual search must 
 const routeQualityEvents = [];
 const routeQualityRoom = new AssessmentRoom(scene, { log(type, payload) { routeQualityEvents.push({ type, ...payload }); } }, 4);
 routeQualityRoom.start();
+assert.equal(routeQualityRoom.routeLayouts.length, 6, "Room 4 must provide six distinct maze layouts");
+assert.equal(new Set(routeQualityRoom.routeLayouts.map(layout => layout.join("|"))).size, 6, "Room 4 maze layouts must not repeat");
+assert.equal(routeQualityRoom.routeSolution[0].join(","), "4,0");
+assert.equal(routeQualityRoom.routeSolution.at(-1).join(","), "0,4");
+assert.ok(routeQualityRoom.routeSolution.every(([row, column]) => !routeQualityRoom.routeBlockedCells.has(row + "," + column)), "Room 4 computed route must avoid every wall");
+assert.equal(routeQualityRoom.routeOptimalLength, 8, "Each generated maze must expose its computed shortest path length");
 routeQualityRoom.choose("ASSESSMENT_ROUTE_NODE_0_0");
 assert.equal(routeQualityRoom.routePath.length, 0, "route planning must require the marked start cell");
 routeQualityRoom.choose("ASSESSMENT_ROUTE_NODE_4_0");
