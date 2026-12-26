@@ -293,7 +293,12 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     if (roomNumber === 9) assert.equal(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"].every(id => Boolean(room.objects[id])), true, "Room 09 must use three signal response pads");
     if (roomNumber === 10) assert.equal(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"].every(id => Boolean(room.objects[id])), true, "Room 10 must use three comparison cards");
     if (roomNumber === 9) {
-      room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+      if (trial === 0) {
+        room.responseDeadline = performance.now() - 1;
+        room.update();
+      } else {
+        room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+      }
       continue;
     }
     if (roomNumber === 11) {
@@ -357,11 +362,13 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
 }
 
 assert.equal(dispatched.length, 21);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 274);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 25);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 273);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 26);
+assert.equal(logged.filter(event => event.roomId === "ROOM_09" && event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_target_response").length, 1, "Room 09 must record missed target responses instead of stalling the trial");
+assert.equal(logged.filter(event => event.roomId === "ROOM_09" && event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_target_response").every(event => event.stimulusClass === "target" && event.correct === false), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.16.0", "1.17.0", "1.18.0", "1.19.3", "1.20.0", "1.21.1", "1.22.3", "1.23.1", "1.24.0", "1.25.1", "1.26.2", "1.27.0", "1.28.0", "1.29.2", "1.30.1", "1.31.1", "1.32.1", "1.33.1", "1.34.1", "1.35.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.16.0", "1.17.0", "1.18.0", "1.19.3", "1.20.0", "1.21.1", "1.22.3", "1.23.2", "1.24.0", "1.25.1", "1.26.2", "1.27.0", "1.28.0", "1.29.2", "1.30.1", "1.31.1", "1.32.1", "1.33.1", "1.34.1", "1.35.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.26.2"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 const stationEvents = logged.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.interactionStation);
@@ -411,7 +418,7 @@ assert.equal(report.specialistReportEn.contextAndConfounders.collectionStatus, "
 assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 0);
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
 assert.match(report.specialistReportEn.observedBehavior, /not clinically validated instruments|not clinically validated/i);
-assert.equal(report.decisionCount, 274);
+assert.equal(report.decisionCount, 273);
 assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.35.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.35.0");
 assert.equal(report.assessmentRoomSummary.ROOM_02.taskVersion, "1.16.0");
@@ -430,7 +437,10 @@ assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.distinc
 assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.mazeIds.length, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.targetTrialCount, 24);
 assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.nonTargetTrialCount, 8);
-assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.hitRate, 1);
+assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.hitRate, 23 / 24);
+assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.targetOmissionCount, 1);
+assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.targetOmissionRate, 1 / 24);
+assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.targetResponseCompletionRate, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.falseAlarmCount, 0);
 assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.correctWithholdingCount, 8);
 assert.deepEqual(Object.fromEntries(Object.entries(report.assessmentRoomSummary.ROOM_11.flankerConditionSummary).map(([key, value]) => [key, value.trialCount])), { congruent: 6, incongruent: 6, neutral: 6 });
@@ -455,7 +465,7 @@ assert.equal(routeResponses.length, 6);
 assert.ok(routeResponses.every(event => event.pathValid === true && event.routeLength === 8 && event.optimalRouteLength === 8));
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_ROUTE_STEP" && event.roomId === "ROOM_04" && event.accepted === true).length, 54);
 assert.equal(report.assessmentRoomSummary.ROOM_01.responseCount, 9);
-assert.equal(report.assessmentRoomSummary.ROOM_09.responseCount, 24);
+assert.equal(report.assessmentRoomSummary.ROOM_09.responseCount, 23);
 assert.equal(report.assessmentRoomSummary.ROOM_09.trialOutcomes, 32);
 assert.equal(report.assessmentRoomSummary.ROOM_10.responseCount, 12);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.roomId === "ROOM_08").length, 3);
