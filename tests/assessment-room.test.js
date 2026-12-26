@@ -576,6 +576,17 @@ assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTEN
 assert.equal(report.assessmentRoomSummary.ROOM_18.startedTrialCount, 18);
 assert.equal(report.assessmentRoomSummary.ROOM_18.responseCount, 24);
 assert.deepEqual(Object.fromEntries(["primary_only", "secondary_only", "dual"].map(phase => [phase, report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.phases[phase].trialCount])), { primary_only: 6, secondary_only: 6, dual: 6 });
+for (const phase of ["secondary_only", "dual"]) {
+  assert.deepEqual(report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.phases[phase].expectedFlashCountDistribution, { 1: 2, 2: 2, 3: 2 });
+}
+assert.equal(report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.flashCountBalanceVerified, true);
+assert.deepEqual(report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.flashStimulusTiming, { pulseDurationMs: 120, intervalMs: 300, startDelayMs: 180, displayCalibration: "not_calibrated" });
+const room18Trials = logged.filter(event => event.roomId === "ROOM_18" && event.type === "ASSESSMENT_TRIAL_STARTED");
+assert.equal(room18Trials.length, 18);
+assert.ok(room18Trials.every(event => event.taskVersion === "1.32.1"));
+for (const phase of ["secondary_only", "dual"]) {
+  assert.deepEqual([1, 2, 3].map(count => room18Trials.filter(event => event.dividedAttentionPhase === phase && event.expectedFlashCount === count).length), [2, 2, 2]);
+}
 assert.equal(report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.interpretationStatus, "descriptive_prototype_only");
 assert.equal(report.assessmentRoomSummary.ROOM_19.startedTrialCount, 18);
 assert.equal(report.assessmentRoomSummary.ROOM_19.responseCount, 18);
