@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 export const ROOM_ENVIRONMENT_THEMES = Object.freeze({
   1: { id: "signal-control", floor: 0x20242a, wall: 0x252a31, accent: 0xc34c48, cue: 0xe15b52, options: [0xd84d45, 0x6d9d70, 0x78899c, 0x89929d], shape: "cylinder" },
@@ -408,14 +409,14 @@ export function createAssessmentRoomEnvironment(scene, roomNumber) {
 }
 
 function createShape(shape, size) {
-  if (shape === "cylinder") return new THREE.CylinderGeometry(size * 0.72, size * 0.72, size * 1.35, 18);
-  if (shape === "torus") return new THREE.TorusGeometry(size * 0.72, size * 0.2, 10, 24);
+  if (shape === "cylinder") return new THREE.CylinderGeometry(size * 0.72, size * 0.72, size * 1.35, 32);
+  if (shape === "torus") return new THREE.TorusGeometry(size * 0.72, size * 0.2, 16, 48);
   if (shape === "tetrahedron") return new THREE.TetrahedronGeometry(size);
   if (shape === "octahedron") return new THREE.OctahedronGeometry(size);
   if (shape === "dodecahedron") return new THREE.DodecahedronGeometry(size);
-  if (shape === "cone") return new THREE.ConeGeometry(size * 0.72, size * 1.4, 5);
-  if (shape === "sphere") return new THREE.IcosahedronGeometry(size, 1);
-  return new THREE.BoxGeometry(size * 1.45, size * 1.45, size * 0.5);
+  if (shape === "cone") return new THREE.ConeGeometry(size * 0.72, size * 1.4, 24);
+  if (shape === "sphere") return new THREE.SphereGeometry(size, 32, 24);
+  return new RoundedBoxGeometry(size * 1.45, size * 1.45, size * 0.5, 3, size * 0.08);
 }
 
 export function createAssessmentCueGeometry(roomNumber, size = 0.48) {
