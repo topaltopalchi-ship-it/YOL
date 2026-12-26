@@ -975,7 +975,18 @@ export class AssessmentRoom {
     if (this.roomNumber === 5) { this.evidenceCardsViewed = new Set(); this.evidenceCardViewCount = 0; }
     if (this.roomNumber === 6) this.ambiguityCluesViewed = new Set();
     this.ambiguityScenario = this.roomNumber === 6 ? this.ambiguityScenarioSchedule[this.trialIndex] : null;
-    if (this.roomNumber === 7) { this.socialScenarioId = "SOCIAL_SCENARIO_" + String(this.trialIndex + 1).padStart(2, "0"); this.socialScenarioText = null; }
+    if (this.roomNumber === 7) {
+      const socialScenarios = [
+        "موقعیت: همکار در پیام کوتاهی می‌نویسد «بعداً صحبت کنیم».",
+        "موقعیت: دوستی دیر پاسخ داده و دلیل آن مشخص نیست.",
+        "موقعیت: فردی در گفتگو برای چند لحظه سکوت می‌کند.",
+        "موقعیت: همکارت با لحنی کوتاه می‌گوید «متوجه شدم».",
+        "موقعیت: دوستی برنامه‌ای را بدون توضیح تغییر می‌دهد.",
+        "موقعیت: فردی هنگام گفتگو کمتر از معمول تماس چشمی دارد."
+      ];
+      this.socialScenarioId = "SOCIAL_SCENARIO_" + String(this.trialIndex + 1).padStart(2, "0");
+      this.socialScenarioText = socialScenarios[this.trialIndex] || null;
+    }
     if (this.roomNumber === 8) this.selfReportDimension = ["خستگی فعلی", "فشار روانی احساس‌شده", "کیفیت خواب اخیر"][this.trialIndex] || null;
     this.approachAvoidanceTrial = this.roomNumber === 16 ? this.approachAvoidanceSchedule[this.trialIndex] : null;
     this.delayChoiceTrial = this.roomNumber === 17 ? this.delayChoiceSchedule[this.trialIndex] : null;
@@ -1180,17 +1191,7 @@ export class AssessmentRoom {
       else if (this.roomNumber === 3) hint.textContent = "دنباله رنگ‌ها را مشاهده کن؛ پس از پایان نمایش، همان ترتیب را بازسازی کن.";
       else if (this.roomNumber === 4) hint.textContent = "از خانه آبی شروع کن؛ با لمس خانه‌های مجاور از میان دیوارها عبور کن و به مقصد طلایی برس. برای برگشت، خانه قبلی را دوباره لمس کن.";
       else if (this.roomNumber === 7) {
-        const scenarios = [
-          "موقعیت: همکار در پیام کوتاهی می‌نویسد «بعداً صحبت کنیم».",
-          "موقعیت: دوستی دیر پاسخ داده و دلیل آن مشخص نیست.",
-          "موقعیت: فردی در گفتگو برای چند لحظه سکوت می‌کند.",
-          "موقعیت: همکارت با لحنی کوتاه می‌گوید «متوجه شدم».",
-          "موقعیت: دوستی برنامه‌ای را بدون توضیح تغییر می‌دهد.",
-          "موقعیت: فردی هنگام گفتگو کمتر از معمول تماس چشمی دارد."
-        ];
-        this.socialScenarioText = scenarios[this.trialIndex];
         hint.textContent = this.socialScenarioText + " چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت. هیچ پاسخ درست یا غلطی وجود ندارد.";
-        this.socialScenarioId = "SOCIAL_SCENARIO_" + String(this.trialIndex + 1).padStart(2, "0");
       }
       else if (this.roomNumber === 8) hint.textContent = ["میزان خستگی فعلی را گزارش کن: خیلی کم، کم، متوسط یا زیاد.","فشار روانی احساس‌شده را گزارش کن: خیلی کم، کم، متوسط یا زیاد.","کیفیت خواب اخیر را گزارش کن: خیلی ضعیف، ضعیف، متوسط یا خوب."][this.trialIndex];
       else if (this.roomNumber === 10) hint.textContent = `کارت نشانه ${this.consistencyTrial.itemId.slice(-1)} را با یکی از سه نشان پایین تطبیق بده. همین کارت در نوبت دیگری دوباره ارائه می‌شود؛ پاسخ‌ها برای مقایسه تکرار ثبت می‌شوند.`;
