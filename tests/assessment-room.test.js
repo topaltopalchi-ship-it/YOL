@@ -96,6 +96,32 @@ assert.equal(focusedReviewReport.assessmentRoomSummary.ROOM_05.repeatedCheckingS
 assert.ok(focusedReviewReport.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scenarioResponses.every(item => item.question && item.selectedChoice && item.cardsViewed.length === 3));
 assert.deepEqual(focusedReviewReport.assessmentRoomSummary.ROOM_08.selfReportSummary.dimensions.map(item => item.timeframe), ["در همین لحظه", "در ۷ روز گذشته", "در ۷ شب گذشته"]);
 
+const uncertaintyEvents = [];
+const uncertaintyRoom = new AssessmentRoom(scene, { log(type, payload) { uncertaintyEvents.push({ type, ...payload }); } }, 12);
+uncertaintyRoom.start();
+const uncertaintyIds = [];
+const uncertaintyQualityCounts = { high: 0, medium: 0, insufficient: 0 };
+for (let trial = 0; trial < 18; trial += 1) {
+  const scenario = uncertaintyRoom.uncertaintyTrial;
+  uncertaintyIds.push(scenario.id);
+  uncertaintyQualityCounts[scenario.quality] += 1;
+  assert.ok(scenario.prompt && scenario.evidence.length === 3 && scenario.options.length === 3, "Room 12 must present a concrete question, three evidence items and three answer choices");
+  const expectedId = scenario.expectedOption === 3 ? "ASSESSMENT_OPTION_UNKNOWN" : ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][scenario.expectedOption];
+  uncertaintyRoom.choose(expectedId);
+  assert.equal(uncertaintyRoom.uncertaintyPhase, "confidence", "Room 12 must collect confidence after the evidence-based decision");
+  uncertaintyRoom.choose("ASSESSMENT_OPTION_B");
+  const response = uncertaintyRoom.responses.at(-1);
+  assert.equal(response.uncertaintyScenarioId, scenario.id);
+  assert.equal(response.correct, true, "The expected answer must be derived from the presented evidence");
+  assert.equal(response.confidenceRating, 2, "Confidence must be linked to the preceding decision");
+}
+assert.equal(new Set(uncertaintyIds).size, 18, "Room 12 must present 18 unique evidence scenarios");
+assert.deepEqual(uncertaintyQualityCounts, { high: 6, medium: 6, insufficient: 6 }, "Room 12 must balance the three evidence-quality conditions");
+assert.equal(uncertaintyRoom.completed, true);
+const uncertaintyConfidenceEvents = uncertaintyEvents.filter(event => event.type === "ASSESSMENT_CONFIDENCE_RATING");
+assert.equal(uncertaintyConfidenceEvents.length, 18);
+assert.ok(uncertaintyConfidenceEvents.every(event => event.uncertaintyScenarioId && event.correct === true && event.selectedOption !== null), "Confidence events must be linked to the exact decision and its correctness");
+
 const sustainedAttentionEvents = [];
 const sustainedAttentionRoom = new AssessmentRoom(scene, { log(type, payload) { sustainedAttentionEvents.push({ type, ...payload }); } }, 9);
 sustainedAttentionRoom.start();
