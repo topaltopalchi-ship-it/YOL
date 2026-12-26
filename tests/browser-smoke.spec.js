@@ -343,6 +343,12 @@ test("specialist signs in with an individual server account and reads a remote r
   await expect(page.locator("#reportCard")).toBeVisible();
   await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-01");
   await expect(page.locator("#reportCard")).toContainText("گزارش توصیفی ۲۰ اتاق");
+  await expect(page.locator("#reportCard")).toContainText("گزارش فارسی ارزیابی YOL");
+  await expect(page.locator("#reportCard")).toContainText("حوزه و نوع تکلیف");
+  await expect(page.locator("#reportCard")).toContainText("میانگین زمان پاسخ");
+  expect(await page.locator("#reportCard").getAttribute("dir")).toBe("rtl");
+  expect(await page.locator("#reportCard").evaluate(element => getComputedStyle(element).direction)).toBe("rtl");
+  await expect(page.locator("#reportCard")).not.toContainText("English report scope");
   await expect(page.locator("#reportCard")).toContainText("توجه تقسیم‌شده");
   await expect(page.locator("#reportCard")).toContainText("انعطاف‌پذیری شناختی");
   await expect(page.locator("#reportCard")).toContainText("بررسی یکپارچگی");
