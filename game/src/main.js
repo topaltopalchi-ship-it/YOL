@@ -274,12 +274,17 @@ window.psychGame = {
   interactAt: (x, y) => interaction.interactAt(x, y),
   getPlayerCode: () => session.getPlayerCode(),
   ...(browserSmoke ? {
-    targetObject: (objectId) => {
+    getObjectScreenPosition: (objectId) => {
       const target = interaction.interactables.find((object) => object?.userData?.objectId === objectId);
-      if (!target) return false;
-      interaction.currentTarget = target;
-      window.dispatchEvent(new CustomEvent("psychgame-target", { detail: { objectId } }));
-      return true;
+      if (!target) return null;
+      const point = new THREE.Vector3();
+      target.getWorldPosition(point);
+      point.project(camera);
+      if (point.z < -1 || point.z > 1) return null;
+      return {
+        x: Math.round((point.x + 1) * window.innerWidth / 2),
+        y: Math.round((1 - point.y) * window.innerHeight / 2)
+      };
     },
     interactObject: (objectId) => {
       const target = interaction.interactables.find((object) => object?.userData?.objectId === objectId);
