@@ -151,8 +151,8 @@ export class SpecialistPanel {
         <td>${this.format(room.incorrectResponses)}</td>
         <td>${this.format(room.unscoredResponses)}</td>
         <td>${this.format(room.withheldResponses)}</td>
-        <td>${this.format(room.meanResponseLatencyMs, " ms")}</td>
-        <td>${this.format(signals.medianResponseLatencyMs, " ms")}</td>
+        <td>${this.format(room.meanResponseLatencyMs, " میلی‌ثانیه")}</td>
+        <td>${this.format(signals.medianResponseLatencyMs, " میلی‌ثانیه")}</td>
       </tr>`;
     }).join("");
     const roomCards = Object.entries(rooms).map(([roomId, room]) => {
