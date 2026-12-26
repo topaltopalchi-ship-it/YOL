@@ -178,6 +178,21 @@ test("mobile touch UI smoke test", async ({ browser }) => {
   await expect(page.locator("#pg-touch-look")).toBeVisible();
   await expect(page.locator("#pg-touch-interact")).toBeVisible();
   await expect(page.locator("#pg-title")).toContainText("Assessment 01");
+
+  const firstTrial = await page.evaluate(() => window.psychGame?.getAssessmentState?.());
+  expect(firstTrial?.roomNumber).toBe(1);
+  expect(firstTrial?.noGo).toBe(false);
+  const targetId = OPTION_IDS[firstTrial.expectedOption] || OPTION_IDS[0];
+  const targeted = await page.evaluate(id => window.psychGame?.targetObject?.(id) === true, targetId);
+  expect(targeted, "mobile touch test must be able to target a visible response").toBe(true);
+  await expect(page.locator("#pg-touch-interact")).toBeEnabled();
+  await page.locator("#pg-touch-interact").tap();
+  await page.waitForFunction(
+    previous => window.psychGame?.getAssessmentState?.()?.trialIndex > previous,
+    firstTrial.trialIndex,
+    { timeout: 5000 }
+  );
+
   expect(errors).toEqual([]);
   await context.close();
 });
