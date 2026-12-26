@@ -3,7 +3,7 @@ import * as THREE from "three";
 import fs from "node:fs";
 import vm from "node:vm";
 import { AssessmentRoom, ASSESSMENT_ROOM_SPECS } from "../game/src/rooms/AssessmentRoom.js";
-import { ROOM_ENVIRONMENT_THEMES, createAssessmentRoomEnvironment } from "../game/src/rooms/AssessmentRoomVisuals.js";
+import { ROOM_ENVIRONMENT_THEMES, createAssessmentRoomEnvironment, createAssessmentCueGeometry, createAssessmentOptionGeometry } from "../game/src/rooms/AssessmentRoomVisuals.js";
 import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 import { BehaviorAnalyzer } from "../game/src/psychology/BehaviorAnalyzer.js";
 import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";
@@ -13,6 +13,11 @@ assert.deepEqual(roomNumbers, Array.from({ length: 20 }, (_, index) => index + 1
 const visualRoomNumbers = Object.keys(ROOM_ENVIRONMENT_THEMES).map(Number).sort((a, b) => a - b);
 assert.deepEqual(visualRoomNumbers, roomNumbers, "Every assessment room must have a visual environment");
 assert.equal(new Set(Object.values(ROOM_ENVIRONMENT_THEMES).map(theme => theme.id)).size, 20, "Every room environment must have a distinct theme");
+assert.equal(createAssessmentCueGeometry(2).type, "RoundedBoxGeometry", "Box cues must use softened, rounded 3D edges");
+assert.equal(createAssessmentOptionGeometry(5).type, "RoundedBoxGeometry", "Box response options must use softened, rounded 3D edges");
+assert.equal(createAssessmentCueGeometry(1).parameters.radialSegments, 32, "Cylindrical cues must render with smooth geometry");
+assert.equal(createAssessmentCueGeometry(4).parameters.tubularSegments, 48, "Torus cues must render with smooth geometry");
+assert.equal(createAssessmentCueGeometry(7).type, "SphereGeometry", "Spherical cues must use a smooth sphere mesh");
 
 for (const roomNumber of visualRoomNumbers) {
   const visualScene = new THREE.Scene();
