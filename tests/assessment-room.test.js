@@ -352,7 +352,7 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").len
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
 assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.16.0", "1.17.0", "1.18.0", "1.19.1", "1.20.0", "1.21.0", "1.22.2", "1.23.1", "1.24.0", "1.25.1", "1.26.2", "1.27.0", "1.28.0", "1.29.1", "1.30.1", "1.31.1", "1.32.1", "1.33.1", "1.34.1", "1.35.0"]);
-assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.26.1"));
+assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.26.2"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 const stationEvents = logged.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.interactionStation);
 assert.equal(new Set(stationEvents.map(event => event.roomId)).size, 20, "Every room must emit its own interaction station metadata");
