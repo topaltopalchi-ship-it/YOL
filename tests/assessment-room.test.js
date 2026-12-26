@@ -216,6 +216,8 @@ assert.equal(behaviorSummary.taskPerformance.trialOutcomeCount, 299);
 assert.ok(behaviorSummary.rooms.ROOM_14.behavioralSignals.medianResponseLatencyMs > 0, "Reaction-time room must expose a median latency");
 assert.ok(behaviorSummary.rooms.ROOM_14.behavioralSignals.latencyStandardDeviationMs >= 0, "Reaction-time room must expose latency variability");
 assert.equal(behaviorSummary.rooms.ROOM_15.behavioralSignals.commissionErrorCount, 0, "Correctly withheld no-go responses must not be counted as commission errors");
+assert.equal(behaviorSummary.rooms.ROOM_15.behavioralSignals.omissionCount, 0, "Correctly withheld no-go responses must not be mislabeled as omissions");
+assert.equal(behaviorSummary.rooms.ROOM_15.behavioralSignals.correctWithholdingCount, 10);
 assert.ok(behaviorSummary.rooms.ROOM_06.behavioralSignals.interpretationBoundary.includes("تشخیصی"));
 assert.equal(behaviorSummary.rooms.ROOM_10.behavioralSignals.repeatedItemPairCount, 6, "Repeated decision items must be grouped for within-session agreement");
 assert.equal(behaviorSummary.rooms.ROOM_10.behavioralSignals.repeatedItemAgreementRate, 1);
