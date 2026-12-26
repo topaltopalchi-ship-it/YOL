@@ -564,6 +564,12 @@ assert.equal(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.trialCount,
 assert.equal(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.hypotheticalOnly, true);
 assert.equal(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.scoringStatus, "not_scored");
 assert.equal(Object.values(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.optionCounts).reduce((sum, count) => sum + count, 0), 12);
+assert.equal(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.choiceTrace.length, 12);
+assert.ok(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.meanSelectedAmount > 0);
+assert.ok(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.choiceTrace.every(choice => Number.isFinite(choice.selectedAmount) && choice.selectedDelay && Number.isFinite(choice.premiumVsImmediatePercent)));
+const room17Responses = logged.filter(event => event.roomId === "ROOM_17" && event.type === "ASSESSMENT_RESPONSE");
+assert.ok(room17Responses.every(event => Number.isFinite(event.selectedAmount) && event.selectedOptionLabel && event.selectedDelay && Number.isFinite(event.premiumVsImmediatePercent)));
+assert.ok(logged.filter(event => event.roomId === "ROOM_17" && event.type === "ASSESSMENT_TRIAL_STARTED").every(event => event.taskVersion === "1.31.1"));
 assert.equal(logged.filter(event => event.roomId === "ROOM_17" && event.type === "ASSESSMENT_RESPONSE").every(event => event.correct === null && event.responseScored === false && event.hypotheticalOnly === true), true);
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_PRIMARY_BASELINE"));
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_SECONDARY"));
