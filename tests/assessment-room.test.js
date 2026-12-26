@@ -125,10 +125,6 @@ assert.ok(uncertaintyConfidenceEvents.every(event => event.uncertaintyScenarioId
 const sustainedAttentionEvents = [];
 const sustainedAttentionRoom = new AssessmentRoom(scene, { log(type, payload) { sustainedAttentionEvents.push({ type, ...payload }); } }, 9);
 sustainedAttentionRoom.start();
-const sustainedClasses = sustainedAttentionEvents.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED").map(event => event.stimulusClass);
-assert.equal(sustainedClasses.length, 32);
-assert.equal(sustainedClasses.filter(value => value === "non_target").length, 8);
-assert.equal(sustainedClasses.filter(value => value === "target").length, 24);
 for (let trial = 0; trial < 32; trial += 1) {
   if (sustainedAttentionRoom.noGo) {
     sustainedAttentionRoom.choose("ASSESSMENT_OPTION_A");
@@ -138,6 +134,10 @@ for (let trial = 0; trial < 32; trial += 1) {
     assert.equal(sustainedAttentionRoom.responses.at(-1).stimulusClass, "target");
   }
 }
+const sustainedClasses = sustainedAttentionEvents.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED").map(event => event.stimulusClass);
+assert.equal(sustainedClasses.length, 32);
+assert.equal(sustainedClasses.filter(value => value === "non_target").length, 8);
+assert.equal(sustainedClasses.filter(value => value === "target").length, 24);
 
 const flankerEvents = [];
 const flankerRoom = new AssessmentRoom(scene, { log(type, payload) { flankerEvents.push({ type, ...payload }); } }, 11);
