@@ -653,6 +653,18 @@ for (const phase of ["secondary_only", "dual"]) {
 assert.equal(report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.flashCountBalanceVerified, true);
 assert.equal(report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.flashPresentationIntegrityVerified, true);
 assert.equal(report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.flashPresentationIncompleteCount, 0);
+const degradedFlashEvents = logged.map(event => ({ ...event }));
+const mismatchedFlashSequence = degradedFlashEvents.find(event =>
+  event.roomId === "ROOM_18" &&
+  event.type === "ASSESSMENT_SECONDARY_SEQUENCE_COMPLETED" &&
+  Number(event.expectedFlashCount) === Number(event.shownFlashCount)
+);
+assert.ok(mismatchedFlashSequence, "room 18 should record completed secondary flash sequences");
+mismatchedFlashSequence.shownFlashCount = Number(mismatchedFlashSequence.expectedFlashCount) + 1;
+const degradedFlashReport = SpecialistReport.build({ events: degradedFlashEvents });
+assert.equal(degradedFlashReport.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.flashPresentationIntegrityVerified, false);
+assert.equal(degradedFlashReport.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.flashPresentationIncompleteCount, 1);
+
 for (const phase of ["secondary_only", "dual"]) {
   const phaseSummary = report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.phases[phase];
   assert.equal(phaseSummary.observedFlashSequenceCount, 6);
