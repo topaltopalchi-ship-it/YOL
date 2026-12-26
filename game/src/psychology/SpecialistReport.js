@@ -334,7 +334,7 @@ export class SpecialistReport {
         const selfReports = responses.filter(event => event.selfReportDimension);
         return {
           responseCount: selfReports.length,
-          dimensions: selfReports.map(event => ({ dimension: event.selfReportDimension, selectedLevel: event.selfReportLabel, selectedOption: event.selectedOption })),
+          dimensions: selfReports.map(event => ({ dimension: event.selfReportDimension, timeframe: event.selfReportTimeframe || null, selectedLevel: event.selfReportLabel, selectedOption: event.selectedOption })),
           scoringStatus: "self_report_only",
           interpretationNote: "این موارد خوداظهاری کوتاه هستند و اندازه‌گیری عینی خواب، خستگی یا فشار روانی محسوب نمی‌شوند."
         };
@@ -456,6 +456,15 @@ export class SpecialistReport {
           fullyReviewedTrialCount: reviewedTrials.filter(item => item.uniqueCards >= 3).length,
           meanReviewActionsPerTrial: reviewedTrials.length ? Math.round(reviews.length / reviewedTrials.length * 100) / 100 : null,
           explicitRecheckCount: rechecks.length,
+          scenarioResponses: responses.filter(event => event.evidenceScenarioId).map(event => ({
+            scenarioId: event.evidenceScenarioId,
+            question: event.evidenceQuestion,
+            selectedChoice: event.evidenceChoiceLabel,
+            expectedChoice: event.evidenceExpectedLabel,
+            correct: event.correct === true,
+            cardsViewed: event.evidenceCardLabels || [],
+            viewCount: Number(event.evidenceCardViewCount) || 0
+          })),
           scoringStatus: "descriptive_only",
           interpretationNote: "تعداد بازبینی و پوشش کارت‌ها ثبت می‌شود؛ بازبینی بیشتر به‌تنهایی نشانه اختلال یا مشکل بالینی نیست."
         };
