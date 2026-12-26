@@ -473,7 +473,24 @@ export class SpecialistReport {
           confidenceRatingCount: qualityConfidence.length,
           meanConfidenceRating: qualityConfidence.length ? Math.round(qualityConfidence.reduce((sum, event) => sum + event.confidenceRating, 0) / qualityConfidence.length * 100) / 100 : null,
           correctCount: scored.filter(event => event.correct).length,
-          accuracyRate: scored.length ? Math.round(scored.filter(event => event.correct).length / scored.length * 1000) / 1000 : null
+          accuracyRate: scored.length ? Math.round(scored.filter(event => event.correct).length / scored.length * 1000) / 1000 : null,
+          scenarioResponses: qualityResponses.map(event => ({
+            scenarioId: event.uncertaintyScenarioId ?? null,
+            prompt: event.uncertaintyPrompt ?? null,
+            evidence: event.uncertaintyEvidence ?? [],
+            selectedChoice: event.uncertaintyChoiceLabel ?? null,
+            expectedChoice: event.uncertaintyExpectedLabel ?? null,
+            correct: event.correct,
+            confidenceRating: event.confidenceRating ?? null,
+            responseLatencyMs: event.responseLatencyMs ?? null
+          })),
+          confidenceAccuracyByLevel: Object.fromEntries(["low", "moderate", "high"].map(level => {
+            const levelEvents = qualityConfidence.filter(event => event.confidenceLabel === level && typeof event.correct === "boolean");
+            return [level, {
+              count: levelEvents.length,
+              accuracyRate: levelEvents.length ? Math.round(levelEvents.filter(event => event.correct).length / levelEvents.length * 1000) / 1000 : null
+            }];
+          }))
         }];
       })) : null;
       const spatialPlanningSummary = roomNumber === 4 ? (() => {
