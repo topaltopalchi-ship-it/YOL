@@ -90,6 +90,10 @@ for (let trial = 0; trial < 3; trial += 1) selfReportRoom.choose(["ASSESSMENT_OP
 const selfReportResponses = selfReportEvents.filter(event => event.type === "ASSESSMENT_RESPONSE");
 assert.deepEqual(selfReportResponses.map(event => event.selfReportTimeframe), ["در همین لحظه", "در ۷ روز گذشته", "در ۷ شب گذشته"]);
 assert.ok(selfReportResponses.every(event => event.responseScored === false), "Room 8 self-report must remain unscored");
+const focusedReviewReport = SpecialistReport.build({ events: [...evidenceReviewEvents, ...selfReportEvents].map((event, eventIndex) => ({ ...event, eventIndex, elapsedMs: eventIndex * 100 })) });
+assert.equal(focusedReviewReport.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scenarioResponses.length, 6);
+assert.ok(focusedReviewReport.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scenarioResponses.every(item => item.question && item.selectedChoice && item.cardsViewed.length === 3));
+assert.deepEqual(focusedReviewReport.assessmentRoomSummary.ROOM_08.selfReportSummary.dimensions.map(item => item.timeframe), ["در همین لحظه", "در ۷ روز گذشته", "در ۷ شب گذشته"]);
 
 const searchQualityEvents = [];
 const searchQualityRoom = new AssessmentRoom(scene, { log(type, payload) { searchQualityEvents.push({ type, ...payload }); } }, 2);
@@ -318,9 +322,6 @@ assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.complet
 assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.distinctMazeCount, 6, "Room 4 report must identify all six distinct mazes completed");
 assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.mazeIds.length, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.uniqueEvidenceCardCount, 3);
-assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scenarioResponses.length, 6, "Persian specialist report must retain the six evidence questions and selected answers");
-assert.ok(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scenarioResponses.every(item => item.question && item.selectedChoice && item.cardsViewed.length === 3));
-assert.deepEqual(report.assessmentRoomSummary.ROOM_08.selfReportSummary.dimensions.map(item => item.timeframe), ["در همین لحظه", "در ۷ روز گذشته", "در ۷ شب گذشته"]);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.uniqueClueCount, 3);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.scoringStatus, "not_scored");
 assert.equal(Object.keys(report.assessmentRoomSummary).length, 20);
