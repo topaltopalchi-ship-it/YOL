@@ -200,12 +200,30 @@ export class SpecialistReport {
         }));
         const repeatMean = groups.repeat.meanResponseLatencyMs;
         const switchMean = groups.switch.meanResponseLatencyMs;
+        const blockSummaries = Array.from({ length: 6 }, (_, index) => {
+          const block = startedTrials.filter(event => event.ruleBlock === index + 1);
+          const blockResponses = responses.filter(event => event.ruleBlock === index + 1);
+          const correctCount = blockResponses.filter(event => event.correct === true).length;
+          const latencies = blockResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+          return {
+            block: index + 1, rule: block[0]?.rule || null, previousRule: block[0]?.previousRule || null,
+            transition: block[0]?.ruleTransitionType || null, trialCount: block.length, responseCount: blockResponses.length,
+            accuracyRate: blockResponses.length ? Math.round(correctCount / blockResponses.length * 1000) / 1000 : null,
+            meanResponseLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null
+          };
+        });
+        const switchResponses = responses.filter(event => event.ruleTransitionType === "switch");
         return {
           ruleChangeSignalCount: roomEvents.filter(event => event.type === "ASSESSMENT_RULE_CHANGE_SIGNALLED").length,
           ruleCounts: { matchCue: startedTrials.filter(event => event.rule === "MATCH_CUE").length, reversedMatch: startedTrials.filter(event => event.rule === "REVERSED_MATCH").length },
+          ruleBalanceVerified: startedTrials.filter(event => event.rule === "MATCH_CUE").length === 9 && startedTrials.filter(event => event.rule === "REVERSED_MATCH").length === 9,
           repeat: groups.repeat, switch: groups.switch,
           switchLatencyCostMs: repeatMean !== null && switchMean !== null ? switchMean - repeatMean : null,
           switchAccuracyDifference: groups.repeat.accuracyRate !== null && groups.switch.accuracyRate !== null ? Math.round((groups.repeat.accuracyRate - groups.switch.accuracyRate) * 1000) / 1000 : null,
+          previousRulePerseverationCount: switchResponses.filter(event => event.perseverativeResponse === true).length,
+          otherSwitchErrorCount: switchResponses.filter(event => event.switchErrorType === "other_incorrect_response").length,
+          switchResponseClassificationComplete: switchResponses.every(event => event.correct === true || (Number.isInteger(event.previousRuleExpectedOption) && ["previous_rule_response", "other_incorrect_response"].includes(event.switchErrorType))),
+          blockSummaries,
           interpretationStatus: "descriptive_prototype_only",
           interpretationNote: "Repeated and switched rule trials are summarized descriptively. This short prototype is not a validated cognitive-flexibility measure and has no clinical threshold."
         };
