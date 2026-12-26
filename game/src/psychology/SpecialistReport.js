@@ -266,7 +266,7 @@ export class SpecialistReport {
           interpretationNote: "Six trials per condition are a small prototype sample and do not establish a validated dual-task cost or clinical threshold."
         };
       })() : null;
-      const integratedReliabilitySummary = roomNumber === 20 ? (() => {
+      const integratedConsistencySummary = roomNumber === 20 ? (() => {
         const familyIds = ["attention_anchor", "rule_mapping_anchor", "distractor_anchor"];
         const families = Object.fromEntries(familyIds.map(familyId => {
           const familyResponses = responses.filter(event => event.integratedTaskFamily === familyId);
@@ -718,7 +718,7 @@ export class SpecialistReport {
         responsePatternSummary,
         cognitiveFlexibilitySummary,
         dividedAttentionSummary,
-        integratedReliabilitySummary,
+        integratedConsistencySummary,
         confidenceRatingCount: confidenceEvents.length,
         flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
           const conditionResponses = responses.filter(event => event.distractorCondition === condition);
