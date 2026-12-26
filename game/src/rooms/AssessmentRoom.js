@@ -1176,7 +1176,6 @@ export class AssessmentRoom {
         : this.uncertaintyTrial.informationQuality === "medium"
           ? "کیفیت اطلاعات: محدود و دارای نشانه رقیب. بهترین گزینه را انتخاب کن؛ سپس میزان اطمینانت را ثبت کن."
           : "کیفیت اطلاعات: ناکافی. گزینه «نامشخص» را انتخاب کن؛ سپس میزان اطمینانت را ثبت کن.";
-      else if (preferenceOnly && this.roomNumber !== 16) hint.textContent = "پاسخ درست یا غلطی وجود ندارد؛ ترجیح خود را ثبت کن.";
       else if (this.rule === "REVERSED_MATCH") hint.textContent = "قاعده تغییر کرده است: ترتیب رنگ‌ها آبی، نارنجی، سبز است؛ رنگ بعدی پس از نشانه را انتخاب کن.";
       else if (this.roomNumber === 3) hint.textContent = "دنباله رنگ‌ها را مشاهده کن؛ پس از پایان نمایش، همان ترتیب را بازسازی کن.";
       else if (this.roomNumber === 4) hint.textContent = "از خانه آبی شروع کن؛ با لمس خانه‌های مجاور از میان دیوارها عبور کن و به مقصد طلایی برس. برای برگشت، خانه قبلی را دوباره لمس کن.";
