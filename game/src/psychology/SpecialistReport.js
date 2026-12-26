@@ -247,7 +247,9 @@ export class SpecialistReport {
             primaryMeanLatencyMs: mean(primary),
             secondaryMeanLatencyMs: mean(secondary),
             expectedFlashCountDistribution: flashCountDistribution,
-            observedFlashSequenceCount: roomEvents.filter(event => event.type === "ASSESSMENT_SECONDARY_SEQUENCE_COMPLETED" && event.trialIndex && phaseTrials.some(trial => trial.trialIndex === event.trialIndex)).length
+            observedFlashSequenceCount: roomEvents.filter(event => event.type === "ASSESSMENT_SECONDARY_SEQUENCE_COMPLETED" && event.trialIndex && phaseTrials.some(trial => trial.trialIndex === event.trialIndex)).length,
+            flashCountMatchCount: roomEvents.filter(event => event.type === "ASSESSMENT_SECONDARY_SEQUENCE_COMPLETED" && event.trialIndex && phaseTrials.some(trial => trial.trialIndex === event.trialIndex) && Number(event.shownFlashCount) === Number(event.expectedFlashCount)).length,
+            visibleFlashSequenceCount: roomEvents.filter(event => event.type === "ASSESSMENT_SECONDARY_SEQUENCE_COMPLETED" && event.trialIndex && phaseTrials.some(trial => trial.trialIndex === event.trialIndex) && Number(event.shownFlashCount) === Number(event.expectedFlashCount) && event.stimulusAvailable === true && event.documentVisibility !== "hidden").length
           }];
         }));
         const primaryBase = phaseStats.primary_only.primaryAccuracyRate;
@@ -257,6 +259,8 @@ export class SpecialistReport {
         return {
           phases: phaseStats,
           flashCountBalanceVerified: ["secondary_only", "dual"].every(phase => Object.values(phaseStats[phase].expectedFlashCountDistribution).every(count => count === 2)),
+          flashPresentationIntegrityVerified: ["secondary_only", "dual"].every(phase => phaseStats[phase].observedFlashSequenceCount === 6 && phaseStats[phase].flashCountMatchCount === 6 && phaseStats[phase].visibleFlashSequenceCount === 6),
+          flashPresentationIncompleteCount: ["secondary_only", "dual"].reduce((sum, phase) => sum + Math.max(0, 6 - phaseStats[phase].visibleFlashSequenceCount), 0),
           flashStimulusTiming: { pulseDurationMs: 120, intervalMs: 300, startDelayMs: 180, displayCalibration: "not_calibrated" },
           primaryAccuracyCost: primaryBase !== null && primaryDual !== null ? Math.round((primaryBase - primaryDual) * 1000) / 1000 : null,
           secondaryAccuracyCost: secondaryBase !== null && secondaryDual !== null ? Math.round((secondaryBase - secondaryDual) * 1000) / 1000 : null,
