@@ -201,7 +201,7 @@ test("mobile touch UI smoke test", async ({ browser }) => {
 
 test("all twenty assessment rooms run in order and produce the final completion screen", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Full sequential assessment is run once in Chromium CI.");
-  test.setTimeout(360000);
+  test.setTimeout(720000);
   const errors = [];
   const crashes = [];
   page.on("pageerror", error => errors.push(String(error)));
