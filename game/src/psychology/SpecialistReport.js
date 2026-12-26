@@ -1,3 +1,5 @@
+import { BehaviorAnalyzer } from "./BehaviorAnalyzer.js";
+
 export class SpecialistReport {
   static build(sessionData) {
     const events = Array.isArray(sessionData?.events) ? sessionData.events : [];
@@ -149,6 +151,7 @@ export class SpecialistReport {
       20: "توافق پاسخ به موارد لنگر تکرارشده در خانواده‌های تکلیف"
     };
     const assessmentRoomSummary = {};
+    const behavioralRoomSummaries = new BehaviorAnalyzer(events).getRoomSummaries();
     for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       const roomId = `ROOM_${String(roomNumber).padStart(2, "0")}`;
       const roomEvents = events.filter(event => inferRoomId(event) === roomId);
@@ -462,6 +465,7 @@ export class SpecialistReport {
         title: entry?.roomName ?? null,
         behavioralFocusFa: behavioralFocusFa[roomNumber],
         measurementBoundaryFa: "این اتاق فقط رفتار ثبت‌شده در همین تکلیف را توصیف می‌کند؛ شاخص آن به‌تنهایی تشخیص یا ویژگی پایدار شخص را ثابت نمی‌کند.",
+        behavioralSignals: behavioralRoomSummaries[roomId]?.behavioralSignals ?? null,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
         informationQualitySummary,
         spatialPlanningSummary,
