@@ -279,16 +279,26 @@ export class SpecialistReport {
           interpretationNote: "Same-session repeated-anchor agreement across simplified task families is an integrity observation only. A/B are presentation labels for repeated anchors, not independently developed alternate forms; this is not test-retest reliability, a validated psychometric coefficient, or a clinical threshold."
         };
       })() : null;
+      const baselineRuleResponses = room13Responses.filter(event => event.contingencyPhase === "baseline");
+      const firstPostChangeCorrect = changedRuleResponses.find(event => event.correct === true);
+      const postChangeLatencies = changedRuleResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
       const responsePatternSummary = roomNumber === 13 ? {
         baselineTrialCount: startedTrials.filter(event => event.contingencyPhase === "baseline").length,
         changedRuleTrialCount: startedTrials.filter(event => event.contingencyPhase === "changed").length,
         ruleChangeSignalCount: roomEvents.filter(event => event.type === "ASSESSMENT_RULE_CHANGE_SIGNALLED").length,
-        baselineResponseCount: room13Responses.filter(event => event.contingencyPhase === "baseline").length,
+        baselineResponseCount: baselineRuleResponses.length,
+        baselineAccuracyRate: baselineRuleResponses.length ? Math.round(baselineRuleResponses.filter(event => event.correct === true).length / baselineRuleResponses.length * 1000) / 1000 : null,
         changedRuleResponseCount: changedRuleResponses.length,
         perseverativeErrorCount: changedRuleResponses.filter(event => event.perseverativeResponse === true).length,
         perseverativeErrorsFirstThreeTrials: changedRuleResponses.slice(0, 3).filter(event => event.perseverativeResponse === true).length,
+        postChangePerseverationRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.perseverativeResponse === true).length / changedRuleResponses.length * 1000) / 1000 : null,
         postChangeAccuracyRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.correct === true).length / changedRuleResponses.length * 1000) / 1000 : null,
-        postChangeResponseSwitchRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.selectedOption !== 1).length / changedRuleResponses.length * 1000) / 1000 : null
+        postChangeMeanLatencyMs: postChangeLatencies.length ? Math.round(postChangeLatencies.reduce((sum, value) => sum + value, 0) / postChangeLatencies.length) : null,
+        firstCorrectTrialAfterChange: firstPostChangeCorrect?.trialIndex ?? null,
+        trialsToFirstCorrectAfterChange: firstPostChangeCorrect ? changedRuleResponses.findIndex(event => event.correct === true) + 1 : null,
+        nonPerseverativeChoiceRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.perseverativeResponse !== true).length / changedRuleResponses.length * 1000) / 1000 : null,
+        postChangeResponseSwitchRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.selectedOption !== 1).length / changedRuleResponses.length * 1000) / 1000 : null,
+        postChangeTrialTrace: changedRuleResponses.map(event => ({ trialIndex: event.trialIndex, selectedOption: event.selectedOption, correct: event.correct === true, perseverative: event.perseverativeResponse === true, responseLatencyMs: Number.isFinite(Number(event.responseLatencyMs)) ? Number(event.responseLatencyMs) : null }))
       } : null;
       const approachAvoidanceSummary = roomNumber === 16 ? (() => {
         const preferenceResponses = responses.filter(event => event.responseType === "preference_choice");
