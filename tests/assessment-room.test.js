@@ -137,6 +137,9 @@ for (let trial = 0; trial < 18; trial += 1) {
   flankerRoom.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][flankerRoom.expectedOption]);
 }
 assert.deepEqual(flankerCounts, { congruent: 6, incongruent: 6, neutral: 6 });
+const flankerResponses = flankerEvents.filter(event => event.type === "ASSESSMENT_RESPONSE");
+assert.equal(flankerResponses.length, 18);
+assert.ok(flankerResponses.every(event => ["congruent", "incongruent", "neutral"].includes(event.distractorCondition) && Number.isInteger(event.flankerTargetDirection)), "Room 11 responses must preserve the condition and target direction used for analysis");
 
 const searchQualityEvents = [];
 const searchQualityRoom = new AssessmentRoom(scene, { log(type, payload) { searchQualityEvents.push({ type, ...payload }); } }, 2);
@@ -371,6 +374,8 @@ assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.nonT
 assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.hitRate, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.falseAlarmCount, 0);
 assert.equal(report.assessmentRoomSummary.ROOM_09.sustainedAttentionSummary.correctWithholdingCount, 8);
+assert.deepEqual(Object.fromEntries(Object.entries(report.assessmentRoomSummary.ROOM_11.flankerConditionSummary).map(([key, value]) => [key, value.trialCount])), { congruent: 6, incongruent: 6, neutral: 6 });
+assert.ok(Object.values(report.assessmentRoomSummary.ROOM_11.flankerConditionSummary).every(value => value.responseCount === 6 && value.correctCount === 6), "Room 11 report must compare responses separately for each flanker condition");
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.uniqueEvidenceCardCount, 3);
 assert.equal(report.assessmentRoomSummary.ROOM_10.decisionConsistencySummary.itemPairCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_10.decisionConsistencySummary.completePairCount, 6);
