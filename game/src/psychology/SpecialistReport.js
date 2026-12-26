@@ -466,7 +466,7 @@ export class SpecialistReport {
           withinSessionAgreementRate: completePairs.length ? Math.round(agreementCount / completePairs.length * 1000) / 1000 : null,
           itemComparisons,
           scoringStatus: "descriptive_only",
-          interpretationNote: "توافق پاسخ‌ها فقط ثبات انتخاب در همین جلسه و در این تکلیف را توصیف می‌کند؛ ناسازگاری به‌تنهایی نشانه اختلال نیست."
+          interpretationNote: "توافق پاسخ‌ها فقط ثبات انتخاب در همین جلسه را توصیف می‌کند. چون همان محرک‌ها دوباره ارائه می‌شوند، یادآوری و اثر تمرین می‌توانند بر پاسخ دوم اثر بگذارند؛ این شاخص پایایی آزمون-بازآزمون، ویژگی پایدار شخصیت یا معیار تشخیصی نیست و ناسازگاری به‌تنهایی نشانه اختلال محسوب نمی‌شود."
         };
       })() : null;
       const selfReportSummary = roomNumber === 8 ? (() => {
