@@ -305,16 +305,21 @@ export class SpecialistReport {
         const byScenario = new Map();
         for (const response of preferenceResponses) { const group = byScenario.get(response.scenarioId) || []; group.push(response); byScenario.set(response.scenarioId, group); }
         const matchedPairs = [...byScenario.values()].filter(group => group.length >= 2);
-        const agreementCount = matchedPairs.filter(group => group[0].selectedOption === group[1].selectedOption).length;
+        const agreementCount = matchedPairs.filter(group => group[0].selectedPreference === group[1].selectedPreference).length;
+         const positionAgreementCount = matchedPairs.filter(group => group[0].presentedPosition === group[1].presentedPosition).length;
         const latencies = preferenceResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
         return {
           scenarioCount: new Set(startedTrials.map(event => event.scenarioId).filter(Boolean)).size,
           trialCount: startedTrials.length, responseCount: preferenceResponses.length,
           formACount: startedTrials.filter(event => event.formId === "FORM_A").length,
           formBCount: startedTrials.filter(event => event.formId === "FORM_B").length,
-          optionCounts: { left: preferenceResponses.filter(event => event.selectedOption === 0).length, center: preferenceResponses.filter(event => event.selectedOption === 1).length, right: preferenceResponses.filter(event => event.selectedOption === 2).length },
+          positionChoiceCounts: { left: preferenceResponses.filter(event => event.presentedPosition === 0).length, center: preferenceResponses.filter(event => event.presentedPosition === 1).length, right: preferenceResponses.filter(event => event.presentedPosition === 2).length },
+          scenarioOptionCounts: { first: preferenceResponses.filter(event => event.selectedPreference === 0).length, second: preferenceResponses.filter(event => event.selectedPreference === 1).length, third: preferenceResponses.filter(event => event.selectedPreference === 2).length },
           matchedScenarioPairCount: matchedPairs.length, matchedPairAgreementCount: agreementCount,
           matchedPairAgreementRate: matchedPairs.length ? Math.round(agreementCount / matchedPairs.length * 1000) / 1000 : null,
+          matchedPairPositionAgreementCount: positionAgreementCount,
+          matchedPairPositionAgreementRate: matchedPairs.length ? Math.round(positionAgreementCount / matchedPairs.length * 1000) / 1000 : null,
+          matchedScenarioChoices: matchedPairs.map(group => ({ scenarioId: group[0].scenarioId, firstChoice: group[0].selectedOptionLabel || null, secondChoice: group[1].selectedOptionLabel || null, semanticAgreement: group[0].selectedPreference === group[1].selectedPreference, sameScreenPosition: group[0].presentedPosition === group[1].presentedPosition })),
           meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null,
           preferenceOnly: true, scoringStatus: "not_scored",
           interpretationNote: "Choices describe preferences only under the displayed hypothetical scenarios. They do not measure fear, avoidance pathology, ability, or real-world behavior; no choice is correct or incorrect."
