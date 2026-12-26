@@ -69,6 +69,28 @@ assert.equal(dwellEvents[0].roomId, "ROOM_05", "Dwell ending during a room trans
 const dwellReport = SpecialistReport.build({ events: dwellEvents });
 assert.equal(dwellReport.lookSummary[0].roomId, "ROOM_05", "Dwell duration must be attributable to the correct room in the report");
 
+const evidenceReviewEvents = [];
+const evidenceReviewRoom = new AssessmentRoom(scene, { log(type, payload) { evidenceReviewEvents.push({ type, ...payload }); } }, 5);
+evidenceReviewRoom.start();
+assert.equal(evidenceReviewRoom.evidenceScenarioSchedule.length, 6);
+const evidenceScenarioIds = [];
+for (let trial = 0; trial < 6; trial += 1) {
+  const scenario = evidenceReviewRoom.evidenceScenario;
+  evidenceScenarioIds.push(scenario.scenarioId);
+  for (let cardIndex = 0; cardIndex < 3; cardIndex += 1) evidenceReviewRoom.choose("ASSESSMENT_EVIDENCE_CARD_" + cardIndex);
+  evidenceReviewRoom.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][scenario.expectedOption]);
+}
+assert.equal(new Set(evidenceScenarioIds).size, 6, "Room 5 must present six distinct evidence-review scenarios");
+assert.ok(evidenceReviewRoom.responses.every(response => response.correct === true && response.evidenceScenarioId && response.evidenceQuestion && response.evidenceChoiceLabel === response.evidenceExpectedLabel), "Room 5 must score the answer against the presented evidence rather than a generic pattern");
+assert.ok(evidenceReviewEvents.filter(event => event.type === "ASSESSMENT_EVIDENCE_CARD_VIEWED").every(event => event.evidenceContent && event.evidenceScenarioId), "Room 5 card views must record the actual evidence content and scenario");
+const selfReportEvents = [];
+const selfReportRoom = new AssessmentRoom(scene, { log(type, payload) { selfReportEvents.push({ type, ...payload }); } }, 8);
+selfReportRoom.start();
+for (let trial = 0; trial < 3; trial += 1) selfReportRoom.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][trial]);
+const selfReportResponses = selfReportEvents.filter(event => event.type === "ASSESSMENT_RESPONSE");
+assert.deepEqual(selfReportResponses.map(event => event.selfReportTimeframe), ["در همین لحظه", "در ۷ روز گذشته", "در ۷ شب گذشته"]);
+assert.ok(selfReportResponses.every(event => event.responseScored === false), "Room 8 self-report must remain unscored");
+
 const searchQualityEvents = [];
 const searchQualityRoom = new AssessmentRoom(scene, { log(type, payload) { searchQualityEvents.push({ type, ...payload }); } }, 2);
 searchQualityRoom.start();
@@ -296,6 +318,9 @@ assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.complet
 assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.distinctMazeCount, 6, "Room 4 report must identify all six distinct mazes completed");
 assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.mazeIds.length, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.uniqueEvidenceCardCount, 3);
+assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scenarioResponses.length, 6, "Persian specialist report must retain the six evidence questions and selected answers");
+assert.ok(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scenarioResponses.every(item => item.question && item.selectedChoice && item.cardsViewed.length === 3));
+assert.deepEqual(report.assessmentRoomSummary.ROOM_08.selfReportSummary.dimensions.map(item => item.timeframe), ["در همین لحظه", "در ۷ روز گذشته", "در ۷ شب گذشته"]);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.uniqueClueCount, 3);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.scoringStatus, "not_scored");
 assert.equal(Object.keys(report.assessmentRoomSummary).length, 20);
