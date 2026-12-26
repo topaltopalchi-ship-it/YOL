@@ -162,7 +162,7 @@ export class SpecialistPanel {
       const lookDetails = looks.map(item => `${this.escape(item.objectId || "هدف")} : ${this.format(item.looks)} بار؛ میانگین مکث ${this.format(item.averageLookMs, " میلی‌ثانیه")}`).join(" | ");
       const repeatedDetails = repeated.map(item => `${this.escape(item.objectId || "هدف")} (${this.format(item.attempts)} بار)`).join("، ");
       return `<article class="room-card">
-        <h4>${this.escape(roomId)} · ${this.escape(room.title || "اتاق ارزیابی")}</h4>
+        <h4>${this.escape(roomId)} · ${this.escape(room.roomTitleFa || "اتاق ارزیابی")}</h4>
         <p><b>محور رفتاری:</b> ${this.escape(room.behavioralFocusFa || "در این نسخه تعریف نشده است.")}</p>
         <p>${this.escape(room.measurementBoundaryFa || "نتایج فقط توصیف رفتار ثبت‌شده در این تکلیف هستند.")}</p>
         <div class="metric-list">
