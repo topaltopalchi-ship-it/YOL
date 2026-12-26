@@ -12,14 +12,14 @@ export const ASSESSMENT_ROOM_SPECS = Object.freeze({
   3:  { investigationArea: "working_memory", title: "Working Memory", prompt: "دنباله رنگ‌ها را به خاطر بسپار و سپس آن را به همان ترتیب بازسازی کن." },
   4:  { investigationArea: "spatial_planning", title: "Spatial Planning", prompt: "از خانه شروع، مسیر پیوسته‌ای میان دیوارها بساز و به مقصد برس." },
   5:  { investigationArea: "repeated_checking", title: "Repeated Information Checking", prompt: "اطلاعات ثابت است؛ تعداد دفعات بازبینی پیش از انتخاب ثبت می‌شود." },
-  6:  { investigationArea: "uncertainty_processing", title: "Ambiguous Information Processing", prompt: "نشانه مبهم است؛ اگر اطلاعات کافی نیست، گزینه «نامشخص» را انتخاب کن." },
+  6:  { investigationArea: "uncertainty_processing", title: "Ambiguous Information Processing", prompt: "یک موقعیت روزمره و سه سرنخ را بررسی کن؛ یکی از برداشت‌ها را انتخاب کن یا اگر شواهد کافی نیست، «نامشخص» را بزن. هیچ گزینه‌ای پاسخ درست یا غلط ندارد." },
   7:  { investigationArea: "social_cue_interpretation", title: "Social Cue Interpretation", prompt: "چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت. پاسخ درست یا غلطی وجود ندارد." },
   8:  { investigationArea: "self_reported_context", title: "Self-Reported Context", prompt: "این بخش اختیاری است؛ وضعیت خود را گزارش کن. پاسخ‌ها خوداظهاری‌اند و مشاهده عینی محسوب نمی‌شوند." },
   9:  { investigationArea: "sustained_attention", title: "Sustained Attention", prompt: "در جریان پیوسته نشانه‌ها، هر بار که محرک هدف ظاهر شد گزینه هم‌رنگ را انتخاب کن؛ در نوبت‌های بدون هدف پاسخ نده." },
   10: { investigationArea: "decision_consistency", title: "Decision Consistency", prompt: "به نشانه‌های تکرارشونده توجه کن و در هر بار ارائه، انتخاب متناسب با همان نشانه را ثبت کن." },
   11: { investigationArea: "distractor_resistance", title: "Distractor Resistance", prompt: "فقط نشانه مرکزی را دنبال کن؛ نشانه کناری اطلاعات مربوط به پاسخ این نوبت نیست." },
   12: { investigationArea: "uncertainty_processing", title: "Uncertainty Processing", prompt: "در بعضی نوبت‌ها نشانه ناقص است؛ فقط وقتی اطلاعات کافی است رنگ متناظر را انتخاب کن و در غیر این صورت «نامشخص» را بزن." },
-  13: { investigationArea: "repetitive_response_observation", title: "Response Pattern Observation", prompt: "در همه نوبت‌ها رنگ هدف ثابت می‌ماند؛ پاسخ خود را در هر نوبت ثبت کن. هیچ بازخورد یا پاداشی برای تغییر پاسخ وجود ندارد." },
+  13: { investigationArea: "repetitive_response_observation", title: "Response Pattern Observation", prompt: "ابتدا هدف نارنجی است؛ پس از تغییر قاعده، هدف سبز می‌شود. تغییر را تشخیص بده و از آن پس گزینه هم‌رنگ هدف تازه را انتخاب کن." },
   14: { investigationArea: "response_latency", title: "Response Latency", prompt: "منتظر ظاهر شدن نشانه بمان و سپس گزینه هم‌رنگ را انتخاب کن." },
   15: { investigationArea: "response_inhibition", title: "Response Inhibition", prompt: "فقط هنگام نمایش محرک هدف پاسخ بده؛ در نوبت‌های بدون هدف از انتخاب هر گزینه خودداری کن." },
   16: { investigationArea: "approach_avoidance_choice", title: "Neutral Route Choice", prompt: "گزینه سمت چپ مسیر کوتاه، گزینه وسط مسیر متوسط و گزینه سمت راست مسیر طولانی است. مسیر ترجیحی خود را انتخاب کن؛ هیچ گزینه‌ای بهتر یا بدتر نیست." },
@@ -135,6 +135,14 @@ export class AssessmentRoom {
       for (let index = schedule.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [schedule[index], schedule[swapIndex]] = [schedule[swapIndex], schedule[index]]; }
       return schedule;
     })() : null;
+    this.ambiguityScenarioSchedule = this.roomNumber === 6 ? [
+      { scenarioId: "AMBIGUITY_01", prompt: "پیام همکار: «امروز سرم شلوغ است؛ بعداً صحبت کنیم.»", clues: ["پیام در ساعت کاری فرستاده شده است.", "زمان مشخصی برای گفت‌وگوی بعدی تعیین نشده است.", "در پیام توهین یا مخالفت صریحی وجود ندارد."], interpretations: ["مشغولیت کاری", "تمایل نداشتن به گفت‌وگو", "نیاز به زمان بیشتر"] },
+      { scenarioId: "AMBIGUITY_02", prompt: "در جلسه، یکی از اعضا بیشتر وقت ساکت می‌ماند.", clues: ["او در آغاز جلسه صحبت کرده است.", "در ادامه بیشتر یادداشت برداشته است.", "دلیل سکوت را بیان نکرده است."], interpretations: ["مخالفت با موضوع", "تمرکز و یادداشت‌برداری", "خستگی یا کم‌حوصلگی"] },
+      { scenarioId: "AMBIGUITY_03", prompt: "دوستی برنامه دیدار را تغییر می‌دهد.", clues: ["برای تغییر برنامه به پیش‌آمدن کار اشاره کرده است.", "خودش پیشنهاد روز دیگری داده است.", "ساعت دقیق دیدار تازه هنوز تعیین نشده است."], interpretations: ["پیش‌آمدن مانع واقعی", "کاهش تمایل به دیدار", "نامشخص بودن برنامه زمانی"] },
+      { scenarioId: "AMBIGUITY_04", prompt: "قرار ساعت ۱۸ است و پیام می‌رسد: «کمی دیرتر می‌رسم.»", clues: ["زمان قرار از قبل مشخص بوده است.", "پیام پیش از ساعت قرار فرستاده شده است.", "مدت تأخیر در پیام ذکر نشده است."], interpretations: ["تأخیر کوتاه", "تأخیر طولانی", "مدت تأخیر نامعلوم"] },
+      { scenarioId: "AMBIGUITY_05", prompt: "پس از توضیح شما، طرف مقابل فقط می‌گوید: «متوجه شدم.»", clues: ["پاسخ کوتاه و بدون توضیح اضافه است.", "واژه توهین‌آمیز یا تهدیدآمیزی به کار نرفته است.", "لحن صوتی در دسترس نیست."], interpretations: ["تأیید و دریافت پیام", "نارضایتی پنهان", "پاسخ خنثی و کوتاه"] },
+      { scenarioId: "AMBIGUITY_06", prompt: "دعوت شما دیده شده اما هنوز پاسخی دریافت نکرده‌اید.", clues: ["وضعیت پیام، دیده‌شدن را نشان می‌دهد.", "مدت زیادی از ارسال پیام نگذشته است.", "از برنامه و شرایط فعلی مخاطب اطلاعی ندارید."], interpretations: ["مشغول بودن مخاطب", "نپذیرفتن دعوت", "هنوز تصمیم نگرفتن"] }
+    ] : null;
     this.delayChoiceSchedule = this.roomNumber === 17 ? (() => {
       const conditions = [
         { conditionId: "DELAY_01", immediate: 10, medium: 12, delayed: 15, shortDelay: "یک هفته", longDelay: "یک ماه" },
@@ -962,6 +970,7 @@ export class AssessmentRoom {
     if (this.roomNumber === 4) { this.routePath = []; this.routeStartedAt = performance.now(); this.refreshRouteBoard(); }
     if (this.roomNumber === 5) { this.evidenceCardsViewed = new Set(); this.evidenceCardViewCount = 0; }
     if (this.roomNumber === 6) this.ambiguityCluesViewed = new Set();
+    this.ambiguityScenario = this.roomNumber === 6 ? this.ambiguityScenarioSchedule[this.trialIndex] : null;
     if (this.roomNumber === 7) this.socialScenarioId = "SOCIAL_SCENARIO_" + String(this.trialIndex + 1).padStart(2, "0");
     this.approachAvoidanceTrial = this.roomNumber === 16 ? this.approachAvoidanceSchedule[this.trialIndex] : null;
     this.delayChoiceTrial = this.roomNumber === 17 ? this.delayChoiceSchedule[this.trialIndex] : null;
@@ -1078,6 +1087,7 @@ export class AssessmentRoom {
       cueIndex: Number.isInteger(cueIndex) ? cueIndex : null,
       responseScored: !preferenceOnly && !ambiguous && !this.noGo,
       informationQuality: this.uncertaintyTrial?.informationQuality || null,
+      ...(this.ambiguityScenario ? { ambiguityScenarioId: this.ambiguityScenario.scenarioId } : {}),
       confidenceRequired: this.roomNumber === 12,
       stimulusDelayMs: this.stimulusDelayMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, timingClock: "performance.now" } : {}),
@@ -1137,7 +1147,7 @@ export class AssessmentRoom {
     if (hint) {
       if (this.roomNumber === 2) hint.textContent = "جست‌وجوی دیداری: تنها حلقه را میان شکل‌های چندضلعی پیدا کن و روی آن بزن.";
       else if (this.roomNumber === 5) hint.textContent = "سه کارت اطلاعات را بررسی کن؛ هر کارت را می‌توانی چندبار بازبینی کنی. با حلقه ذره‌بین بازبینی را ثبت کن و سپس پاسخ بده.";
-      else if (this.roomNumber === 6) hint.textContent = "سه نشانه را جداگانه بررسی کن؛ ممکن است اطلاعات با هم سازگار نباشند. سپس برداشت خود یا گزینه نامشخص را ثبت کن.";
+      else if (this.roomNumber === 6) hint.textContent = `${this.ambiguityScenario.prompt} سه سرنخ: ${this.ambiguityScenario.clues.join(" / ")} از چپ به راست یکی از سه برداشت را انتخاب کن؛ گزینه چهارم یعنی «اطلاعات کافی نیست». هیچ برداشت از پیش درست یا غلط نیست.`;
       else if (this.roomNumber === 3) hint.textContent = this.memoryPhase === "presenting" ? "دنباله کره‌های رنگی را با دقت مشاهده کن؛ پس از پایان نمایش، همان ترتیب را با سه کره پایین صفحه بازسازی کن." : "دنباله را به همان ترتیب با لمس کره‌های آبی، نارنجی و سبز بازسازی کن.";
       else if (this.roomNumber === 4) hint.textContent = "از خانه آبی شروع کن؛ با لمس خانه‌های مجاور از میان دیوارها عبور کن و به مقصد طلایی برس. برای برگشت، خانه قبلی را دوباره لمس کن.";
       else if (this.noGo) hint.textContent = this.roomNumber === 1 ? "رادار هدفی نشان نمی‌دهد؛ هیچ‌کدام از دکمه‌های رنگی را لمس نکن." : "این نوبت محرک هدف وجود ندارد؛ هیچ گزینه‌ای را انتخاب نکن. نوبت بعد خودکار آغاز می‌شود.";
@@ -1259,7 +1269,7 @@ export class AssessmentRoom {
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType } : {}),
       recheckCount: this.roomNumber === 5 ? this.recheckCount : undefined,
       ...(this.roomNumber === 5 ? { evidenceCardsViewed: [...this.evidenceCardsViewed], uniqueEvidenceCardsViewed: this.evidenceCardsViewed.size, evidenceCardViewCount: this.evidenceCardViewCount } : {}),
-      ...(this.roomNumber === 6 ? { ambiguityCluesViewed: [...this.ambiguityCluesViewed], uniqueAmbiguityCluesViewed: this.ambiguityCluesViewed.size, responseScored: false } : {}),
+      ...(this.roomNumber === 6 ? { ambiguityScenarioId: this.ambiguityScenario?.scenarioId ?? null, ambiguityPrompt: this.ambiguityScenario?.prompt ?? null, ambiguityChoiceLabel: selectedOption === 3 ? "نامشخص" : this.ambiguityScenario?.interpretations?.[selectedOption] ?? null, ambiguityCluesViewed: [...this.ambiguityCluesViewed], uniqueAmbiguityCluesViewed: this.ambiguityCluesViewed.size, responseScored: false } : {}),
       ...(this.roomNumber === 7 ? { socialScenarioId: this.socialScenarioId, interpretationApproach: ["clarify", "neutral_interpretation", "infer_intention"][selectedOption] || "unspecified", responseScored: false } : {}),
       ...(this.roomNumber === 8 ? { selfReportScale: "four_level_ordinal", responseScored: false } : {}),
       rule: this.noGo ? "NO_GO" : this.rule,
