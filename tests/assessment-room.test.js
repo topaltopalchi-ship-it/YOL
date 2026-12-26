@@ -269,6 +269,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.uni
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.scoringStatus, "not_scored");
 assert.equal(Object.keys(report.assessmentRoomSummary).length, 20);
 assert.ok(Object.values(report.assessmentRoomSummary).every(room => typeof room.behavioralFocusFa === "string" && room.behavioralFocusFa.length > 10), "Every room must explain its measurable behavioral focus in Persian");
+assert.ok(Object.values(report.assessmentRoomSummary).every(room => typeof room.roomTitleFa === "string" && room.roomTitleFa.length > 2), "Every room must have a Persian title in the specialist report");
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.scenarioCount, 6);
 assert.ok(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.scenarioSummaries.every(scenario => scenario.prompt && scenario.clueDescriptions.length === 3 && scenario.selectedInterpretations.length === 1), "Persian report must preserve each ambiguity scenario, evidence and chosen interpretation");
 const searchResponses = logged.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_02");
