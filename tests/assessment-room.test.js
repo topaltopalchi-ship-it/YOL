@@ -84,6 +84,18 @@ assert.equal(routeQualityRoom.routeSolution[0].join(","), "4,0");
 assert.equal(routeQualityRoom.routeSolution.at(-1).join(","), "0,4");
 assert.ok(routeQualityRoom.routeSolution.every(([row, column]) => !routeQualityRoom.routeBlockedCells.has(row + "," + column)), "Room 4 computed route must avoid every wall");
 assert.equal(routeQualityRoom.routeOptimalLength, 8, "Each generated maze must expose its computed shortest path length");
+const spatialSolutions = [];
+for (let layoutIndex = 0; layoutIndex < routeQualityRoom.routeLayouts.length; layoutIndex += 1) {
+  routeQualityRoom.trialIndex = layoutIndex;
+  routeQualityRoom.setSpatialRouteForTrial();
+  spatialSolutions.push(routeQualityRoom.routeSolution.map(cell => cell.join(",")).join("|"));
+  assert.equal(routeQualityRoom.routeSolution.length - 1, routeQualityRoom.routeOptimalLength, "Computed optimal route must match its path length");
+  assert.ok(routeQualityRoom.routeSolution.every(([row, column]) => !routeQualityRoom.routeBlockedCells.has(row + "," + column)), "Every trial route must avoid blocked cells");
+  assert.ok(routeQualityRoom.routeLayouts[layoutIndex].every(cell => routeQualityRoom.objects["ASSESSMENT_ROUTE_NODE_" + cell.replace(",", "_")]), "Wall tiles must remain represented as visible, non-traversable scene objects");
+}
+assert.equal(new Set(spatialSolutions).size, 6, "All six Room 4 trials must have distinct optimal routes");
+routeQualityRoom.trialIndex = 0;
+routeQualityRoom.setSpatialRouteForTrial();
 routeQualityRoom.choose("ASSESSMENT_ROUTE_NODE_0_0");
 assert.equal(routeQualityRoom.routePath.length, 0, "route planning must require the marked start cell");
 routeQualityRoom.choose("ASSESSMENT_ROUTE_NODE_4_0");
