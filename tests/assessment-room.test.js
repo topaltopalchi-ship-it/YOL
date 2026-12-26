@@ -350,7 +350,9 @@ const clinicianHtml = fs.readFileSync(new URL("../game/clinician.html", import.m
 const clinicianScript = clinicianHtml.match(/<script>([\s\S]*?)<\/script>/i);
 assert.ok(clinicianScript, "clinician page must contain its application script");
 new vm.Script(clinicianScript[1], { filename: "game/clinician.html" });
-assert.match(clinicianHtml, /YOL Specialist Assessment Report/);
+assert.match(clinicianHtml, /گزارش فارسی ارزیابی YOL/);
+assert.match(clinicianHtml, /@page\{size:A4 portrait/);
+assert.match(clinicianHtml, /class="yol-report-table"/);
 assert.match(clinicianHtml, /id="apiUrl"/);
 assert.match(clinicianScript[1], /async function remoteLogin/);
 assert.match(clinicianScript[1], /async function openRemoteReport/);
