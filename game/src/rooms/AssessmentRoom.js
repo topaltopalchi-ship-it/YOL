@@ -1205,7 +1205,7 @@ export class AssessmentRoom {
       targetFrequency: this.roomNumber === 9 ? 0.75 : null,
       ...(this.roomNumber === 2 ? { searchSetSize: 12, targetFeature: "ring", targetLocationIndex: this.searchTargetIndex } : {}),
       ...(this.roomNumber === 4 ? { mazeId: "route-maze-v1", gridSize: 5, routeStart: [...this.routeStart], routeGoal: [...this.routeGoal], optimalRouteLength: this.routeOptimalLength } : {}),
-      ...(this.roomNumber === 5 ? { evidenceCardCount: 3, recheckEnabled: true } : {}),
+      ...(this.roomNumber === 5 ? { evidenceCardCount: 3, recheckEnabled: true, evidenceScenarioId: this.evidenceScenario?.scenarioId ?? null, evidenceQuestion: this.evidenceScenario?.question ?? null, evidenceChoices: this.evidenceScenario?.choices ?? [] } : {}),
       ...(this.roomNumber === 6 ? { ambiguityCueCount: 3, responseScored: false } : {}),
       ...(this.roomNumber === 7 ? { socialScenarioId: this.socialScenarioId, responseScored: false } : {}),
       ...(this.roomNumber === 8 ? { selfReportScale: "four_level_ordinal", selfReportDimension: this.selfReportDimension, selfReportTimeframe: this.selfReportTimeframe, responseScored: false } : {}),
