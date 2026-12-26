@@ -1161,7 +1161,7 @@ export class AssessmentRoom {
       ? { ...CONSISTENCY_ITEMS[consistencyOrder[this.trialIndex]], repetitionIndex: this.trialIndex < 6 ? 1 : 2, formId: this.trialIndex < 6 ? "FORM_A" : "FORM_B" }
       : null;
     this.routeCosts = this.roomNumber === 4 ? [[4,2,5],[3,5,2],[2,4,3],[5,3,4],[3,2,4],[4,5,2]][this.trialIndex] : null;
-    this.expectedOption = this.roomNumber === 15 ? 1 : this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple" ? 1
+    this.expectedOption = this.roomNumber === 15 && !this.noGo ? 1 : this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple" ? 1
       : preferenceOnly || ambiguous || this.noGo || memoryTask || this.roomNumber === 2 || this.roomNumber === 4 || this.roomNumber === 8
       ? null
       : this.roomNumber === 4 ? this.routeCosts.indexOf(Math.min(...this.routeCosts))
@@ -1223,7 +1223,12 @@ export class AssessmentRoom {
          documentVisibilityAtTrialStart: typeof document !== "undefined" ? document.visibilityState || "unknown" : "unknown",
          deviceTimingCalibration: "not_calibrated"
        } : {}),
-      ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType, randomizedTrialIndex: this.trialIndex + 1 } : {}),
+      ...(this.responseInhibitionTrial ? {
+         responseInhibitionTrialType: this.responseInhibitionTrial.trialType,
+         responseWindowMs: this.responseInhibitionTrial.trialType === "go" ? 1800 : 1000,
+         randomizedTrialIndex: this.trialIndex + 1,
+         expectedResponse: this.responseInhibitionTrial.trialType === "go" ? "respond" : "withhold"
+       } : {}),
       distractorIndex: this.roomNumber === 11 ? (this.flankerCondition === "congruent" ? cueIndex : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null) : null,
       distractorCondition: this.flankerCondition,
       ...(this.roomNumber >= 1 && this.roomNumber <= 20 ? { interactionStation: ({1:"radar_color_target_selection",2:"visual_search_grid",3:"sequence_recall_spheres",4:"spatial_route_maze",5:"evidence_review_archive",6:"ambiguity_clue_scene",7:"social_interpretation_scene",8:"ordinal_self_report_scale",9:"sustained_attention_lane",10:"decision_consistency_cards",11:"flanker_arrow_array",12:"evidence_quality_and_confidence",13:"contingency_mapping_board",14:"variable_foreperiod_dial",15:"single_action_go_no_go_signal",16:"route_preference_paths",17:"delayed_reward_towers",18:"dual_attention_console",19:"rule_switching_board",20:"integrated_challenge_zones"}[this.roomNumber]) } : {}),
@@ -1399,7 +1404,11 @@ export class AssessmentRoom {
          timingQualityEligible: Number.isFinite(this.stimulusOnsetLatenessMs) && this.stimulusOnsetLatenessMs <= 100 && (typeof document === "undefined" || document.visibilityState !== "hidden"),
          timingQualityRule: "onset_lateness_le_100ms_and_document_not_hidden"
        } : {}),
-      ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType } : {}),
+      ...(this.responseInhibitionTrial ? {
+         responseInhibitionTrialType: this.responseInhibitionTrial.trialType,
+         responseWindowMs: this.responseInhibitionTrial.trialType === "go" ? 1800 : 1000,
+         expectedResponse: this.responseInhibitionTrial.trialType === "go" ? "respond" : "withhold"
+       } : {}),
       recheckCount: this.roomNumber === 5 ? this.recheckCount : undefined,
       ...(this.roomNumber === 5 ? { evidenceScenarioId: this.evidenceScenario?.scenarioId ?? null, evidenceQuestion: this.evidenceScenario?.question ?? null, evidenceChoiceLabel: this.evidenceScenario?.choices?.[selectedOption] ?? null, evidenceExpectedLabel: this.evidenceScenario?.choices?.[this.evidenceScenario.expectedOption] ?? null, evidenceCardsViewed: [...this.evidenceCardsViewed], evidenceCardLabels: [...this.evidenceCardsViewed].map(index => ["نمودار روند", "خلاصه متنی", "مقایسه عددی"][index]), uniqueEvidenceCardsViewed: this.evidenceCardsViewed.size, evidenceCardViewCount: this.evidenceCardViewCount } : {}),
       ...(this.roomNumber === 6 ? { ambiguityScenarioId: this.ambiguityScenario?.scenarioId ?? null, ambiguityPrompt: this.ambiguityScenario?.prompt ?? null, ambiguityChoiceLabel: selectedOption === 3 ? "نامشخص" : this.ambiguityScenario?.interpretations?.[selectedOption] ?? null, ambiguityCluesViewed: [...this.ambiguityCluesViewed], uniqueAmbiguityCluesViewed: this.ambiguityCluesViewed.size, responseScored: false } : {}),
