@@ -1185,6 +1185,7 @@ export class AssessmentRoom {
       roomId: this.roomId, trialIndex: this.trialIndex + 1, trialCount: this.trialCount,
       taskVersion: this.taskVersion, taskType: this.getTaskType(), rule: this.noGo ? "NO_GO" : this.rule,
       cueIndex: Number.isInteger(cueIndex) ? cueIndex : null,
+      stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
       responseScored: !preferenceOnly && !ambiguous && !this.noGo,
       informationQuality: this.uncertaintyTrial?.informationQuality || null,
       ...(this.ambiguityScenario ? { ambiguityScenarioId: this.ambiguityScenario.scenarioId } : {}),
