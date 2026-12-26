@@ -237,6 +237,15 @@ test("all twenty assessment rooms run in order and produce the final completion 
 
 
 test("clinician dashboard requires server authentication and labels local mode as a prototype", async ({ page }) => {
+  let loginRequests = 0;
+  await page.route("**/api/auth/login", async route => {
+    loginRequests += 1;
+    await route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "اعتبار ورود آزمایشی رد شد" })
+    });
+  });
   await page.goto("./clinician.html", { waitUntil: "domcontentloaded" });
   await expect(page).toHaveTitle(/YOL/);
   await expect(page.locator("body")).toContainText("حساب‌های مستقل متخصصان");
@@ -256,7 +265,7 @@ test("clinician dashboard requires server authentication and labels local mode a
   await page.locator("#pin").fill("YOL-reviewer-password-2026!");
   await page.locator("#login").click();
   expect(loginRequests).toBe(1);
-  await expect(page.locator("#authStatus")).toContainText("نشانی API را وارد کنید");
+  await expect(page.locator("#authStatus")).toContainText("اعتبار ورود آزمایشی رد شد");
   await expect(page.locator("#app")).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem("yol_local_specialist_auth_v2"))).toBeNull();
 
