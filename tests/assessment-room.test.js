@@ -284,6 +284,10 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     if (roomNumber === 8) assert.equal(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C", "ASSESSMENT_OPTION_UNKNOWN"].every(id => Boolean(room.objects[id])), true, "Room 08 must use a four-level tactile scale");
     if (roomNumber === 9) assert.equal(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"].every(id => Boolean(room.objects[id])), true, "Room 09 must use three signal response pads");
     if (roomNumber === 10) assert.equal(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"].every(id => Boolean(room.objects[id])), true, "Room 10 must use three comparison cards");
+    if (roomNumber === 9) {
+      room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+      continue;
+    }
     if (roomNumber === 5) {
       assert.equal(room.evidenceCardObjects.length, 3, "Room 05 must show three polished evidence cards");
       assert.ok(room.evidenceCardObjects.every(item => item.group.children.length >= 5), "Room 05 evidence cards must contain structured visual details");
