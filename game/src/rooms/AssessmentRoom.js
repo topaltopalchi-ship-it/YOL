@@ -45,7 +45,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.1", 9: "1.23.0", 10: "1.24.0", 11: "1.25.0", 12: "1.26.0", 13: "1.27.0", 14: "1.28.0", 15: "1.29.0", 16: "1.30.0", 17: "1.31.0", 18: "1.32.0", 19: "1.33.0", 20: "1.34.0" })[this.roomNumber] || "1.7.0";
+    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.1", 9: "1.23.1", 10: "1.24.0", 11: "1.25.0", 12: "1.26.0", 13: "1.27.0", 14: "1.28.0", 15: "1.29.0", 16: "1.30.0", 17: "1.31.0", 18: "1.32.0", 19: "1.33.0", 20: "1.34.0" })[this.roomNumber] || "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -1354,7 +1354,7 @@ export class AssessmentRoom {
       expectedOption: Number.isInteger(this.expectedOption) ? this.expectedOption : null,
       correct,
       responseType,
-      stimulusClass: this.roomNumber === 9 ? "target" : undefined,
+      stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : undefined,
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
       ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, selectedPreference: selectedOption, responseScored: false } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, selectedPreference: selectedOption, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {}),
