@@ -651,6 +651,14 @@ for (const phase of ["secondary_only", "dual"]) {
   assert.deepEqual(report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.phases[phase].expectedFlashCountDistribution, { 1: 2, 2: 2, 3: 2 });
 }
 assert.equal(report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.flashCountBalanceVerified, true);
+assert.equal(report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.flashPresentationIntegrityVerified, true);
+assert.equal(report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.flashPresentationIncompleteCount, 0);
+for (const phase of ["secondary_only", "dual"]) {
+  const phaseSummary = report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.phases[phase];
+  assert.equal(phaseSummary.observedFlashSequenceCount, 6);
+  assert.equal(phaseSummary.flashCountMatchCount, 6);
+  assert.equal(phaseSummary.visibleFlashSequenceCount, 6);
+}
 assert.deepEqual(report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.flashStimulusTiming, { pulseDurationMs: 120, intervalMs: 300, startDelayMs: 180, displayCalibration: "not_calibrated" });
 const room18Trials = logged.filter(event => event.roomId === "ROOM_18" && event.type === "ASSESSMENT_TRIAL_STARTED");
 assert.equal(room18Trials.length, 18);
