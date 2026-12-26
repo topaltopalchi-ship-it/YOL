@@ -47,8 +47,10 @@ export class BehaviorAnalyzer {
       const repeatedAgreementCount = repeatedPairs.filter(pair => pair[0].selectedOption === pair[1].selectedOption).length;
       const prematureResponseCount = events.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE" || event.type === "ASSESSMENT_PREMATURE_SECONDARY_RESPONSE").length;
       const omissionCount = events.filter(event =>
-        event.type === "ASSESSMENT_NO_RESPONSE" ||
         ["omitted_go_response", "omitted_response_timeout"].includes(event.responseType)
+      ).length;
+      const correctWithholdingCount = events.filter(event =>
+        event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.correct === true
       ).length;
       const commissionErrorCount = responses.filter(event =>
         event.responseType === "commission_error_on_no_go" ||
@@ -72,6 +74,7 @@ export class BehaviorAnalyzer {
           lateMeanResponseLatencyMs: meanOf(secondHalf),
           lateMinusEarlyLatencyMs: firstHalf.length && secondHalf.length ? meanOf(secondHalf) - meanOf(firstHalf) : null,
           omissionCount,
+          correctWithholdingCount,
           commissionErrorCount,
           prematureResponseCount,
           choiceChangeCount,
