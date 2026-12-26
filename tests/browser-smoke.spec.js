@@ -225,7 +225,7 @@ test("all twenty assessment rooms run in order and produce the final completion 
 test("clinician dashboard requires server authentication and labels local mode as a prototype", async ({ page }) => {
   await page.goto("./clinician.html", { waitUntil: "domcontentloaded" });
   await expect(page).toHaveTitle(/YOL/);
-  await expect(page.locator("body")).toContainText("حساب مستقل متخصص");
+  await expect(page.locator("body")).toContainText("حساب‌های مستقل متخصصان");
   await expect(page.locator("body")).toContainText("ساخت حساب مدیر اولیه");
   await expect(page.locator("#login")).toContainText("ورود با حساب متخصص");
   await expect(page.locator("#bootstrapAdmin")).toBeAttached();
