@@ -65,7 +65,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.1", 9: "1.23.1", 10: "1.24.0", 11: "1.25.1", 12: "1.26.1", 13: "1.27.0", 14: "1.28.0", 15: "1.29.0", 16: "1.30.0", 17: "1.31.0", 18: "1.32.0", 19: "1.33.0", 20: "1.34.0" })[this.roomNumber] || "1.7.0";
+    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.1", 9: "1.23.1", 10: "1.24.0", 11: "1.25.1", 12: "1.26.1", 13: "1.27.0", 14: "1.28.0", 15: "1.29.1", 16: "1.30.0", 17: "1.31.0", 18: "1.32.0", 19: "1.33.0", 20: "1.34.0" })[this.roomNumber] || "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -1297,7 +1297,7 @@ export class AssessmentRoom {
         : this.responseLatencyTrial.trialType === "simple"
           ? "به محض ظاهر شدن نشانه روشن، گزینه وسط را انتخاب کن."
           : "به محض ظاهر شدن نشانه رنگی، گزینه هم‌رنگ آن را انتخاب کن.";
-      else if (this.roomNumber === 15) hint.textContent = "در هر نوبت فقط به نشانه‌های رنگی پاسخ بده؛ وقتی نشانه تیره است هیچ گزینه‌ای را انتخاب نکن.";
+      else if (this.roomNumber === 15) hint.textContent = "چراغ سبز = پاسخ بده و دکمهٔ مرکزی را لمس کن؛ چراغ قرمز = پاسخ نده و هیچ گزینه‌ای را لمس نکن.";
       else if (this.roomNumber === 18) hint.textContent = this.dividedAttentionPhase === "primary_only" ? "خط پایه اول: فقط رنگ نشانه مرکزی را انتخاب کن." : this.dividedAttentionPhase === "secondary_only" ? "خط پایه دوم: تعداد چشمک‌های نشانه کناری را بشمار و گزارش کن." : "تکلیف هم‌زمان: رنگ مرکزی را انتخاب کن و تعداد چشمک‌های نشانه کناری را نیز گزارش کن.";
       else if (this.roomNumber === 19) hint.textContent = this.cognitiveFlexibilityRuleTransitionType === "switch" ? (this.rule === "MATCH_CUE" ? "قاعده جدید: گزینه هم‌رنگ نشانه را انتخاب کن." : "قاعده جدید: گزینه رنگ بعدی را انتخاب کن.") : (this.rule === "MATCH_CUE" ? "قاعده فعلی: گزینه هم‌رنگ نشانه را انتخاب کن." : "قاعده فعلی: گزینه رنگ بعدی را انتخاب کن.");
       else if (this.roomNumber === 20) hint.textContent = this.integratedCheckTrial.familyId === "attention_anchor" ? "بررسی یکپارچگی: نشانه مرکزی را با گزینه هم‌رنگ تطبیق بده." : this.integratedCheckTrial.familyId === "rule_mapping_anchor" ? "بررسی یکپارچگی: طبق قاعده معکوس، گزینه رنگ بعدی را انتخاب کن." : `بررسی یکپارچگی: نشانه مرکزی را دنبال کن و به نشانه کناری ${this.integratedCheckTrial.distractorCondition === "neutral" ? "خنثی" : this.integratedCheckTrial.distractorCondition === "congruent" ? "هم‌رنگ" : "متفاوت"} توجه نکن.`;
