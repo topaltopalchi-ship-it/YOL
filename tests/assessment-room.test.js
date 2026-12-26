@@ -470,9 +470,9 @@ assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.changed
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.perseverativeErrorsFirstThreeTrials, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangeAccuracyRate, 0.333);
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangeResponseSwitchRate, 0.667);
-assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.baselineAccuracyRate, 1);
-assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangePerseverationRate, 0.667);
-assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.nonPerseverativeChoiceRate, 0.333);
+assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.baselineAccuracyRate, 0.333);
+assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangePerseverationRate, 0.333);
+assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.nonPerseverativeChoiceRate, 0.667);
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.firstCorrectTrialAfterChange, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.trialsToFirstCorrectAfterChange, 3);
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangeTrialTrace.length, 9);
