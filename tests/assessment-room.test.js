@@ -527,6 +527,14 @@ assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.corr
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoCommissionErrorCount, 0);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.scheduleIntegrity, "expected_2_to_1_go_no_go_mix");
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoCommissionErrorCount, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goHitRate, 1);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goOmissionRate, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoCommissionRate, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.correctWithholdingRate, 1);
+const room15Trials = logged.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.roomId === "ROOM_15");
+assert.ok(room15Trials.filter(event => event.responseInhibitionTrialType === "go").every(event => event.expectedOption === 1 && event.responseWindowMs === 1800 && event.expectedResponse === "respond"));
+assert.ok(room15Trials.filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.expectedOption === null && event.responseWindowMs === 1000 && event.expectedResponse === "withhold"));
+assert.equal(new Set(room15Trials.map(event => event.randomizedTrialIndex)).size, 30);
 assert.equal(report.assessmentRoomSummary.ROOM_16.responseCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.scenarioCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.formACount, 6);
