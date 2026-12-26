@@ -1122,6 +1122,7 @@ export class AssessmentRoom {
     this.stimulusVisible = this.stimulusDelayMs === 0;
     this.trialStartedAt = this.stimulusVisible ? this.trialInitiatedAt : 0;
     this.stimulusOnsetLatenessMs = null;
+    this.documentVisibilityAtPresentation = "unknown";
     this.responseDeadline = 0;
     this.cue.visible = this.stimulusVisible;
     this.noGo = (this.roomNumber === 1 && this.trialIndex % 4 === 3) || (this.roomNumber === 9 && [2, 6, 9, 15, 20, 23, 27, 30].includes(this.trialIndex)) || (this.roomNumber === 15 && this.responseInhibitionTrial?.trialType === "no_go") || (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "catch");
@@ -1434,9 +1435,10 @@ export class AssessmentRoom {
          responseLatencyTrialType: this.responseLatencyTrial.trialType,
          foreperiodMs: this.responseLatencyTrial.foreperiodMs,
          stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs,
+         documentVisibilityAtPresentation: this.documentVisibilityAtPresentation,
          documentVisibilityAtResponse: typeof document !== "undefined" ? document.visibilityState || "unknown" : "unknown",
-         timingQualityEligible: Number.isFinite(this.stimulusOnsetLatenessMs) && this.stimulusOnsetLatenessMs <= 100 && (typeof document === "undefined" || document.visibilityState !== "hidden"),
-         timingQualityRule: "onset_lateness_le_100ms_and_document_not_hidden"
+         timingQualityEligible: Number.isFinite(this.stimulusOnsetLatenessMs) && this.stimulusOnsetLatenessMs <= 100 && this.documentVisibilityAtPresentation !== "hidden" && (typeof document === "undefined" || document.visibilityState !== "hidden"),
+         timingQualityRule: "onset_lateness_le_100ms_and_document_visible_at_presentation_and_response"
        } : {}),
       ...(this.responseInhibitionTrial ? {
          responseInhibitionTrialType: this.responseInhibitionTrial.trialType,
@@ -1682,8 +1684,9 @@ export class AssessmentRoom {
       this.noGoDeadline = this.noGo ? now + 1200 : 0;
       this.responseDeadline = this.noGo ? 0 : now + 1800;
       this.cue.visible = !this.noGo;
+      this.documentVisibilityAtPresentation = typeof document !== "undefined" ? document.visibilityState || "unknown" : "unknown";
       this.tracker.log("ASSESSMENT_STIMULUS_PRESENTED", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_LATENCY", taskVersion: this.taskVersion, stimulusDelayMs: this.stimulusDelayMs, foreperiodMs: this.responseLatencyTrial.foreperiodMs, responseLatencyTrialType: this.responseLatencyTrial.trialType, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs,
-       documentVisibilityAtPresentation: typeof document !== "undefined" ? document.visibilityState || "unknown" : "unknown",
+       documentVisibilityAtPresentation: this.documentVisibilityAtPresentation,
        deviceTimingCalibration: "not_calibrated",
        catchWindow: this.noGo });
       return;
