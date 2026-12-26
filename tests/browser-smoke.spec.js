@@ -64,9 +64,12 @@ async function completeAssessmentRoom(page, roomNumber) {
 
     if (roomNumber === 14 && !current.stimulusVisible) {
       await page.waitForFunction(
-        () => window.psychGame?.getAssessmentState?.()?.stimulusVisible === true,
-        null,
-        { timeout: 4000 }
+        previousIndex => {
+          const latest = window.psychGame?.getAssessmentState?.();
+          return latest && (latest.trialIndex > previousIndex || latest.stimulusVisible === true);
+        },
+        current.trialIndex,
+        { timeout: 8000, polling: 50 }
       );
       continue;
     }
