@@ -388,18 +388,22 @@ export class SpecialistReport {
         const clarificationCount = socialResponses.filter(event => event.interpretationApproach === "clarify").length;
         const neutralInterpretationCount = socialResponses.filter(event => event.interpretationApproach === "neutral_interpretation").length;
         const inferredIntentionCount = socialResponses.filter(event => event.interpretationApproach === "infer_intention").length;
-        const percentage = count => socialResponses.length ? Math.round(count / socialResponses.length * 1000) / 10 : null;
+        const approachCounts = { clarification: clarificationCount, neutralInterpretation: neutralInterpretationCount, inferredIntention: inferredIntentionCount };
+        const approachPercentages = socialResponses.length
+          ? Object.fromEntries(Object.entries(approachCounts).map(([key, count]) => [key, Math.round(count / socialResponses.length * 1000) / 10]))
+          : { clarification: null, neutralInterpretation: null, inferredIntention: null };
+        if (socialResponses.length) {
+          const largestApproach = Object.entries(approachCounts).sort((a, b) => b[1] - a[1])[0][0];
+          const roundedTotal = Object.values(approachPercentages).reduce((sum, value) => sum + value, 0);
+          approachPercentages[largestApproach] = Math.round((approachPercentages[largestApproach] + 100 - roundedTotal) * 10) / 10;
+        }
         return {
           scenarioCount: scenarioGroups.size,
           responseCount: socialResponses.length,
           clarificationCount,
           neutralInterpretationCount,
           inferredIntentionCount,
-          approachPercentages: {
-            clarification: percentage(clarificationCount),
-            neutralInterpretation: percentage(neutralInterpretationCount),
-            inferredIntention: percentage(inferredIntentionCount)
-          },
+          approachPercentages,
           scenarios: [...scenarioGroups.values()],
           scoringStatus: "not_scored",
           interpretationNote: "این انتخاب‌ها سبک پاسخ به موقعیت‌های فرضی را توصیف می‌کنند؛ هیچ پاسخ درست یا غلط و هیچ استنباط تشخیصی برای آن‌ها تعریف نشده است."
