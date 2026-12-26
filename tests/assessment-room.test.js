@@ -257,6 +257,10 @@ assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.complet
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.uniqueEvidenceCardCount, 3);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.uniqueClueCount, 3);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.scoringStatus, "not_scored");
+assert.equal(Object.keys(report.assessmentRoomSummary).length, 20);
+assert.ok(Object.values(report.assessmentRoomSummary).every(room => typeof room.behavioralFocusFa === "string" && room.behavioralFocusFa.length > 10), "Every room must explain its measurable behavioral focus in Persian");
+assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.scenarioCount, 6);
+assert.ok(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.scenarioSummaries.every(scenario => scenario.prompt && scenario.clueDescriptions.length === 3 && scenario.selectedInterpretations.length === 1), "Persian report must preserve each ambiguity scenario, evidence and chosen interpretation");
 const searchResponses = logged.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_02");
 assert.equal(searchResponses.length, 10);
 assert.ok(searchResponses.every(event => event.responseType === "visual_search_selection" && event.searchSetSize === 12 && event.targetFeature === "ring" && Number.isInteger(event.expectedOption)));
