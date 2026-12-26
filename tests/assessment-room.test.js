@@ -470,6 +470,13 @@ assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.changed
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.perseverativeErrorsFirstThreeTrials, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangeAccuracyRate, 0.333);
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangeResponseSwitchRate, 0.667);
+assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.baselineAccuracyRate, 1);
+assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangePerseverationRate, 0.667);
+assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.nonPerseverativeChoiceRate, 0.333);
+assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.firstCorrectTrialAfterChange, 12);
+assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.trialsToFirstCorrectAfterChange, 3);
+assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangeTrialTrace.length, 9);
+
 assert.ok(logged.some(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05"));
 assert.equal(report.assessmentRoomSummary.ROOM_05.recheckCount, 6);
 const evidenceViews = logged.filter(event => event.type === "ASSESSMENT_EVIDENCE_CARD_VIEWED" && event.roomId === "ROOM_05");
