@@ -514,6 +514,12 @@ assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.catchTr
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.correctCatchWithholdingCount, 4);
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.anticipatoryResponseCount, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.stimulusPresentationCount, 24);
+assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.rawValidResponseCount, 20);
+assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.timingEligibleResponseCount, 20);
+assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.timingExcludedResponseCount, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.deviceTimingCalibration, "not_calibrated");
+assert.ok(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.timingThresholdNote.includes("کالیبره"));
+
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goTrialCount, 20);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoTrialCount, 10);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goHitCount, 20);
