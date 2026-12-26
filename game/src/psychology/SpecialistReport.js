@@ -330,6 +330,42 @@ export class SpecialistReport {
           interpretationNote: "این انتخاب‌ها سبک پاسخ به موقعیت‌های فرضی را توصیف می‌کنند؛ هیچ پاسخ درست یا غلط و هیچ استنباط تشخیصی برای آن‌ها تعریف نشده است."
         };
       })() : null;
+      const decisionConsistencySummary = roomNumber === 10 ? (() => {
+        const byItem = new Map();
+        for (const response of responses.filter(event => event.itemId)) {
+          const pair = byItem.get(response.itemId) || [];
+          pair.push(response);
+          byItem.set(response.itemId, pair);
+        }
+        const itemComparisons = [...byItem.entries()].map(([itemId, pair]) => {
+          const first = pair.find(event => event.repetitionIndex === 1) || pair[0];
+          const second = pair.find(event => event.repetitionIndex === 2) || pair[1] || null;
+          return {
+            itemId,
+            firstForm: first?.formId ?? null,
+            secondForm: second?.formId ?? null,
+            firstChoice: Number.isInteger(first?.selectedOption) ? first.selectedOption : null,
+            secondChoice: Number.isInteger(second?.selectedOption) ? second.selectedOption : null,
+            agreement: second ? first.selectedOption === second.selectedOption : null,
+            firstCorrect: typeof first?.correct === "boolean" ? first.correct : null,
+            secondCorrect: typeof second?.correct === "boolean" ? second.correct : null,
+            firstLatencyMs: Number.isFinite(first?.responseLatencyMs) ? first.responseLatencyMs : null,
+            secondLatencyMs: Number.isFinite(second?.responseLatencyMs) ? second.responseLatencyMs : null
+          };
+        });
+        const completePairs = itemComparisons.filter(item => item.agreement !== null);
+        const agreementCount = completePairs.filter(item => item.agreement).length;
+        return {
+          itemPairCount: itemComparisons.length,
+          completePairCount: completePairs.length,
+          agreementCount,
+          disagreementCount: completePairs.length - agreementCount,
+          withinSessionAgreementRate: completePairs.length ? Math.round(agreementCount / completePairs.length * 1000) / 1000 : null,
+          itemComparisons,
+          scoringStatus: "descriptive_only",
+          interpretationNote: "توافق پاسخ‌ها فقط ثبات انتخاب در همین جلسه و در این تکلیف را توصیف می‌کند؛ ناسازگاری به‌تنهایی نشانه اختلال نیست."
+        };
+      })() : null;
       const selfReportSummary = roomNumber === 8 ? (() => {
         const selfReports = responses.filter(event => event.selfReportDimension);
         return {
@@ -520,6 +556,7 @@ export class SpecialistReport {
         informationQualitySummary,
         spatialPlanningSummary,
         repeatedCheckingSummary,
+        decisionConsistencySummary,
         ambiguityProcessingSummary,
         socialInterpretationSummary,
         selfReportSummary,
