@@ -535,6 +535,7 @@ const room15Trials = logged.filter(event => event.type === "ASSESSMENT_TRIAL_STA
 assert.ok(room15Trials.filter(event => event.responseInhibitionTrialType === "go").every(event => event.expectedOption === 1 && event.responseWindowMs === 1800 && event.expectedResponse === "respond"));
 assert.ok(room15Trials.filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.expectedOption === null && event.responseWindowMs === 1000 && event.expectedResponse === "withhold"));
 assert.equal(new Set(room15Trials.map(event => event.randomizedTrialIndex)).size, 30);
+assert.ok(room15Trials.every(event => event.taskVersion === "1.29.1"));
 assert.equal(report.assessmentRoomSummary.ROOM_16.responseCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.scenarioCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.formACount, 6);
