@@ -57,6 +57,17 @@ assert.equal(polishedOrbScene.children.filter(object => object.userData?.objectI
 
 const integrationEvents = [];
 const integrationTracker = { log(type, payload) { integrationEvents.push({ type, ...payload }); } };
+const dwellEvents = [];
+const dwellTracker = { log(type, payload) { dwellEvents.push({ type, ...payload }); } };
+const dwellInteraction = new InteractionSystem({}, dwellTracker);
+dwellInteraction.roomNumber = 5;
+dwellInteraction.lastLookedObject = "ASSESSMENT_EVIDENCE_CARD_0";
+dwellInteraction.lookStartTime = performance.now() - 120;
+dwellInteraction.setRoom({}, 6);
+assert.equal(dwellEvents[0].type, "OBJECT_LOOK_END");
+assert.equal(dwellEvents[0].roomId, "ROOM_05", "Dwell ending during a room transition must remain attributed to the previous room");
+const dwellReport = SpecialistReport.build({ events: dwellEvents });
+assert.equal(dwellReport.lookSummary[0].roomId, "ROOM_05", "Dwell duration must be attributable to the correct room in the report");
 
 const searchQualityEvents = [];
 const searchQualityRoom = new AssessmentRoom(scene, { log(type, payload) { searchQualityEvents.push({ type, ...payload }); } }, 2);
