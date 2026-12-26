@@ -513,7 +513,7 @@ const room5Responses = logged.filter(event => event.type === "ASSESSMENT_RESPONS
 assert.equal(room5Responses.length, 6);
 assert.ok(room5Responses.every(event => event.uniqueEvidenceCardsViewed === 3 && event.evidenceCardViewCount === 3));
 assert.ok(room5Responses.every(event => event.evidenceCardLabels.length === 3), "Room 05 must retain the semantic labels of reviewed evidence");
-assert.deepEqual(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.cardViewCounts, { "نمودار روند": 6, "خلاصه متنی": 6, "مقایسه عددی": 6 });
+assert.deepEqual(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.cardViewCounts, { "معیار تصمیم": 6, "داده‌های اصلی": 6, "اطلاعات تکمیلی": 6 });
 const ambiguityViews = logged.filter(event => event.type === "ASSESSMENT_AMBIGUITY_CLUE_INSPECTED" && event.roomId === "ROOM_06");
 assert.equal(ambiguityViews.length, 18);
 const room6Responses = logged.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_06");
