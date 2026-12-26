@@ -39,9 +39,9 @@ export class BehaviorAnalyzer {
       const choiceChangeCount = responseChoices.slice(1).filter((event, index) => event.selectedOption !== responseChoices[index].selectedOption).length;
       const repeatedItems = new Map();
       for (const response of responses.filter(event => event.itemId)) {
-        const pair = repeatedItems.get(event.itemId) || [];
+        const pair = repeatedItems.get(response.itemId) || [];
         pair.push(response);
-        repeatedItems.set(event.itemId, pair);
+        repeatedItems.set(response.itemId, pair);
       }
       const repeatedPairs = [...repeatedItems.values()].filter(pair => pair.length >= 2);
       const repeatedAgreementCount = repeatedPairs.filter(pair => pair[0].selectedOption === pair[1].selectedOption).length;
