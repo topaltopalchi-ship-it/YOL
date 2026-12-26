@@ -870,7 +870,9 @@ export class AssessmentRoom {
     if (clue?.material) { clue.material.emissiveIntensity = 0.42; clue.scale.setScalar(1.12); }
     this.tracker.log("ASSESSMENT_AMBIGUITY_CLUE_INSPECTED", {
       roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion,
-      trialIndex: this.trialIndex + 1, clueIndex: index, uniqueCluesViewed: this.ambiguityCluesViewed.size
+      trialIndex: this.trialIndex + 1, ambiguityScenarioId: this.ambiguityScenario?.scenarioId ?? null,
+      clueIndex: index, clueDescription: this.ambiguityScenario?.clues?.[index] ?? null,
+      uniqueCluesViewed: this.ambiguityCluesViewed.size
     });
   }
 
