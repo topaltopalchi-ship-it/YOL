@@ -423,6 +423,8 @@ export class SpecialistReport {
         const optimalSteps = paths.reduce((sum, event) => sum + (Number(event.optimalRouteLength) || 0), 0);
         return {
           completedPathCount: paths.length,
+          distinctMazeCount: new Set(paths.map(event => event.mazeId).filter(Boolean)).size,
+          mazeIds: [...new Set(paths.map(event => event.mazeId).filter(Boolean))],
           attemptedPathCount: startedTrials.length,
           routeCompletionRate: startedTrials.length ? Math.round(paths.length / startedTrials.length * 1000) / 1000 : null,
           meanRouteLength: mean("routeLength"),
