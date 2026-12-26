@@ -1716,7 +1716,7 @@ export class AssessmentRoom {
         }
       }
     }
-    if (this.noGo && !this.noGoRecorded && this.noGoDeadline > 0 && now >= this.noGoDeadline) {
+    if (this.noGo && !this.noGoRecorded && (this.roomNumber !== 14 || this.noGoDeadline > 0) && now >= this.noGoDeadline) {
       this.noGoRecorded = true;
       this.responses.push({ trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: null, correct: true, responseType: "correct_withholding", responseLatencyMs: null, rule: "NO_GO", ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "no_go" } : {}) });
       this.tracker.log("ASSESSMENT_NO_RESPONSE", {
