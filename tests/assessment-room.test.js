@@ -541,6 +541,10 @@ for (let position = 0; position < 3; position += 1) {
 }
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialInterpretationSummary.scenarioCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialInterpretationSummary.scoringStatus, "not_scored");
+const room7Distribution = report.assessmentRoomSummary.ROOM_07.socialInterpretationSummary;
+assert.equal(room7Distribution.clarificationCount + room7Distribution.neutralInterpretationCount + room7Distribution.inferredIntentionCount, 6);
+assert.equal(room7Distribution.approachPercentages.clarification + room7Distribution.approachPercentages.neutralInterpretation + room7Distribution.approachPercentages.inferredIntention, 100);
+assert.ok(Object.values(room7Distribution.approachPercentages).every(value => Number.isFinite(value) && value >= 0 && value <= 100));
 assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportSummary.responseCount, 3);
 assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportSummary.dimensions.length, 3);
 assert.ok(report.assessmentRoomSummary.ROOM_14.taskTypes.includes("RESPONSE_LATENCY"));
