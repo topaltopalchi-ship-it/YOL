@@ -354,6 +354,11 @@ export class AssessmentRoom {
       const match = id.match(/^ASSESSMENT_ROUTE_NODE_(\d+)_(\d+)$/);
       if (!match) return;
       const row = Number(match[1]), column = Number(match[2]);
+      if (this.routeBlockedCells.has(row + "," + column)) {
+        object.material.color.setHex(0x34434a);
+        object.material.emissive.setHex(0x000000);
+        return;
+      }
       const visited = this.routePath.some(([pathRow, pathColumn]) => pathRow === row && pathColumn === column);
       const color = visited ? 0xb8d0a6 : row === this.routeStart[0] && column === this.routeStart[1] ? 0x5ca6c8 : row === this.routeGoal[0] && column === this.routeGoal[1] ? 0xd3ad68 : 0x718b77;
       object.material.color.setHex(color);
