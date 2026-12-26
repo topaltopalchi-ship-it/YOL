@@ -293,6 +293,8 @@ assert.equal(report.assessmentRoomSummary.ROOM_10.taskVersion, "1.24.0");
 assert.equal(report.assessmentRoomSummary.ROOM_02.responseCount, 10);
 assert.equal(report.assessmentRoomSummary.ROOM_04.responseCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.completedPathCount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.distinctMazeCount, 6, "Room 4 report must identify all six distinct mazes completed");
+assert.equal(report.assessmentRoomSummary.ROOM_04.spatialPlanningSummary.mazeIds.length, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.uniqueEvidenceCardCount, 3);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.uniqueClueCount, 3);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityProcessingSummary.scoringStatus, "not_scored");
