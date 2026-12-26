@@ -301,15 +301,17 @@ export class AssessmentRoom {
   buildResponseOrbs(optionIds = OPTION_IDS) {
     const colors = [0x4d9fd2, 0xd58d55, 0x83a96e, 0x9b9ba8];
     const xPositions = optionIds.length === 3 ? [-1.35, 0, 1.35] : [-1.8, -0.6, 0.6, 1.8];
+    const pedestalGeometry = new THREE.CylinderGeometry(0.46, 0.52, 0.14, 32);
     const pedestalMaterial = new THREE.MeshStandardMaterial({ color: 0x18232b, metalness: 0.68, roughness: 0.32 });
+    const haloGeometry = new THREE.TorusGeometry(0.45, 0.024, 12, 48);
     optionIds.forEach((id, index) => {
       const color = colors[index];
       const x = xPositions[index];
-      const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.14, 32), pedestalMaterial.clone());
+      const pedestal = new THREE.Mesh(pedestalGeometry, pedestalMaterial);
       pedestal.position.set(x, 0.12, -5.0);
       this.scene.add(pedestal);
 
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.024, 12, 48),
+      const halo = new THREE.Mesh(haloGeometry,
         new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.28, metalness: 0.52, roughness: 0.28 }));
       halo.rotation.x = Math.PI / 2;
       halo.position.set(x, 0.22, -5.0);
