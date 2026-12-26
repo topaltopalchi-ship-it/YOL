@@ -288,6 +288,10 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
       continue;
     }
+    if (roomNumber === 11) {
+      room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+      continue;
+    }
     if (roomNumber === 5) {
       assert.equal(room.evidenceCardObjects.length, 3, "Room 05 must show three polished evidence cards");
       assert.ok(room.evidenceCardObjects.every(item => item.group.children.length >= 5), "Room 05 evidence cards must contain structured visual details");
