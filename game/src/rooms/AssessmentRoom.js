@@ -65,7 +65,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.2", 9: "1.23.1", 10: "1.24.0", 11: "1.25.1", 12: "1.26.2", 13: "1.27.0", 14: "1.28.0", 15: "1.29.2", 16: "1.30.1", 17: "1.31.1", 18: "1.32.1", 19: "1.33.1", 20: "1.34.1" })[this.roomNumber] || "1.7.0";
+    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.3", 9: "1.23.1", 10: "1.24.0", 11: "1.25.1", 12: "1.26.2", 13: "1.27.0", 14: "1.28.0", 15: "1.29.2", 16: "1.30.1", 17: "1.31.1", 18: "1.32.1", 19: "1.33.1", 20: "1.34.1" })[this.roomNumber] || "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -1333,7 +1333,7 @@ export class AssessmentRoom {
       else if (this.roomNumber === 7) {
         hint.textContent = this.socialScenarioText + " چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت. هیچ پاسخ درست یا غلطی وجود ندارد.";
       }
-      else if (this.roomNumber === 8) hint.textContent = ["خستگی خود را در همین لحظه گزارش کن: خیلی کم، کم، متوسط یا زیاد.","فشار روانی احساس‌شده در ۷ روز گذشته را گزارش کن: خیلی کم، کم، متوسط یا زیاد.","کیفیت خواب خود را در ۷ شب گذشته گزارش کن: خیلی ضعیف، ضعیف، متوسط یا خوب."][this.trialIndex];
+      else if (this.roomNumber === 8) hint.textContent = ["خستگی همین لحظه را از چپ به راست انتخاب کن: کم، متوسط، زیاد، خیلی زیاد.","فشار روانی ۷ روز گذشته را از چپ به راست انتخاب کن: کم، متوسط، زیاد، خیلی زیاد.","کیفیت خواب ۷ شب گذشته را از چپ به راست انتخاب کن: خیلی ضعیف، ضعیف، خوب، خیلی خوب."][this.trialIndex];
       else if (this.roomNumber === 10) hint.textContent = `کارت نشانه ${this.consistencyTrial.itemId.slice(-1)} را با یکی از سه نشان پایین تطبیق بده. همین کارت در نوبت دیگری دوباره ارائه می‌شود؛ پاسخ‌ها برای مقایسه تکرار ثبت می‌شوند.`;
       else hint.textContent = this.spec.prompt;
     }
