@@ -99,11 +99,20 @@ export class SpecialistPanel {
     const spatial = room.spatialPlanningSummary;
     if (spatial) sections.push(`<div class="scenario"><b>برنامه‌ریزی مسیر:</b> تکمیل مسیر ${this.format(spatial.completedPathCount)} از ${this.format(spatial.attemptedPathCount)}؛ میانگین گام‌ها ${this.format(spatial.meanRouteLength)}؛ گام اضافه ${this.format(spatial.meanDetourCount)}؛ کارایی مسیر ${this.format(spatial.routeEfficiencyPercent, "%")}.</div>`);
     const checking = room.repeatedCheckingSummary;
-    if (checking) sections.push(`<div class="scenario"><b>بازبینی اطلاعات:</b> ${this.format(checking.totalReviewActions)} بار مشاهده کارت؛ ${this.format(checking.uniqueEvidenceCardCount)} کارت یکتا؛ میانگین ${this.format(checking.meanReviewActionsPerTrial)} بازبینی در هر موقعیت.</div>`);
+    if (checking) sections.push(`<div class="scenario"><b>بازبینی اطلاعات:</b> ${this.format(checking.totalReviewActions)} بار مشاهده کارت؛ ${this.format(checking.uniqueEvidenceCardCount)} کارت یکتا؛ میانگین ${this.format(checking.meanReviewActionsPerTrial)} بازبینی در هر موقعیت. توزیع مشاهده: ${Object.entries(checking.cardViewCounts || {}).map(([label, count]) => `${this.escape(label)} ${this.format(count)} بار`).join("؛ ")}.</div>`);
     const ambiguity = room.ambiguityProcessingSummary;
     if (ambiguity) {
       const scenarios = (ambiguity.scenarioSummaries || []).map(item => `<div class="scenario"><b>${this.escape(item.scenarioId)}:</b> ${this.escape(item.prompt || "سناریو")}<br><span>سرنخ‌های بررسی‌شده: ${this.escape((item.clueDescriptions || []).join("؛ ") || "ثبت نشده")}</span><br><span>انتخاب ثبت‌شده: ${this.escape((item.selectedInterpretations || []).join("، ") || "ثبت نشده")}</span></div>`).join("");
       sections.push(`<div><b>موقعیت‌های مبهم:</b> ${this.format(ambiguity.scenarioCount)} موقعیت؛ ${this.format(ambiguity.clueInspectionCount)} بار بررسی سرنخ؛ ${this.format(ambiguity.uncertaintyAcknowledgedCount)} انتخاب «نامشخص». ${scenarios}</div>`);
+    }
+    if (room.socialInterpretationSummary) {
+      const labels = { clarify: "درخواست توضیح", neutral_interpretation: "برداشت خنثی", infer_intention: "حدس درباره نیت" };
+      const scenarios = (room.socialInterpretationSummary.scenarios || []).map(item => `<div class="scenario">${this.escape(item.prompt || item.scenarioId)}<br>انتخاب: ${this.escape(labels[item.choice] || "ثبت‌نشده")}</div>`).join("");
+      sections.push(`<div><b>تفسیر موقعیت‌های اجتماعی:</b> درخواست توضیح ${this.format(room.socialInterpretationSummary.clarificationCount)}؛ برداشت خنثی ${this.format(room.socialInterpretationSummary.neutralInterpretationCount)}؛ حدس درباره نیت ${this.format(room.socialInterpretationSummary.inferredIntentionCount)}. این بخش امتیاز درست و غلط ندارد.${scenarios}</div>`);
+    }
+    if (room.selfReportSummary) {
+      const dimensions = (room.selfReportSummary.dimensions || []).map(item => `${this.escape(item.dimension)}: ${this.escape(item.selectedLevel || "ثبت‌نشده")}`).join("؛ ");
+      sections.push(`<div class="scenario"><b>خوداظهاری:</b> ${dimensions || "پاسخی ثبت نشده است."} این داده‌ها خوداظهاری هستند.</div>`);
     }
     if (room.flankerConditionSummary) {
       const labels = { congruent: "همسو", incongruent: "ناهمسو", neutral: "خنثی" };
