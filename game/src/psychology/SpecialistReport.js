@@ -330,6 +330,30 @@ export class SpecialistReport {
           interpretationNote: "این انتخاب‌ها سبک پاسخ به موقعیت‌های فرضی را توصیف می‌کنند؛ هیچ پاسخ درست یا غلط و هیچ استنباط تشخیصی برای آن‌ها تعریف نشده است."
         };
       })() : null;
+      const sustainedAttentionSummary = roomNumber === 9 ? (() => {
+        const targetTrials = startedTrials.filter(event => event.stimulusClass === "target");
+        const nonTargetTrials = startedTrials.filter(event => event.stimulusClass === "non_target");
+        const targetResponses = responses.filter(event => event.stimulusClass === "target");
+        const nonTargetResponses = responses.filter(event => event.stimulusClass === "non_target");
+        const correctHits = targetResponses.filter(event => event.correct === true).length;
+        const falseAlarms = nonTargetResponses.filter(event => event.correct === false).length;
+        const correctWithholding = roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.stimulusClass === "non_target" && event.correct === true).length;
+        const latencies = targetResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite).sort((a, b) => a - b);
+        const medianLatencyMs = latencies.length ? (latencies.length % 2 ? latencies[Math.floor(latencies.length / 2)] : Math.round((latencies[latencies.length / 2 - 1] + latencies[latencies.length / 2]) / 2)) : null;
+        return {
+          targetTrialCount: targetTrials.length,
+          nonTargetTrialCount: nonTargetTrials.length,
+          hitCount: correctHits,
+          targetResponseCount: targetResponses.length,
+          hitRate: targetTrials.length ? Math.round(correctHits / targetTrials.length * 1000) / 1000 : null,
+          falseAlarmCount: falseAlarms,
+          correctWithholdingCount: correctWithholding,
+          nonTargetWithholdingRate: nonTargetTrials.length ? Math.round(correctWithholding / nonTargetTrials.length * 1000) / 1000 : null,
+          medianTargetResponseLatencyMs: medianLatencyMs,
+          scoringStatus: "descriptive_only",
+          interpretationNote: "نرخ کشف هدف، پاسخ اشتباه به غیرهدف و زمان واکنش فقط عملکرد همین تکلیف را توصیف می‌کنند؛ معیار تشخیصی نیستند."
+        };
+      })() : null;
       const decisionConsistencySummary = roomNumber === 10 ? (() => {
         const byItem = new Map();
         for (const response of responses.filter(event => event.itemId)) {
@@ -556,6 +580,7 @@ export class SpecialistReport {
         informationQualitySummary,
         spatialPlanningSummary,
         repeatedCheckingSummary,
+        sustainedAttentionSummary,
         decisionConsistencySummary,
         ambiguityProcessingSummary,
         socialInterpretationSummary,
