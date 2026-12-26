@@ -111,7 +111,8 @@ export class SpecialistPanel {
     if (room.socialInterpretationSummary) {
       const labels = { clarify: "درخواست توضیح", neutral_interpretation: "برداشت خنثی", infer_intention: "حدس درباره نیت" };
       const scenarios = (room.socialInterpretationSummary.scenarios || []).map(item => `<div class="scenario">${this.escape(item.prompt || item.scenarioId)}<br>انتخاب: ${this.escape(labels[item.choice] || "ثبت‌نشده")}</div>`).join("");
-      sections.push(`<div><b>تفسیر موقعیت‌های اجتماعی:</b> درخواست توضیح ${this.format(room.socialInterpretationSummary.clarificationCount)}؛ برداشت خنثی ${this.format(room.socialInterpretationSummary.neutralInterpretationCount)}؛ حدس درباره نیت ${this.format(room.socialInterpretationSummary.inferredIntentionCount)}. این بخش امتیاز درست و غلط ندارد.${scenarios}</div>`);
+      const percentages = room.socialInterpretationSummary.approachPercentages || {};
+      sections.push(`<div><b>تفسیر موقعیت‌های اجتماعی:</b> درخواست توضیح ${this.format(room.socialInterpretationSummary.clarificationCount)} (${this.format(percentages.clarification)}٪)؛ برداشت خنثی ${this.format(room.socialInterpretationSummary.neutralInterpretationCount)} (${this.format(percentages.neutralInterpretation)}٪)؛ حدس درباره نیت ${this.format(room.socialInterpretationSummary.inferredIntentionCount)} (${this.format(percentages.inferredIntention)}٪). این درصدها فقط سهم هر نوع انتخاب در همین ۶ موقعیت را نشان می‌دهند و معیار تشخیصی یا ویژگی پایدار شخصیت نیستند. هیچ پاسخ درست یا غلطی وجود ندارد.${scenarios}</div>`);
     }
     if (room.selfReportSummary) {
       const dimensions = (room.selfReportSummary.dimensions || []).map(item => `${this.escape(item.dimension)} (${this.escape(item.timeframe || "بازه زمانی ثبت‌نشده")}): ${this.escape(item.selectedLevel || "ثبت‌نشده")}`).join("؛ ");
