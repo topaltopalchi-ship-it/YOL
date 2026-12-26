@@ -86,7 +86,7 @@ assert.ok(evidenceReviewEvents.filter(event => event.type === "ASSESSMENT_EVIDEN
 const selfReportEvents = [];
 const selfReportRoom = new AssessmentRoom(scene, { log(type, payload) { selfReportEvents.push({ type, ...payload }); } }, 8);
 selfReportRoom.start();
-for (const option of ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_D"]) selfReportRoom.choose(option);
+for (const option of ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_UNKNOWN"]) selfReportRoom.choose(option);
 const selfReportResponses = selfReportEvents.filter(event => event.type === "ASSESSMENT_RESPONSE");
 assert.deepEqual(selfReportResponses.map(event => event.selfReportTimeframe), ["در همین لحظه", "در ۷ روز گذشته", "در ۷ شب گذشته"]);
 assert.deepEqual(selfReportResponses.map(event => event.selectedOption), [0, 1, 3], "Room 8 must expose all four ordinal levels");
