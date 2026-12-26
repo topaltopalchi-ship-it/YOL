@@ -385,12 +385,21 @@ export class SpecialistReport {
           group.choice = response.interpretationApproach || "unspecified";
           scenarioGroups.set(scenarioId, group);
         }
+        const clarificationCount = socialResponses.filter(event => event.interpretationApproach === "clarify").length;
+        const neutralInterpretationCount = socialResponses.filter(event => event.interpretationApproach === "neutral_interpretation").length;
+        const inferredIntentionCount = socialResponses.filter(event => event.interpretationApproach === "infer_intention").length;
+        const percentage = count => socialResponses.length ? Math.round(count / socialResponses.length * 1000) / 10 : null;
         return {
           scenarioCount: scenarioGroups.size,
           responseCount: socialResponses.length,
-          clarificationCount: socialResponses.filter(event => event.interpretationApproach === "clarify").length,
-          neutralInterpretationCount: socialResponses.filter(event => event.interpretationApproach === "neutral_interpretation").length,
-          inferredIntentionCount: socialResponses.filter(event => event.interpretationApproach === "infer_intention").length,
+          clarificationCount,
+          neutralInterpretationCount,
+          inferredIntentionCount,
+          approachPercentages: {
+            clarification: percentage(clarificationCount),
+            neutralInterpretation: percentage(neutralInterpretationCount),
+            inferredIntention: percentage(inferredIntentionCount)
+          },
           scenarios: [...scenarioGroups.values()],
           scoringStatus: "not_scored",
           interpretationNote: "این انتخاب‌ها سبک پاسخ به موقعیت‌های فرضی را توصیف می‌کنند؛ هیچ پاسخ درست یا غلط و هیچ استنباط تشخیصی برای آن‌ها تعریف نشده است."
