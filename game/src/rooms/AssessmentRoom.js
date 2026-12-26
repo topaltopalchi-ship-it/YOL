@@ -961,7 +961,7 @@ export class AssessmentRoom {
     if (item) { item.cardMaterial.emissive.setHex(0x526d50); item.cardMaterial.emissiveIntensity = 0.16; }
     this.tracker.log("ASSESSMENT_EVIDENCE_CARD_VIEWED", {
       roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion,
-      trialIndex: this.trialIndex + 1, cardIndex: index, cardLabel: ["نمودار روند", "خلاصه متنی", "مقایسه عددی"][index], viewCount: this.evidenceCardViewCount,
+      trialIndex: this.trialIndex + 1, cardIndex: index, cardLabel: ["معیار تصمیم", "داده‌های اصلی", "اطلاعات تکمیلی"][index], viewCount: this.evidenceCardViewCount,
       uniqueCardsViewed: this.evidenceCardsViewed.size,
       evidenceScenarioId: this.evidenceScenario?.scenarioId ?? null,
       evidenceContent: this.evidenceScenario?.cards?.[index] ?? null
@@ -1441,7 +1441,7 @@ export class AssessmentRoom {
          expectedResponse: this.responseInhibitionTrial.trialType === "go" ? "respond" : "withhold"
        } : {}),
       recheckCount: this.roomNumber === 5 ? this.recheckCount : undefined,
-      ...(this.roomNumber === 5 ? { evidenceScenarioId: this.evidenceScenario?.scenarioId ?? null, evidenceQuestion: this.evidenceScenario?.question ?? null, evidenceChoiceLabel: this.evidenceScenario?.choices?.[selectedOption] ?? null, evidenceExpectedLabel: this.evidenceScenario?.choices?.[this.evidenceScenario.expectedOption] ?? null, evidenceCardsViewed: [...this.evidenceCardsViewed], evidenceCardLabels: [...this.evidenceCardsViewed].map(index => ["نمودار روند", "خلاصه متنی", "مقایسه عددی"][index]), uniqueEvidenceCardsViewed: this.evidenceCardsViewed.size, evidenceCardViewCount: this.evidenceCardViewCount } : {}),
+      ...(this.roomNumber === 5 ? { evidenceScenarioId: this.evidenceScenario?.scenarioId ?? null, evidenceQuestion: this.evidenceScenario?.question ?? null, evidenceChoiceLabel: this.evidenceScenario?.choices?.[selectedOption] ?? null, evidenceExpectedLabel: this.evidenceScenario?.choices?.[this.evidenceScenario.expectedOption] ?? null, evidenceCardsViewed: [...this.evidenceCardsViewed], evidenceCardLabels: [...this.evidenceCardsViewed].map(index => ["معیار تصمیم", "داده‌های اصلی", "اطلاعات تکمیلی"][index]), uniqueEvidenceCardsViewed: this.evidenceCardsViewed.size, evidenceCardViewCount: this.evidenceCardViewCount } : {}),
       ...(this.roomNumber === 6 ? { ambiguityScenarioId: this.ambiguityScenario?.scenarioId ?? null, ambiguityPrompt: this.ambiguityScenario?.prompt ?? null, ambiguityChoiceLabel: selectedOption === 3 ? "نامشخص" : this.ambiguityScenario?.interpretations?.[selectedOption] ?? null, ambiguityCluesViewed: [...this.ambiguityCluesViewed], uniqueAmbiguityCluesViewed: this.ambiguityCluesViewed.size, responseScored: false } : {}),
       ...(this.roomNumber === 7 ? { socialScenarioId: this.socialScenarioId, socialScenarioText: this.socialScenarioText, interpretationApproach: ["clarify", "neutral_interpretation", "infer_intention"][selectedOption] || "unspecified", responseScored: false } : {}),
       ...(this.roomNumber === 8 ? { selfReportScale: "four_level_ordinal", selfReportDimension: this.selfReportDimension, selfReportTimeframe: this.selfReportTimeframe, selfReportLabel: (this.trialIndex === 2 ? ["خیلی ضعیف", "ضعیف", "خوب", "خیلی خوب"] : ["کم", "متوسط", "زیاد", "خیلی زیاد"])[selectedOption] || null, responseScored: false } : {}),
