@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("clinician can create and use a local account on this device", async ({ page }) => {
   await page.goto("clinician.html", { waitUntil: "networkidle" });
+  await page.locator("details").filter({ hasText: "ورود محلی آزمایشی" }).locator("summary").click();
   await expect(page.locator("#authCard")).toBeVisible();
 
   const username = "specialist-test";
@@ -33,6 +34,7 @@ test("clinician can create and use a local account on this device", async ({ pag
 
 test("patient and session rows open when tapped", async ({ page }) => {
   await page.goto("clinician.html", { waitUntil: "networkidle" });
+  await page.locator("details").filter({ hasText: "ورود محلی آزمایشی" }).locator("summary").click();
   await page.locator("#username").fill("specialist-test");
   await page.locator("#pin").fill("local-test-password-123");
   await page.locator("#localLogin").click();
@@ -69,6 +71,7 @@ test("patient and session rows open when tapped", async ({ page }) => {
 
 test("specialist can import an offline YOL session file and open its report", async ({ page }) => {
   await page.goto("clinician.html", { waitUntil: "networkidle" });
+  await page.locator("details").filter({ hasText: "ورود محلی آزمایشی" }).locator("summary").click();
   await page.locator("#username").fill("specialist-import-test");
   await page.locator("#pin").fill("local-test-password-456");
   await page.locator("#localLogin").click();
@@ -204,6 +207,7 @@ test("specialist can connect to the protected API with an individual session tok
   });
 
   await page.goto("clinician.html", { waitUntil: "networkidle" });
+  await page.locator("details").filter({ hasText: "ورود محلی آزمایشی" }).locator("summary").click();
   await page.locator("#apiUrl").fill("https://api.yol.test");
   await page.locator("#username").fill("reviewer-one");
   await page.locator("#pin").fill("test-clinician-password-123");
