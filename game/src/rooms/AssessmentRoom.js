@@ -65,7 +65,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.1", 9: "1.23.1", 10: "1.24.0", 11: "1.25.1", 12: "1.26.1", 13: "1.27.0", 14: "1.28.0", 15: "1.29.1", 16: "1.30.1", 17: "1.31.1", 18: "1.32.1", 19: "1.33.0", 20: "1.34.0" })[this.roomNumber] || "1.7.0";
+    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.1", 9: "1.23.1", 10: "1.24.0", 11: "1.25.1", 12: "1.26.1", 13: "1.27.0", 14: "1.28.0", 15: "1.29.1", 16: "1.30.1", 17: "1.31.1", 18: "1.32.1", 19: "1.33.1", 20: "1.34.0" })[this.roomNumber] || "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -1249,7 +1249,7 @@ export class AssessmentRoom {
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
       ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, targetMapping: this.expectedOption } : {}),
       ...(this.roomNumber === 18 ? { dividedAttentionPhase: this.dividedAttentionPhase, expectedFlashCount: this.secondaryExpectedCount, flashPulseDurationMs: 120, flashIntervalMs: 300, flashSequenceStartDelayMs: 180 } : {}),
-      ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1 } : {}),
+      ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1, previousRule: this.trialIndex > 0 ? this.cognitiveFlexibilitySchedule[this.trialIndex - 1] : null } : {}),
       ...(this.integratedCheckTrial ? { integratedTaskFamily: this.integratedCheckTrial.familyId, anchorItemId: this.integratedCheckTrial.anchorItemId, formId: this.integratedCheckTrial.formId, distractorCondition: this.integratedCheckTrial.distractorCondition } : {}),
       targetFrequency: this.roomNumber === 9 ? 0.75 : null,
       ...(this.roomNumber === 2 ? { searchSetSize: 12, targetFeature: "ring", targetLocationIndex: this.searchTargetIndex } : {}),
@@ -1443,7 +1443,22 @@ export class AssessmentRoom {
       ...(this.uncertaintyTrial ? { informationQuality: this.uncertaintyTrial.informationQuality, uncertaintyScenarioId: this.uncertaintyTrial.id, uncertaintyPrompt: this.uncertaintyTrial.prompt, uncertaintyEvidence: this.uncertaintyTrial.evidence, uncertaintyChoiceLabel: selectedOption === 3 ? "نامشخص" : this.uncertaintyTrial.options[selectedOption] ?? null, uncertaintyExpectedLabel: this.uncertaintyTrial.expectedOption === 3 ? "نامشخص" : this.uncertaintyTrial.options[this.uncertaintyTrial.expectedOption] ?? null, responseScored: true } : {}),
       ...(this.roomNumber === 11 ? { distractorCondition: this.flankerCondition, flankerTargetDirection: this.expectedOption, flankerDistractorDirection: this.flankerCondition === "neutral" ? null : (this.flankerCondition === "congruent" ? this.expectedOption : (this.expectedOption + 1) % 3) } : {}),
       ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, perseverativeResponse: this.trialIndex >= 9 && selectedOption === 1, targetMapping: this.expectedOption } : {}),
-      ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1, perseverativeResponse: this.cognitiveFlexibilityRuleTransitionType === "switch" && selectedOption === (this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : (this.expectedOption + 1) % 3) } : {}),
+      ...(this.roomNumber === 19 ? (() => {
+         const cueOption = this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption;
+         const previousRule = this.trialIndex > 0 ? this.cognitiveFlexibilitySchedule[this.trialIndex - 1] : null;
+         const previousRuleExpectedOption = previousRule === "REVERSED_MATCH" ? (cueOption + 1) % 3 : previousRule === "MATCH_CUE" ? cueOption : null;
+         const perseverativeResponse = this.cognitiveFlexibilityRuleTransitionType === "switch" && selectedOption === previousRuleExpectedOption;
+         return {
+           ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType,
+           ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch",
+           ruleBlock: Math.floor(this.trialIndex / 3) + 1,
+           cueOption,
+           previousRule,
+           previousRuleExpectedOption,
+           perseverativeResponse,
+           switchErrorType: perseverativeResponse ? "previous_rule_response" : (this.cognitiveFlexibilityRuleTransitionType === "switch" && selectedOption !== this.expectedOption ? "other_incorrect_response" : null)
+         };
+       })() : {}),
       ...(this.integratedCheckTrial ? { integratedTaskFamily: this.integratedCheckTrial.familyId, anchorItemId: this.integratedCheckTrial.anchorItemId, formId: this.integratedCheckTrial.formId, distractorCondition: this.integratedCheckTrial.distractorCondition } : {})
     };
     this.responses.push(response);
