@@ -291,6 +291,20 @@ export class SpecialistReport {
             matchedAnchorAgreementRate: pairs.length ? Math.round(agreementCount / pairs.length * 1000) / 1000 : null
           }];
         }));
+        const distractorConditions = Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
+          const subset = responses.filter(event => event.integratedTaskFamily === "distractor_anchor" && event.distractorCondition === condition);
+          const validLatencies = subset.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+          return [condition, {
+            trialCount: startedTrials.filter(event => event.integratedTaskFamily === "distractor_anchor" && event.distractorCondition === condition).length,
+            responseCount: subset.length,
+            accuracyRate: subset.length ? Math.round(subset.filter(event => event.correct === true).length / subset.length * 1000) / 1000 : null,
+            meanResponseLatencyMs: validLatencies.length ? Math.round(validLatencies.reduce((sum, value) => sum + value, 0) / validLatencies.length) : null
+          }];
+        }));
+        const congruentAccuracy = distractorConditions.congruent.accuracyRate;
+        const incongruentAccuracy = distractorConditions.incongruent.accuracyRate;
+        const congruentLatency = distractorConditions.congruent.meanResponseLatencyMs;
+        const incongruentLatency = distractorConditions.incongruent.meanResponseLatencyMs;
         const allAnchors = new Map();
         for (const response of responses.filter(event => event.integratedTaskFamily)) {
           const key = `${response.integratedTaskFamily}:${response.anchorItemId}`;
@@ -303,7 +317,12 @@ export class SpecialistReport {
         return {
           trialCount: startedTrials.filter(event => event.integratedTaskFamily).length,
           responseCount: responses.filter(event => event.integratedTaskFamily).length,
+          familyBalanceVerified: familyIds.every(familyId => startedTrials.filter(event => event.integratedTaskFamily === familyId).length === 6),
           families,
+          distractorConditions,
+          incongruentAccuracyCost: congruentAccuracy !== null && incongruentAccuracy !== null ? Math.round((congruentAccuracy - incongruentAccuracy) * 1000) / 1000 : null,
+          incongruentLatencyCostMs: congruentLatency !== null && incongruentLatency !== null ? incongruentLatency - congruentLatency : null,
+          distractorConditionBalanceVerified: ["congruent", "incongruent", "neutral"].every(condition => distractorConditions[condition].trialCount === 2 && distractorConditions[condition].responseCount === 2),
           matchedAnchorPairCount: pairs.length,
           matchedAnchorAgreementCount: agreementCount,
           matchedAnchorAgreementRate: pairs.length ? Math.round(agreementCount / pairs.length * 1000) / 1000 : null,
