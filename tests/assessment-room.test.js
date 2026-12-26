@@ -541,6 +541,19 @@ assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.scena
 assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.formACount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.formBCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.matchedScenarioPairCount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.matchedPairAgreementCount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.scenarioOptionCounts.first + report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.scenarioOptionCounts.second + report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.scenarioOptionCounts.third, 12);
+const room16Trials = logged.filter(event => event.roomId === "ROOM_16" && event.type === "ASSESSMENT_TRIAL_STARTED");
+for (const scenarioId of new Set(room16Trials.map(event => event.scenarioId))) {
+  const pair = room16Trials.filter(event => event.scenarioId === scenarioId);
+  assert.equal(pair.length, 2);
+  const formA = pair.find(event => event.formId === "FORM_A");
+  const formB = pair.find(event => event.formId === "FORM_B");
+  assert.deepEqual(formB.presentedOptions, [...formA.presentedOptions].reverse());
+  assert.deepEqual(formB.canonicalOptionIndices, [2, 1, 0]);
+}
+const room16Responses = logged.filter(event => event.roomId === "ROOM_16" && event.type === "ASSESSMENT_RESPONSE");
+assert.ok(room16Responses.every(event => Number.isInteger(event.selectedPreference) && Number.isInteger(event.presentedPosition) && event.selectedOptionLabel));
 assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.preferenceOnly, true);
 assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.scoringStatus, "not_scored");
 assert.equal(logged.filter(event => event.roomId === "ROOM_16" && event.type === "ASSESSMENT_RESPONSE").every(event => event.correct === null && event.responseScored === false && event.scenarioId), true);
