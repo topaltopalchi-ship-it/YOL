@@ -183,10 +183,9 @@ test("mobile touch UI smoke test", async ({ browser }) => {
   expect(firstTrial?.roomNumber).toBe(1);
   expect(firstTrial?.noGo).toBe(false);
   const targetId = OPTION_IDS[firstTrial.expectedOption] || OPTION_IDS[0];
-  const targeted = await page.evaluate(id => window.psychGame?.targetObject?.(id) === true, targetId);
-  expect(targeted, "mobile touch test must be able to target a visible response").toBe(true);
-  await expect(page.locator("#pg-touch-interact")).toBeEnabled();
-  await page.locator("#pg-touch-interact").tap();
+  const screenPoint = await page.evaluate(id => window.psychGame?.getObjectScreenPosition?.(id) || null, targetId);
+  expect(screenPoint, "expected response must be positioned on the mobile screen").not.toBeNull();
+  await page.touchscreen.tap(screenPoint.x, screenPoint.y);
   await page.waitForFunction(
     previous => window.psychGame?.getAssessmentState?.()?.trialIndex > previous,
     firstTrial.trialIndex,
@@ -251,7 +250,7 @@ test("clinician dashboard requires server authentication and labels local mode a
   await page.locator("#username").fill("reviewer-one");
   await page.locator("#pin").fill("short");
   await page.locator("#login").click();
-  await expect(page.locator("#authStatus")).toContainText("حداقل ۱۲ نویسه");
+  await expect(page.locator("#authStatus")).toContainText("دست‌کم ۱۲ نویسه");
   expect(loginRequests).toBe(0);
 
   await page.locator("#pin").fill("YOL-reviewer-password-2026!");
