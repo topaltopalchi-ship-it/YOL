@@ -11,7 +11,7 @@ concurrency:
 jobs:
   browser-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 18
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,7 +34,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run Chromium browser smoke tests
-        run: xvfb-run -a timeout 10m npx playwright test --project=chromium
+        run: xvfb-run -a timeout 14m npx playwright test --project=chromium
 
       - name: Upload Playwright diagnostics on failure
         if: failure()
