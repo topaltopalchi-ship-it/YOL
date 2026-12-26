@@ -156,14 +156,19 @@ export class SpecialistPanel {
           ${this.metric("تعداد کوشش", room.startedTrialCount)}
           ${this.metric("پاسخ ثبت‌شده", room.responseCount)}
           ${this.metric("پاسخ درست", room.correctResponses)}
+          ${this.metric("درصد دقت", signals.accuracyRate === null ? null : signals.accuracyRate * 100, "%")}
           ${this.metric("پاسخ نادرست", room.incorrectResponses)}
           ${this.metric("پاسخ بدون امتیاز", room.unscoredResponses)}
           ${this.metric("عدم پاسخ", room.withheldResponses)}
+          ${this.metric("خودداری درست در نوبت منع", signals.correctWithholdingCount)}
+          ${this.metric("پاسخ حذف‌شده", signals.omissionCount)}
           ${this.metric("پاسخ پیش‌دستانه", room.prematureResponseCount)}
           ${this.metric("میانگین زمان پاسخ", room.meanResponseLatencyMs, " میلی‌ثانیه")}
           ${this.metric("میانه زمان پاسخ", signals.medianResponseLatencyMs, " میلی‌ثانیه")}
           ${this.metric("پراکندگی زمان پاسخ", signals.latencyStandardDeviationMs, " میلی‌ثانیه")}
+          ${this.metric("تغییر زمان در نیمه دوم نسبت به اول", signals.lateMinusEarlyLatencyMs, " میلی‌ثانیه")}
           ${this.metric("تغییر انتخاب متوالی", signals.choiceChangeCount)}
+          ${this.metric("توافق موارد تکراری", signals.repeatedItemAgreementRate === null ? null : signals.repeatedItemAgreementRate * 100, "%")}
           ${this.metric("خطای پاسخ در نوبت منع", signals.commissionErrorCount)}
         </div>
         ${this.renderRoomSpecific(room)}
