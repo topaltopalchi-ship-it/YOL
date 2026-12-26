@@ -274,6 +274,13 @@ window.psychGame = {
   interactAt: (x, y) => interaction.interactAt(x, y),
   getPlayerCode: () => session.getPlayerCode(),
   ...(browserSmoke ? {
+    targetObject: (objectId) => {
+      const target = interaction.interactables.find((object) => object?.userData?.objectId === objectId);
+      if (!target) return false;
+      interaction.currentTarget = target;
+      window.dispatchEvent(new CustomEvent("psychgame-target", { detail: { objectId } }));
+      return true;
+    },
     interactObject: (objectId) => {
       const target = interaction.interactables.find((object) => object?.userData?.objectId === objectId);
       if (!target) return false;
