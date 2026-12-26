@@ -65,7 +65,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.1", 9: "1.23.1", 10: "1.24.0", 11: "1.25.1", 12: "1.26.1", 13: "1.27.0", 14: "1.28.0", 15: "1.29.1", 16: "1.30.0", 17: "1.31.0", 18: "1.32.0", 19: "1.33.0", 20: "1.34.0" })[this.roomNumber] || "1.7.0";
+    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.1", 6: "1.20.0", 7: "1.21.0", 8: "1.22.1", 9: "1.23.1", 10: "1.24.0", 11: "1.25.1", 12: "1.26.1", 13: "1.27.0", 14: "1.28.0", 15: "1.29.1", 16: "1.30.1", 17: "1.31.0", 18: "1.32.0", 19: "1.33.0", 20: "1.34.0" })[this.roomNumber] || "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -1094,7 +1094,11 @@ export class AssessmentRoom {
       this.selfReportDimension = ["خستگی فعلی", "فشار روانی احساس‌شده", "کیفیت خواب اخیر"][this.trialIndex] || null;
       this.selfReportTimeframe = ["در همین لحظه", "در ۷ روز گذشته", "در ۷ شب گذشته"][this.trialIndex] || null;
     }
-    this.approachAvoidanceTrial = this.roomNumber === 16 ? this.approachAvoidanceSchedule[this.trialIndex] : null;
+    this.approachAvoidanceTrial = this.roomNumber === 16 ? (() => {
+      const scheduled = this.approachAvoidanceSchedule[this.trialIndex];
+      const canonicalOptionIndices = scheduled.formId === "FORM_B" ? [2, 1, 0] : [0, 1, 2];
+      return { ...scheduled, options: canonicalOptionIndices.map(index => scheduled.options[index]), canonicalOptionIndices };
+    })() : null;
     this.delayChoiceTrial = this.roomNumber === 17 ? this.delayChoiceSchedule[this.trialIndex] : null;
     if (this.roomNumber === 17) this.refreshDelayChoiceStation();
     this.responseInhibitionTrial = this.roomNumber === 15 ? this.responseInhibitionSchedule[this.trialIndex] : null;
@@ -1248,7 +1252,7 @@ export class AssessmentRoom {
       ...(this.roomNumber === 8 ? { selfReportScale: "four_level_ordinal", selfReportDimension: this.selfReportDimension, selfReportTimeframe: this.selfReportTimeframe, responseScored: false } : {}),
       ...(this.roomNumber === 9 ? { sustainedAttentionLane: "continuous_signal_stream", targetFrequency: 0.75 } : {}),
       ...(this.roomNumber === 10 ? { repeatedDecisionCard: true, responseScored: true, comparisonForm: this.consistencyTrial.formId } : {}),
-      ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, responseScored: false, preferenceOnly: true } : {}),
+      ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, presentedOptions: [...this.approachAvoidanceTrial.options], canonicalOptionIndices: [...this.approachAvoidanceTrial.canonicalOptionIndices], responseScored: false, preferenceOnly: true } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {})
     });
     if (this.distractorCue && this.roomNumber === 20 && this.integratedCheckTrial.familyId === "distractor_anchor") {
@@ -1393,7 +1397,7 @@ export class AssessmentRoom {
       responseType,
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : undefined,
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
-      ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, selectedPreference: selectedOption, responseScored: false } : {}),
+      ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, presentedPosition: selectedOption, selectedPreference: this.approachAvoidanceTrial.canonicalOptionIndices[selectedOption], selectedOptionLabel: this.approachAvoidanceTrial.options[selectedOption], responseScored: false, preferenceOnly: true } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, selectedPreference: selectedOption, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {}),
       responseLatencyMs,
       ...(this.responseLatencyTrial ? {
