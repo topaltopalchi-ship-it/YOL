@@ -49,6 +49,11 @@ globalThis.window = {
 
 const scene = { add() {}, remove() {} };
 const tracker = { log(type, payload) { logged.push({ type, ...payload }); } };
+const polishedOrbScene = new THREE.Scene();
+const polishedOrbRoom = new AssessmentRoom(polishedOrbScene, tracker, 5);
+polishedOrbRoom.start();
+assert.ok(polishedOrbRoom.objects.ASSESSMENT_OPTION_A, "Response options must remain interactive after visual polishing");
+assert.equal(polishedOrbScene.children.filter(object => object.userData?.objectId === "ASSESSMENT_OPTION_A" && object.geometry?.type === "TorusGeometry").length, 1, "Response option halo must preserve its selectable object ID");
 
 const integrationEvents = [];
 const integrationTracker = { log(type, payload) { integrationEvents.push({ type, ...payload }); } };
