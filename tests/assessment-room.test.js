@@ -96,6 +96,23 @@ assert.equal(focusedReviewReport.assessmentRoomSummary.ROOM_05.repeatedCheckingS
 assert.ok(focusedReviewReport.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scenarioResponses.every(item => item.question && item.selectedChoice && item.cardsViewed.length === 3));
 assert.deepEqual(focusedReviewReport.assessmentRoomSummary.ROOM_08.selfReportSummary.dimensions.map(item => item.timeframe), ["در همین لحظه", "در ۷ روز گذشته", "در ۷ شب گذشته"]);
 
+const sustainedAttentionEvents = [];
+const sustainedAttentionRoom = new AssessmentRoom(scene, { log(type, payload) { sustainedAttentionEvents.push({ type, ...payload }); } }, 9);
+sustainedAttentionRoom.start();
+const sustainedClasses = sustainedAttentionEvents.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED").map(event => event.stimulusClass);
+assert.equal(sustainedClasses.length, 32);
+assert.equal(sustainedClasses.filter(value => value === "non_target").length, 8);
+assert.equal(sustainedClasses.filter(value => value === "target").length, 24);
+for (let trial = 0; trial < 32; trial += 1) {
+  if (sustainedAttentionRoom.noGo) {
+    sustainedAttentionRoom.choose("ASSESSMENT_OPTION_A");
+    assert.equal(sustainedAttentionRoom.responses.at(-1).stimulusClass, "non_target", "Room 9 commission errors must be attributed to non-target trials");
+  } else {
+    sustainedAttentionRoom.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][sustainedAttentionRoom.expectedOption]);
+    assert.equal(sustainedAttentionRoom.responses.at(-1).stimulusClass, "target");
+  }
+}
+
 const searchQualityEvents = [];
 const searchQualityRoom = new AssessmentRoom(scene, { log(type, payload) { searchQualityEvents.push({ type, ...payload }); } }, 2);
 searchQualityRoom.start();
