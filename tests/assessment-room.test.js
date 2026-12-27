@@ -8,7 +8,7 @@ import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 import { BehaviorAnalyzer } from "../game/src/psychology/BehaviorAnalyzer.js";
 import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";
 const specialistPanelSource = fs.readFileSync(new URL("../game/src/ui/SpecialistPanel.js", import.meta.url), "utf8");
-assert.match(specialistPanelSource, /@page\s*\{\s*size:A4;\s*margin:12mm;/, "Specialist report printing must use A4 paper with defined margins");
+assert.match(specialistPanelSource, /@page\\s*\\{\\s*size:A4 landscape;\\s*margin:10mm;/, "Specialist report printing must use A4 paper with defined margins");
 assert.match(specialistPanelSource, /body > \*:not\(#pg-specialist-panel\)\s*\{\s*display:none !important;/, "Printing the specialist report must hide the game and all other body-level content");
 assert.match(specialistPanelSource, /#pg-specialist-panel \.report-actions\s*\{\s*display:none !important;/, "Print output must hide report controls");
 
@@ -432,7 +432,9 @@ assert.match(report.specialistReportFa.interpretationBoundary, /تشخیص مس�
 assert.match(specialistPanelSource, /direction: "rtl"/, "Specialist report UI must be right-to-left");
 assert.match(specialistPanelSource, /گزارش فارسی ارزیابی رفتاری/, "Specialist report UI must be Persian-first");
 assert.match(specialistPanelSource, /چاپ \/ ذخیره PDF/, "Persian specialist report must support print-to-PDF");
-assert.match(specialistPanelSource, /size:A4/, "Persian specialist report must use A4 print layout");
+assert.match(specialistPanelSource, /size:A4 landscape/, "The eleven-column specialist report must use landscape A4 for legibility");
+assert.match(specialistPanelSource, /thead \{ display:table-header-group; \}/, "Specialist report table headers must repeat on printed pages");
+assert.match(specialistPanelSource, /tr \{ break-inside:avoid; page-break-inside:avoid; \}/, "Specialist report table rows must not split across printed pages");
 assert.match(specialistPanelSource, /مکث روی هدف مرکزی/, "Persian report must include visual dwell observations");
 assert.match(specialistPanelSource, /تعامل‌های تکرارشده/, "Persian report must include repeated interaction observations");
 assert.match(specialistPanelSource, /کارت‌های بررسی‌شده/, "Persian report must show which evidence cards were reviewed");
