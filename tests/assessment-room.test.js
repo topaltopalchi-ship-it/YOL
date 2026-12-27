@@ -650,9 +650,9 @@ assert.ok(room17Starts.every(event => Array.isArray(event.presentedOptionOrder) 
 const room17OrderKeys = room17Starts.map(event => event.presentedOptionOrder.join(""));
 assert.equal(new Set(room17OrderKeys).size, 6, "all six option positions should be counterbalanced");
 for (const order of new Set(room17OrderKeys)) assert.equal(room17OrderKeys.filter(value => value === order).length, 2);
-const room17PositionCounts = [0, 0, 0];
-for (const event of room17Starts) event.presentedOptionOrder.forEach((canonicalIndex, position) => { if (canonicalIndex >= 0 && canonicalIndex < 3) room17PositionCounts[canonicalIndex] += 1; });
-assert.deepEqual(room17PositionCounts, [4, 4, 4], "each choice type should appear four times in each position");
+const room17PositionCounts = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+for (const event of room17Starts) event.presentedOptionOrder.forEach((canonicalIndex, position) => { if (canonicalIndex >= 0 && canonicalIndex < 3) room17PositionCounts[canonicalIndex][position] += 1; });
+assert.deepEqual(room17PositionCounts, [[4, 4, 4], [4, 4, 4], [4, 4, 4]], "each choice type should appear four times in each screen position");
 assert.ok(room17Responses.every(event => event.selectedPreference === event.presentedOptionOrder[event.presentedPosition]));
 assert.ok(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.positionBalanceVerified);
 assert.ok(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.choiceTrace.every(choice => Number.isInteger(choice.presentedPosition) && Number.isInteger(choice.canonicalOptionIndex)));
