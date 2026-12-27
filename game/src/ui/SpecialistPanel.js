@@ -44,7 +44,7 @@ export class SpecialistPanel {
         #pg-specialist-panel button { border:1px solid #b8c5ce; border-radius:8px; background:#fff; color:#1c3445; padding:9px 14px; font:inherit; cursor:pointer; }
         #pg-specialist-panel button.primary { background:#173b53; color:#fff; border-color:#173b53; }
         @media print {
-          @page { size:A4; margin:12mm; }
+          @page { size:A4 landscape; margin:10mm; }
           html, body { margin:0 !important; padding:0 !important; background:#fff !important; }
           body > *:not(#pg-specialist-panel) { display:none !important; }
           #pg-specialist-panel { position:static !important; overflow:visible !important; padding:0 !important; background:#fff !important; color:#111 !important; }
@@ -53,6 +53,9 @@ export class SpecialistPanel {
           #pg-specialist-panel .report-section, #pg-specialist-panel .room-card { box-shadow:none; break-inside:avoid; }
           #pg-specialist-panel .table-wrap { overflow:visible; }
           #pg-specialist-panel table { min-width:0; font-size:8px; }
+          #pg-specialist-panel thead { display:table-header-group; }
+          #pg-specialist-panel tr { break-inside:avoid; page-break-inside:avoid; }
+          #pg-specialist-panel th { position:static; }
           #pg-specialist-panel th, #pg-specialist-panel td { padding:4px 3px; }
         }
       </style>
