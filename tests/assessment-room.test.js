@@ -718,7 +718,13 @@ assert.equal(report.assessmentRoomSummary.ROOM_19.cognitiveFlexibilitySummary.in
 assert.equal(report.assessmentRoomSummary.ROOM_20.startedTrialCount, 18);
 assert.equal(report.assessmentRoomSummary.ROOM_20.responseCount, 18);
 assert.equal(report.assessmentRoomSummary.ROOM_20.integratedConsistencySummary.matchedAnchorPairCount, 9);
+assert.equal(report.assessmentRoomSummary.ROOM_20.integratedConsistencySummary.matchedAnchorIncompleteCount, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_20.integratedConsistencySummary.matchedAnchorBalanceVerified, true);
 assert.equal(report.assessmentRoomSummary.ROOM_20.integratedConsistencySummary.matchedAnchorAgreementCount, 9);
+const incompleteRoom20Events = logged.filter(event => !(event.roomId === "ROOM_20" && event.type === "ASSESSMENT_RESPONSE" && event.anchorItemId === "attention_anchor_A" && event.formId === "FORM_B"));
+const incompleteRoom20Report = SpecialistReport.build({ events: incompleteRoom20Events });
+assert.equal(incompleteRoom20Report.assessmentRoomSummary.ROOM_20.integratedConsistencySummary.matchedAnchorBalanceVerified, false);
+assert.equal(incompleteRoom20Report.assessmentRoomSummary.ROOM_20.integratedConsistencySummary.matchedAnchorIncompleteCount, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_20.integratedConsistencySummary.familyBalanceVerified, true);
 assert.equal(report.assessmentRoomSummary.ROOM_20.integratedConsistencySummary.distractorConditionBalanceVerified, true);
 assert.deepEqual(Object.fromEntries(Object.entries(report.assessmentRoomSummary.ROOM_20.integratedConsistencySummary.distractorConditions).map(([key, value]) => [key, value.trialCount])), { congruent: 2, incongruent: 2, neutral: 2 });
