@@ -488,7 +488,7 @@ export class SpecialistReport {
       })() : null;
       const delayChoiceSummary = roomNumber === 17 ? (() => {
         const choices = responses.filter(event => event.responseType === "preference_choice");
-        const optionCounts = { immediate: choices.filter(event => event.selectedOption === 0).length, shortDelay: choices.filter(event => event.selectedOption === 1).length, longDelay: choices.filter(event => event.selectedOption === 2).length };
+        const optionCounts = { immediate: choices.filter(event => event.selectedPreference === 0).length, shortDelay: choices.filter(event => event.selectedPreference === 1).length, longDelay: choices.filter(event => event.selectedPreference === 2).length };
         const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
         const conditions = new Set(startedTrials.map(event => event.conditionId).filter(Boolean));
         return {
@@ -502,7 +502,7 @@ export class SpecialistReport {
             shortDelay: choices.filter(event => event.selectedPreference === 1).length,
             longDelay: choices.filter(event => event.selectedPreference === 2).length
           },
-          choiceTrace: choices.map(event => ({ conditionId: event.conditionId, selectedOptionLabel: event.selectedOptionLabel || null, selectedAmount: Number.isFinite(Number(event.selectedAmount)) ? Number(event.selectedAmount) : null, selectedDelay: event.selectedDelay || null, premiumVsImmediatePercent: Number.isFinite(Number(event.premiumVsImmediatePercent)) ? Number(event.premiumVsImmediatePercent) : null })),
+          choiceTrace: choices.map(event => ({ conditionId: event.conditionId, selectedOptionLabel: event.selectedOptionLabel || null, selectedAmount: Number.isFinite(Number(event.selectedAmount)) ? Number(event.selectedAmount) : null, selectedDelay: event.selectedDelay || null, presentedPosition: Number.isInteger(event.presentedPosition) ? event.presentedPosition : null, canonicalOptionIndex: Number.isInteger(event.selectedPreference) ? event.selectedPreference : null, presentedOptionOrder: Array.isArray(event.presentedOptionOrder) ? event.presentedOptionOrder : null, premiumVsImmediatePercent: Number.isFinite(Number(event.premiumVsImmediatePercent)) ? Number(event.premiumVsImmediatePercent) : null })),
           hypotheticalOnly: true, scoringStatus: "not_scored",
           interpretationNote: "These are choices among hypothetical point amounts and delays only. They are not real rewards, a validated measure of impulsivity, or a clinical indicator; no diagnostic inference is supported."
         };
