@@ -216,7 +216,11 @@ window.addEventListener("psychgame-target", (event) => {
   const objectId = event.detail?.objectId;
   const memoryNames = activeRoom?.roomNumber === 3 ? { ASSESSMENT_OPTION_A: "کره آبی", ASSESSMENT_OPTION_B: "کره نارنجی", ASSESSMENT_OPTION_C: "کره سبز" } : {};
   const socialNames = activeRoom?.roomNumber === 7 ? { ASSESSMENT_OPTION_A: "درخواست توضیح", ASSESSMENT_OPTION_B: "برداشت خنثی", ASSESSMENT_OPTION_C: "حدس درباره نیت" } : {};
-  const selfReportNames = activeRoom?.roomNumber === 8 ? { ASSESSMENT_OPTION_A: "خیلی کم", ASSESSMENT_OPTION_B: "کم", ASSESSMENT_OPTION_C: "متوسط", ASSESSMENT_OPTION_UNKNOWN: "زیاد" } : {};
+  const selfReportNames = activeRoom?.roomNumber === 8
+    ? (activeRoom.trialIndex === 2
+      ? { ASSESSMENT_OPTION_A: "خیلی ضعیف", ASSESSMENT_OPTION_B: "ضعیف", ASSESSMENT_OPTION_C: "خوب", ASSESSMENT_OPTION_UNKNOWN: "خیلی خوب" }
+      : { ASSESSMENT_OPTION_A: "کم", ASSESSMENT_OPTION_B: "متوسط", ASSESSMENT_OPTION_C: "زیاد", ASSESSMENT_OPTION_UNKNOWN: "خیلی زیاد" })
+    : {};
   const attentionNames = activeRoom?.roomNumber === 9 ? { ASSESSMENT_OPTION_A: "آبی", ASSESSMENT_OPTION_B: "نارنجی", ASSESSMENT_OPTION_C: "سبز" } : {};
   const consistencyNames = activeRoom?.roomNumber === 10 ? { ASSESSMENT_OPTION_A: "نشان آبی", ASSESSMENT_OPTION_B: "نشان نارنجی", ASSESSMENT_OPTION_C: "نشان سبز" } : {};
   const radarNames = activeRoom?.roomNumber === 1 ? { ASSESSMENT_OPTION_A: "نشانگر آبی", ASSESSMENT_OPTION_B: "نشانگر نارنجی", ASSESSMENT_OPTION_C: "نشانگر سبز" } : {};
