@@ -428,7 +428,7 @@ assert.equal(report.specialistReportFa.schemaVersion, 2);
 assert.equal(report.specialistReportFa.language, "fa-IR");
 assert.match(report.specialistReportFa.title, /گزارش توصیفی/);
 assert.match(report.specialistReportFa.interpretationBoundary, /تشخیص مستقل نیست/);
-const specialistPanelSource = fs.readFileSync(new URL("../game/src/ui/SpecialistPanel.js", import.meta.url), "utf8");
+
 assert.match(specialistPanelSource, /direction: "rtl"/, "Specialist report UI must be right-to-left");
 assert.match(specialistPanelSource, /گزارش فارسی ارزیابی رفتاری/, "Specialist report UI must be Persian-first");
 assert.match(specialistPanelSource, /چاپ \/ ذخیره PDF/, "Persian specialist report must support print-to-PDF");
