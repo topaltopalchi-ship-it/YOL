@@ -6,7 +6,11 @@ import { AssessmentRoom, ASSESSMENT_ROOM_SPECS } from "../game/src/rooms/Assessm
 import { ROOM_ENVIRONMENT_THEMES, createAssessmentRoomEnvironment, createAssessmentCueGeometry, createAssessmentOptionGeometry } from "../game/src/rooms/AssessmentRoomVisuals.js";
 import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 import { BehaviorAnalyzer } from "../game/src/psychology/BehaviorAnalyzer.js";
-import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";\nconst specialistPanelSource = fs.readFileSync(new URL("../game/src/ui/SpecialistPanel.js", import.meta.url), "utf8");\nassert.match(specialistPanelSource, /@page\\s*\\{\\s*size:A4;\\s*margin:12mm;/, "Specialist report printing must use A4 paper with defined margins");\nassert.match(specialistPanelSource, /body > \\*:not\\(#pg-specialist-panel\\)\\s*\\{\\s*display:none !important;/, "Printing the specialist report must hide the game and all other body-level content");\nassert.match(specialistPanelSource, /#pg-specialist-panel \\.report-actions\\s*\\{\\s*display:none !important;/, "Print output must hide report controls");\n
+import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";
+const specialistPanelSource = fs.readFileSync(new URL("../game/src/ui/SpecialistPanel.js", import.meta.url), "utf8");
+assert.match(specialistPanelSource, /@page\s*\{\s*size:A4;\s*margin:12mm;/, "Specialist report printing must use A4 paper with defined margins");
+assert.match(specialistPanelSource, /body > \*:not\(#pg-specialist-panel\)\s*\{\s*display:none !important;/, "Printing the specialist report must hide the game and all other body-level content");
+assert.match(specialistPanelSource, /#pg-specialist-panel \.report-actions\s*\{\s*display:none !important;/, "Print output must hide report controls");
 
 const roomNumbers = Object.keys(ASSESSMENT_ROOM_SPECS).map(Number).sort((a, b) => a - b);
 assert.deepEqual(roomNumbers, Array.from({ length: 20 }, (_, index) => index + 1));
