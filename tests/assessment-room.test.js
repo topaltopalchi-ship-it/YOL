@@ -425,6 +425,10 @@ assert.match(report.specialistReportFa.observationMethodFa, /ردیابی چشم
 assert.equal(report.specialistReportEn.contextAndConfounders.collectionStatus, "not_systematically_collected");
 assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 0);
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
+assert.ok(report.specialistReportFa.contextAndConfounders.notAssessed.some(item => item.includes("حدت بینایی")));
+assert.ok(report.specialistReportFa.contextAndConfounders.notAssessed.some(item => item.includes("محدودیت حرکتی")));
+assert.ok(report.specialistReportFa.contextAndConfounders.notAssessed.some(item => item.includes("داروها")));
+assert.match(specialistPanelSource, /contextAndConfounders\?\.notAssessed/, "Persian report must visibly list unmeasured confounding factors");
 assert.match(report.specialistReportEn.observedBehavior, /not clinically validated instruments|not clinically validated/i);
 assert.equal(report.decisionCount, 273);
 assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.35.0");
