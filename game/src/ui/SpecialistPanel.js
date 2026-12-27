@@ -45,7 +45,8 @@ export class SpecialistPanel {
         #pg-specialist-panel button.primary { background:#173b53; color:#fff; border-color:#173b53; }
         @media print {
           @page { size:A4; margin:12mm; }
-          html, body { margin:0 !important; padding:0 !important; background:#fff !important; }\n          body > *:not(#pg-specialist-panel) { display:none !important; }
+          html, body { margin:0 !important; padding:0 !important; background:#fff !important; }
+          body > *:not(#pg-specialist-panel) { display:none !important; }
           #pg-specialist-panel { position:static !important; overflow:visible !important; padding:0 !important; background:#fff !important; color:#111 !important; }
           #pg-specialist-panel .report-wrap { max-width:none; }
           #pg-specialist-panel .report-actions { display:none !important; }
