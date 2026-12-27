@@ -751,6 +751,8 @@ const sessionSource = fs.readFileSync(new URL("../game/src/session/SessionManage
 const specialistSource = fs.readFileSync(new URL("../game/src/ui/SpecialistPanel.js", import.meta.url), "utf8");
 assert.match(mainSource, /startAssessmentRoom\(1, null\)/);
 assert.match(mainSource, /startAssessmentRoom\(roomNumber \+ 1/);
+assert.match(mainSource, /ASSESSMENT_OPTION_A: "کم".*ASSESSMENT_OPTION_B: "متوسط".*ASSESSMENT_OPTION_C: "زیاد".*ASSESSMENT_OPTION_UNKNOWN: "خیلی زیاد"/s, "Room 8 fatigue and stress labels must match the four-level response scale");
+assert.match(mainSource, /activeRoom\.trialIndex === 2[\s\S]*ASSESSMENT_OPTION_A: "خیلی ضعیف"[\s\S]*ASSESSMENT_OPTION_UNKNOWN: "خیلی خوب"/, "Room 8 sleep labels must match the sleep-quality response scale");
 assert.doesNotMatch(mainSource, /TrainingEngine|continueTraining|TREASURE_GEM_|ROOM_KEY_|KEY_CLUE_|ROOM_EVIDENCE_|RED_BUTTON|EXIT_DOOR|FOLLOW_COMPANION|GO_ALONE/);
 assert.doesNotMatch(mainSource, /companion/i);
 assert.doesNotMatch(interactionSource, /companion|TREASURE_GEM_|ROOM_KEY_|KEY_CLUE_|ROOM_EVIDENCE_|RED_BUTTON|EXIT_DOOR/i);
