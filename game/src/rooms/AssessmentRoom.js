@@ -65,7 +65,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.3", 6: "1.20.0", 7: "1.21.1", 8: "1.22.3", 9: "1.23.2", 10: "1.24.0", 11: "1.25.1", 12: "1.26.2", 13: "1.27.0", 14: "1.28.1", 15: "1.29.3", 16: "1.30.1", 17: "1.31.1", 18: "1.32.1", 19: "1.33.1", 20: "1.34.2" })[this.roomNumber] || "1.7.0";
+    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.3", 6: "1.20.0", 7: "1.21.1", 8: "1.22.3", 9: "1.23.2", 10: "1.24.0", 11: "1.25.1", 12: "1.26.2", 13: "1.27.0", 14: "1.28.1", 15: "1.29.3", 16: "1.30.1", 17: "1.31.2", 18: "1.32.1", 19: "1.33.1", 20: "1.34.2" })[this.roomNumber] || "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -230,7 +230,9 @@ export class AssessmentRoom {
         { conditionId: "DELAY_12", immediate: 40, medium: 55, delayed: 80, shortDelay: "سه ماه", longDelay: "یک سال" }
       ];
       for (let index = conditions.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [conditions[index], conditions[swapIndex]] = [conditions[swapIndex], conditions[index]]; }
-      return conditions;
+      const optionOrders = [...Array(2)].flatMap(() => [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]);
+      for (let index = optionOrders.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [optionOrders[index], optionOrders[swapIndex]] = [optionOrders[swapIndex], optionOrders[index]]; }
+      return conditions.map((condition, index) => ({ ...condition, optionOrder: optionOrders[index] }));
     })() : null;
     this.responseLatencySchedule = this.roomNumber === 14 ? (() => {
       const trials = [...Array.from({ length: 8 }, () => ({ trialType: "simple" })), ...Array.from({ length: 12 }, () => ({ trialType: "choice" })), ...Array.from({ length: 4 }, () => ({ trialType: "catch" }))];
@@ -887,7 +889,7 @@ export class AssessmentRoom {
 
   refreshDelayChoiceStation() {
     if (!this.delayChoiceTowers || !this.delayChoiceTrial) return;
-    const amounts = [this.delayChoiceTrial.immediate, this.delayChoiceTrial.medium, this.delayChoiceTrial.delayed];
+    const amounts = this.delayChoiceTrial.options.map(option => option.amount);
     const maxAmount = Math.max(...amounts);
     const delayLengths = [0.35, 0.68, 1];
     this.delayChoiceTowers.forEach((tower, index) => {
@@ -1137,7 +1139,15 @@ export class AssessmentRoom {
       const canonicalOptionIndices = scheduled.formId === "FORM_B" ? [2, 1, 0] : [0, 1, 2];
       return { ...scheduled, options: canonicalOptionIndices.map(index => scheduled.options[index]), canonicalOptionIndices };
     })() : null;
-    this.delayChoiceTrial = this.roomNumber === 17 ? this.delayChoiceSchedule[this.trialIndex] : null;
+    this.delayChoiceTrial = this.roomNumber === 17 ? (() => {
+      const scheduled = this.delayChoiceSchedule[this.trialIndex];
+      const canonicalOptions = [
+        { label: "مقدار کمتر همین حالا", amount: scheduled.immediate, delay: "همین حالا", canonicalOptionIndex: 0 },
+        { label: "مقدار متوسط با انتظار کوتاه", amount: scheduled.medium, delay: scheduled.shortDelay, canonicalOptionIndex: 1 },
+        { label: "مقدار بیشتر با انتظار طولانی", amount: scheduled.delayed, delay: scheduled.longDelay, canonicalOptionIndex: 2 }
+      ];
+      return { ...scheduled, canonicalOptionIndices: [...scheduled.optionOrder], options: scheduled.optionOrder.map(index => canonicalOptions[index]) };
+    })() : null;
     if (this.roomNumber === 17) this.refreshDelayChoiceStation();
     this.responseInhibitionTrial = this.roomNumber === 15 ? this.responseInhibitionSchedule[this.trialIndex] : null;
     this.stimulusDelayMs = this.responseLatencyTrial?.foreperiodMs ?? 0;
@@ -1253,6 +1263,7 @@ export class AssessmentRoom {
       cueIndex: Number.isInteger(cueIndex) ? cueIndex : null,
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
       responseScored: !preferenceOnly && !ambiguous && !this.noGo,
+      ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, presentedOptionOrder: [...this.delayChoiceTrial.canonicalOptionIndices], presentedOptions: this.delayChoiceTrial.options.map(option => ({ label: option.label, amount: option.amount, delay: option.delay })) } : {}),
       informationQuality: this.uncertaintyTrial?.informationQuality || null,
       ...(this.ambiguityScenario ? { ambiguityScenarioId: this.ambiguityScenario.scenarioId } : {}),
       confidenceRequired: this.roomNumber === 12,
@@ -1346,7 +1357,7 @@ export class AssessmentRoom {
       else if (this.roomNumber === 19) hint.textContent = this.cognitiveFlexibilityRuleTransitionType === "switch" ? (this.rule === "MATCH_CUE" ? "قاعده جدید: گزینه هم‌رنگ نشانه را انتخاب کن." : "قاعده جدید: گزینه رنگ بعدی را انتخاب کن.") : (this.rule === "MATCH_CUE" ? "قاعده فعلی: گزینه هم‌رنگ نشانه را انتخاب کن." : "قاعده فعلی: گزینه رنگ بعدی را انتخاب کن.");
       else if (this.roomNumber === 20) hint.textContent = this.integratedCheckTrial.familyId === "attention_anchor" ? "بررسی یکپارچگی: نشانه مرکزی را با گزینه هم‌رنگ تطبیق بده." : this.integratedCheckTrial.familyId === "rule_mapping_anchor" ? "بررسی یکپارچگی: طبق قاعده معکوس، گزینه رنگ بعدی را انتخاب کن." : `بررسی یکپارچگی: نشانه مرکزی را دنبال کن و به نشانه کناری ${this.integratedCheckTrial.distractorCondition === "neutral" ? "خنثی" : this.integratedCheckTrial.distractorCondition === "congruent" ? "هم‌رنگ" : "متفاوت"} توجه نکن.`;
       else if (this.roomNumber === 16) hint.textContent = `${this.approachAvoidanceTrial.context} · ${this.approachAvoidanceTrial.formId === "FORM_A" ? "صورت الف" : "صورت ب"}: چپ: ${this.approachAvoidanceTrial.options[0]}؛ وسط: ${this.approachAvoidanceTrial.options[1]}؛ راست: ${this.approachAvoidanceTrial.options[2]}. کدام را ترجیح می‌دهی؟ هیچ انتخاب درست یا غلطی وجود ندارد.`;
-      else if (this.roomNumber === 17) hint.textContent = `در یک موقعیت کاملاً فرضی، کدام گزینه را انتخاب می‌کنی؟ چپ: ${this.delayChoiceTrial.immediate} امتیاز فرضی همین حالا؛ وسط: ${this.delayChoiceTrial.medium} امتیاز فرضی پس از ${this.delayChoiceTrial.shortDelay}؛ راست: ${this.delayChoiceTrial.delayed} امتیاز فرضی پس از ${this.delayChoiceTrial.longDelay}. هیچ پاداش واقعی یا پاسخ درست و غلطی وجود ندارد.`;
+      else if (this.roomNumber === 17) hint.textContent = `در یک موقعیت کاملاً فرضی، کدام گزینه را انتخاب می‌کنی؟ چپ: ${this.delayChoiceTrial.options[0].amount} امتیاز، ${this.delayChoiceTrial.options[0].delay}؛ وسط: ${this.delayChoiceTrial.options[1].amount} امتیاز، ${this.delayChoiceTrial.options[1].delay}؛ راست: ${this.delayChoiceTrial.options[2].amount} امتیاز، ${this.delayChoiceTrial.options[2].delay}. هیچ پاداش واقعی یا پاسخ درست و غلطی وجود ندارد.`;
       else if (this.roomNumber === 12) hint.textContent = this.uncertaintyTrial.informationQuality === "high"
         ? "کیفیت اطلاعات: روشن. گزینه متناظر با نشانه را انتخاب کن؛ سپس میزان اطمینانت را ثبت کن."
         : this.uncertaintyTrial.informationQuality === "medium"
@@ -1440,16 +1451,18 @@ export class AssessmentRoom {
       ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, presentedPosition: selectedOption, selectedPreference: this.approachAvoidanceTrial.canonicalOptionIndices[selectedOption], selectedOptionLabel: this.approachAvoidanceTrial.options[selectedOption], responseScored: false, preferenceOnly: true } : {}),
       ...(this.delayChoiceTrial ? {
          conditionId: this.delayChoiceTrial.conditionId,
-         selectedPreference: selectedOption,
-         selectedOptionLabel: ["مقدار کمتر همین حالا", "مقدار متوسط با انتظار کوتاه", "مقدار بیشتر با انتظار طولانی"][selectedOption],
-         selectedAmount: [this.delayChoiceTrial.immediate, this.delayChoiceTrial.medium, this.delayChoiceTrial.delayed][selectedOption],
-         selectedDelay: ["همین حالا", this.delayChoiceTrial.shortDelay, this.delayChoiceTrial.longDelay][selectedOption],
+         selectedPreference: this.delayChoiceTrial.options[selectedOption].canonicalOptionIndex,
+         presentedPosition: selectedOption,
+         presentedOptionOrder: [...this.delayChoiceTrial.canonicalOptionIndices],
+         selectedOptionLabel: this.delayChoiceTrial.options[selectedOption].label,
+         selectedAmount: this.delayChoiceTrial.options[selectedOption].amount,
+         selectedDelay: this.delayChoiceTrial.options[selectedOption].delay,
          immediateAmount: this.delayChoiceTrial.immediate,
          mediumAmount: this.delayChoiceTrial.medium,
          delayedAmount: this.delayChoiceTrial.delayed,
          shortDelay: this.delayChoiceTrial.shortDelay,
          longDelay: this.delayChoiceTrial.longDelay,
-         premiumVsImmediatePercent: Math.round(([this.delayChoiceTrial.immediate, this.delayChoiceTrial.medium, this.delayChoiceTrial.delayed][selectedOption] / this.delayChoiceTrial.immediate - 1) * 1000) / 10,
+         premiumVsImmediatePercent: Math.round((this.delayChoiceTrial.options[selectedOption].amount / this.delayChoiceTrial.immediate - 1) * 1000) / 10,
          hypotheticalOnly: true, responseScored: false
        } : {}),
       responseLatencyMs,
