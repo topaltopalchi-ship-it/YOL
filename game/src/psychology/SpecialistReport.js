@@ -316,8 +316,10 @@ export class SpecialistReport {
           pair.push(response);
           allAnchors.set(key, pair);
         }
-        const pairs = [...allAnchors.values()].filter(pair => pair.length >= 2);
+        const anchorGroups = [...allAnchors.values()];
+        const pairs = anchorGroups.filter(pair => pair.length === 2);
         const agreementCount = pairs.filter(pair => pair[0].selectedOption === pair[1].selectedOption).length;
+        const matchedAnchorIncompleteCount = anchorGroups.filter(pair => pair.length !== 2).length;
         return {
           trialCount: startedTrials.filter(event => event.integratedTaskFamily).length,
           responseCount: responses.filter(event => event.integratedTaskFamily).length,
@@ -328,6 +330,8 @@ export class SpecialistReport {
           incongruentLatencyCostMs: congruentLatency !== null && incongruentLatency !== null ? incongruentLatency - congruentLatency : null,
           distractorConditionBalanceVerified: ["congruent", "incongruent", "neutral"].every(condition => distractorConditions[condition].trialCount === 2 && distractorConditions[condition].responseCount === 2),
           matchedAnchorPairCount: pairs.length,
+          matchedAnchorIncompleteCount,
+          matchedAnchorBalanceVerified: anchorGroups.length === 9 && matchedAnchorIncompleteCount === 0 && pairs.length === 9 && responses.filter(event => event.integratedTaskFamily).length === 18,
           matchedAnchorAgreementCount: agreementCount,
           matchedAnchorAgreementRate: pairs.length ? Math.round(agreementCount / pairs.length * 1000) / 1000 : null,
           interpretationStatus: "descriptive_prototype_only",
