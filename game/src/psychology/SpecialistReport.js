@@ -819,9 +819,12 @@ export class SpecialistReport {
         notAssessed: [
           "device and input-method latency",
           "screen size, display conditions and audio conditions",
+          "visual acuity, contrast sensitivity and color-vision differences",
+          "motor limitations, tremor, pain and touch precision",
           "environmental noise and interruptions",
-          "task-language comprehension and accessibility needs",
-          "fatigue, sleep, and prior task familiarity"
+          "task-language comprehension, education and accessibility needs",
+          "fatigue, sleep, and prior task familiarity",
+          "medications or substances that may affect alertness or response speed"
         ],
         interpretationNote: "These factors were not measured in this session and must not be assumed absent. Clinicians should consider them before interpreting response accuracy or latency."
       },
@@ -871,9 +874,12 @@ export class SpecialistReport {
         notAssessed: [
           "تأخیر ناشی از دستگاه و روش ورود پاسخ",
           "اندازه صفحه‌نمایش و شرایط نمایش یا صدا",
+          "حدت بینایی، حساسیت به کنتراست و تفاوت در تشخیص رنگ",
+          "محدودیت حرکتی، لرزش، درد و دقت لمس صفحه",
           "نویز محیطی و وقفه‌ها",
-          "درک زبان تکلیف و نیازهای دسترس‌پذیری",
-          "خستگی، خواب و آشنایی قبلی با تکلیف"
+          "درک زبان تکلیف، سطح تحصیلات و نیازهای دسترس‌پذیری",
+          "خستگی، خواب و آشنایی قبلی با تکلیف",
+          "داروها یا موادی که ممکن است هوشیاری یا سرعت پاسخ را تغییر دهند"
         ],
         interpretationNote: "این عوامل در این جلسه اندازه‌گیری نشده‌اند و نباید نبود آن‌ها فرض شود؛ متخصص باید پیش از تفسیر دقت یا زمان پاسخ، این عوامل را در نظر بگیرد."
       }
