@@ -193,6 +193,15 @@ assert.equal(searchQualityRoom.searchTargetSchedule.length, 10, "Room 2 must sch
 assert.equal(new Set(searchQualityRoom.searchTargetSchedule).size, 10, "Room 2 must not repeat a target location within the ten-trial set");
 assert.ok(searchQualityRoom.searchTargetSchedule.every(index => Number.isInteger(index) && index >= 0 && index < 12), "Room 2 target locations must stay within the twelve visible items");
 searchQualityRoom.start();
+for (let trialIndex = 0; trialIndex < searchQualityRoom.trialCount; trialIndex += 1) {
+  searchQualityRoom.trialIndex = trialIndex;
+  searchQualityRoom.beginTrial();
+  const visibleTargets = searchQualityRoom.searchItems.filter(item => item.geometry === searchQualityRoom.searchTargetGeometry);
+  assert.equal(visibleTargets.length, 1, "each Room 2 trial must display exactly one target");
+  assert.equal(searchQualityRoom.searchItems[searchQualityRoom.searchTargetIndex], visibleTargets[0], "the scheduled target index must match the only visible target");
+}
+searchQualityRoom.trialIndex = 0;
+searchQualityRoom.beginTrial();
 searchQualityRoom.choose("ASSESSMENT_SEARCH_ITEM_" + ((searchQualityRoom.searchTargetIndex + 1) % 12));
 assert.equal(searchQualityRoom.responses[0].correct, false, "visual search must record an incorrect target selection");
 
