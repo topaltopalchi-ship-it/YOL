@@ -8,7 +8,7 @@ import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 import { BehaviorAnalyzer } from "../game/src/psychology/BehaviorAnalyzer.js";
 import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";
 const specialistPanelSource = fs.readFileSync(new URL("../game/src/ui/SpecialistPanel.js", import.meta.url), "utf8");
-assert.match(specialistPanelSource, /@page\\s*\\{\\s*size:A4 landscape;\\s*margin:10mm;/, "Specialist report printing must use A4 paper with defined margins");
+assert.match(specialistPanelSource, /@page\s*\{\s*size:A4 landscape;\s*margin:10mm;/, "Specialist report printing must use A4 paper with defined margins");
 assert.match(specialistPanelSource, /body > \*:not\(#pg-specialist-panel\)\s*\{\s*display:none !important;/, "Printing the specialist report must hide the game and all other body-level content");
 assert.match(specialistPanelSource, /#pg-specialist-panel \.report-actions\s*\{\s*display:none !important;/, "Print output must hide report controls");
 
