@@ -189,6 +189,9 @@ assert.ok(flankerResponses.every(event => ["congruent", "incongruent", "neutral"
 
 const searchQualityEvents = [];
 const searchQualityRoom = new AssessmentRoom(scene, { log(type, payload) { searchQualityEvents.push({ type, ...payload }); } }, 2);
+assert.equal(searchQualityRoom.searchTargetSchedule.length, 10, "Room 2 must schedule all ten visual-search trials");
+assert.equal(new Set(searchQualityRoom.searchTargetSchedule).size, 10, "Room 2 must not repeat a target location within the ten-trial set");
+assert.ok(searchQualityRoom.searchTargetSchedule.every(index => Number.isInteger(index) && index >= 0 && index < 12), "Room 2 target locations must stay within the twelve visible items");
 searchQualityRoom.start();
 searchQualityRoom.choose("ASSESSMENT_SEARCH_ITEM_" + ((searchQualityRoom.searchTargetIndex + 1) % 12));
 assert.equal(searchQualityRoom.responses[0].correct, false, "visual search must record an incorrect target selection");
