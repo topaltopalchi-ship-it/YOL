@@ -491,9 +491,18 @@ export class SpecialistReport {
         const optionCounts = { immediate: choices.filter(event => event.selectedPreference === 0).length, shortDelay: choices.filter(event => event.selectedPreference === 1).length, longDelay: choices.filter(event => event.selectedPreference === 2).length };
         const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
         const conditions = new Set(startedTrials.map(event => event.conditionId).filter(Boolean));
+        const positionCounts = { immediate: [0, 0, 0], shortDelay: [0, 0, 0], longDelay: [0, 0, 0] };
+        const positionKeys = ["immediate", "shortDelay", "longDelay"];
+        for (const trial of startedTrials) {
+          if (!Array.isArray(trial.presentedOptionOrder)) continue;
+          trial.presentedOptionOrder.forEach((canonicalIndex, position) => {
+            if (positionKeys[canonicalIndex] && position >= 0 && position < 3) positionCounts[positionKeys[canonicalIndex]][position] += 1;
+          });
+        }
+        const positionBalanceVerified = startedTrials.length === 12 && positionKeys.every(key => positionCounts[key].every(count => count === 4));
         return {
           conditionCount: conditions.size, trialCount: startedTrials.length, responseCount: choices.length,
-          optionCounts, missingResponseCount: Math.max(0, startedTrials.length - choices.length),
+          optionCounts, positionCounts, positionBalanceVerified, missingResponseCount: Math.max(0, startedTrials.length - choices.length),
           meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null,
           meanSelectedAmount: choices.length ? Math.round(choices.reduce((sum, event) => sum + Number(event.selectedAmount || 0), 0) / choices.length * 10) / 10 : null,
           meanPremiumVsImmediatePercent: choices.length ? Math.round(choices.reduce((sum, event) => sum + Number(event.premiumVsImmediatePercent || 0), 0) / choices.length * 10) / 10 : null,
