@@ -89,6 +89,8 @@ assert.equal(dwellReport.lookSummary[0].roomId, "ROOM_05", "Dwell duration must 
 const evidenceReviewEvents = [];
 const evidenceReviewRoom = new AssessmentRoom(scene, { log(type, payload) { evidenceReviewEvents.push({ type, ...payload }); } }, 5);
 evidenceReviewRoom.start();
+assert.ok(evidenceReviewRoom.objects.ASSESSMENT_OPTION_A && evidenceReviewRoom.objects.ASSESSMENT_OPTION_B && evidenceReviewRoom.objects.ASSESSMENT_OPTION_C, "Room 5 must expose its three evidence-based answer choices");
+assert.equal(evidenceReviewRoom.objects.ASSESSMENT_OPTION_UNKNOWN, undefined, "Room 5 must not display an unused fourth answer pad");
 assert.equal(evidenceReviewRoom.evidenceScenarioSchedule.length, 6);
 for (const scenario of evidenceReviewRoom.evidenceScenarioSchedule) {
   assert.equal(scenario.cards.length, 3, "Room 5 must provide three complementary evidence cards");
