@@ -66,7 +66,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = ({ 1: "1.37.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.3", 6: "1.20.0", 7: "1.21.1", 8: "1.22.3", 9: "1.23.2", 10: "1.24.0", 11: "1.25.1", 12: "1.26.2", 13: "1.27.0", 14: "1.28.1", 15: "1.29.3", 16: "1.30.1", 17: "1.31.2", 18: "1.32.1", 19: "1.33.1", 20: "1.34.2" })[this.roomNumber] || "1.7.0";
+    this.taskVersion = ({ 1: "1.38.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.3", 6: "1.20.0", 7: "1.21.1", 8: "1.22.3", 9: "1.23.2", 10: "1.24.0", 11: "1.25.1", 12: "1.26.2", 13: "1.27.0", 14: "1.28.1", 15: "1.29.3", 16: "1.30.1", 17: "1.31.2", 18: "1.32.1", 19: "1.33.1", 20: "1.34.2" })[this.roomNumber] || "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -654,9 +654,9 @@ export class AssessmentRoom {
     const housingMaterial = new THREE.MeshStandardMaterial({ color: 0x20272a, roughness: 0.52, metalness: 0.24 });
     // Keep the three touch targets together in the lower foreground so all
     // choices remain visible and reachable on narrow phone screens.
-    const responseX = [-0.88, 0, 0.88];
+    const responseX = [-0.68, 0, 0.68];
     responseX.forEach((x, index) => {
-      const signalX = [-2.15, 0, 2.15][index];
+      const signalX = [-1.25, 0, 1.25][index];
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 1.15, 16), housingMaterial);
       post.position.set(signalX, 0.78, -3.45);
       this.scene.add(post);
@@ -670,7 +670,7 @@ export class AssessmentRoom {
       this.radarBeacons.push(lens);
       const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.24, 32),
         new THREE.MeshStandardMaterial({ color: signalColors[index], emissive: signalEmissive[index], emissiveIntensity: 0.2, roughness: 0.48 }));
-      pad.position.set(responseX[index], 0.42, -2.65);
+      pad.position.set(responseX[index], 0.42, -2.35);
       this.add(OPTION_IDS[index], pad);
     });
   }
@@ -1181,7 +1181,7 @@ export class AssessmentRoom {
     this.responseDeadline = 0;
     this.cue.visible = this.stimulusVisible;
     this.noGo = (this.roomNumber === 1 && this.trialIndex % 4 === 3) || (this.roomNumber === 9 && [2, 6, 9, 15, 20, 23, 27, 30].includes(this.trialIndex)) || (this.roomNumber === 15 && this.responseInhibitionTrial?.trialType === "no_go") || (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "catch");
-    this.noGoDeadline = this.noGo && this.stimulusVisible ? this.trialStartedAt + (this.roomNumber === 1 ? 800 : this.roomNumber === 15 ? 1000 : 1200) : 0;
+    this.noGoDeadline = this.noGo && this.stimulusVisible ? this.trialStartedAt + (this.roomNumber === 1 ? 500 : this.roomNumber === 15 ? 1000 : 1200) : 0;
     this.responseDeadline = ((this.roomNumber === 1 || this.roomNumber === 9 || this.roomNumber === 15) && !this.noGo) ? this.trialStartedAt + 1800 : 0;
     this.noGoRecorded = false;
     this.dividedAttentionPhase = this.roomNumber === 18 ? this.dividedAttentionSchedule[this.trialIndex] : null;
@@ -1745,6 +1745,10 @@ export class AssessmentRoom {
   update() {
     if (this.completed || this.trialIndex >= this.trialCount) return;
     const now = performance.now();
+    if (this.roomNumber === 1) {
+      if (this.noGo && !this.noGoRecorded && this.noGoDeadline <= 0) this.noGoDeadline = now + 500;
+      this.refreshRadarTargetStation();
+    }
     if (this.roomNumber === 3 && this.memoryPhase === "presenting" && now >= this.memoryNextAt) {
       if (!this.memoryFlashOn) {
         const color = COLORS[this.memorySequence[this.memoryIndex]];
