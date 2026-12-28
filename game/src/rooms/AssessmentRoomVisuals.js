@@ -191,13 +191,46 @@ function addBaseArchitecture(scene, theme) {
 }
 
 function addSignalRoom(scene, m) {
-  for (const x of [-7.2, 7.2]) {
-    cylinder(scene, m.trim, 0.09, 0.13, 2.8, [x, 1.4, -4.4]);
-    for (let i = 0; i < 3; i += 1) {
-      const lamp = sphere(scene, material([0xd9574f, 0xd8b45d, 0x6fa17c][i], { emissive: [0x9e241e, 0x8b6a22, 0x285c39][i], emissiveIntensity: 0.4 }), 0.22, [x, 2.25 - i * 0.55, -4.22]);
-    }
+  // A recognizable miniature street crossing: asphalt, curbs, lane guides and zebra crossing.
+  const asphalt = material(0x252a2d, { roughness: 0.98 });
+  const curb = material(0x777a76, { roughness: 0.9 });
+  const roadMark = material(0xd7d4c8, { roughness: 0.86 });
+  box(scene, asphalt, [5.8, 0.045, 12.2], [0, 0.055, 0.1]);
+  for (const x of [-3.05, 3.05]) {
+    box(scene, curb, [0.22, 0.18, 12.4], [x, 0.12, 0.1]);
+    box(scene, roadMark, [0.055, 0.018, 11.6], [x * 0.82, 0.091, 0.1]);
   }
-  for (let i = -4; i <= 4; i += 1) box(scene, m.trim, [0.09, 0.015, 1.1], [i * 0.8, 0.035, 3.1]);
+  for (let z = -4.7; z <= 4.5; z += 1.9) {
+    box(scene, roadMark, [0.12, 0.018, 0.92], [0, 0.092, z]);
+  }
+  for (let i = -4; i <= 4; i += 1) {
+    box(scene, roadMark, [0.48, 0.025, 1.45], [i * 0.63, 0.105, 3.15]);
+  }
+  // Two full traffic-light assemblies with deep hoods and three distinct lenses.
+  const pole = material(0x343a3d, { roughness: 0.48, metalness: 0.52 });
+  const housing = material(0x171d20, { roughness: 0.42, metalness: 0.28 });
+  const lensColors = [0xb6534d, 0xb69a5e, 0x668d70];
+  const lensGlow = [0x642c29, 0x5d4d2e, 0x2e4c3b];
+  for (const x of [-4.05, 4.05]) {
+    cylinder(scene, pole, 0.095, 0.14, 3.55, [x, 1.82, -4.55], 20);
+    box(scene, housing, [0.72, 1.92, 0.52], [x, 2.72, -4.45]);
+    for (let i = 0; i < 3; i += 1) {
+      const y = 3.28 - i * 0.56;
+      const hood = cylinder(scene, housing, 0.2, 0.2, 0.14, [x, y, -4.12], 24);
+      hood.rotation.x = Math.PI / 2;
+      sphere(scene, material(lensColors[i], { emissive: lensGlow[i], emissiveIntensity: 0.18, roughness: 0.28 }), 0.155, [x, y, -4.08]);
+    }
+    box(scene, pole, [1.15, 0.12, 0.62], [x, 0.22, -4.45]);
+  }
+  // A small stationary car gives the crossing a real-world scale cue without blocking play.
+  const carBody = material(0x586b70, { roughness: 0.46, metalness: 0.28 });
+  const glass = material(0x9aa8a6, { roughness: 0.24, metalness: 0.12 });
+  box(scene, carBody, [1.55, 0.48, 2.15], [0.95, 0.43, -1.05]);
+  box(scene, glass, [1.28, 0.42, 1.02], [0.95, 0.83, -1.13]);
+  for (const x of [0.28, 1.62]) for (const z of [-1.72, -0.38]) {
+    const wheel = cylinder(scene, material(0x17191b, { roughness: 0.94 }), 0.27, 0.27, 0.16, [x, 0.28, z], 18);
+    wheel.rotation.z = Math.PI / 2;
+  }
 }
 
 function addLibrary(scene, m) {
