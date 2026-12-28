@@ -652,21 +652,25 @@ export class AssessmentRoom {
     const signalColors = [0xb6534d, 0xb69a5e, 0x668d70];
     const signalEmissive = [0x642c29, 0x5d4d2e, 0x2e4c3b];
     const housingMaterial = new THREE.MeshStandardMaterial({ color: 0x20272a, roughness: 0.52, metalness: 0.24 });
-    [-2.15, 0, 2.15].forEach((x, index) => {
+    // Keep the three touch targets together in the lower foreground so all
+    // choices remain visible and reachable on narrow phone screens.
+    const responseX = [-0.88, 0, 0.88];
+    responseX.forEach((x, index) => {
+      const signalX = [-2.15, 0, 2.15][index];
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 1.15, 16), housingMaterial);
-      post.position.set(x, 0.78, -3.45);
+      post.position.set(signalX, 0.78, -3.45);
       this.scene.add(post);
       const housing = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.82, 0.42), housingMaterial.clone());
-      housing.position.set(x, 1.62, -3.45);
+      housing.position.set(signalX, 1.62, -3.45);
       this.scene.add(housing);
       const lens = new THREE.Mesh(new THREE.SphereGeometry(0.205, 24, 18),
         new THREE.MeshStandardMaterial({ color: signalColors[index], emissive: signalEmissive[index], emissiveIntensity: 0.06, roughness: 0.28 }));
-      lens.position.set(x, 1.66, -3.205);
+      lens.position.set(signalX, 1.66, -3.205);
       this.scene.add(lens);
       this.radarBeacons.push(lens);
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.56, 0.2, 32),
-        new THREE.MeshStandardMaterial({ color: signalColors[index], emissive: signalEmissive[index], emissiveIntensity: 0.12, roughness: 0.48 }));
-      pad.position.set(x, 0.4, -5.15);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.24, 32),
+        new THREE.MeshStandardMaterial({ color: signalColors[index], emissive: signalEmissive[index], emissiveIntensity: 0.2, roughness: 0.48 }));
+      pad.position.set(responseX[index], 0.42, -2.65);
       this.add(OPTION_IDS[index], pad);
     });
   }
