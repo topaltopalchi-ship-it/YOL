@@ -66,7 +66,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = ({ 1: "1.38.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.3", 6: "1.20.0", 7: "1.21.1", 8: "1.22.3", 9: "1.23.2", 10: "1.24.0", 11: "1.25.1", 12: "1.26.2", 13: "1.27.0", 14: "1.28.1", 15: "1.29.3", 16: "1.30.1", 17: "1.31.2", 18: "1.32.1", 19: "1.33.1", 20: "1.34.2" })[this.roomNumber] || "1.7.0";
+    this.taskVersion = ({ 1: "1.38.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.4", 6: "1.20.1", 7: "1.21.1", 8: "1.22.3", 9: "1.23.2", 10: "1.24.0", 11: "1.25.1", 12: "1.26.2", 13: "1.27.1", 14: "1.28.1", 15: "1.29.3", 16: "1.30.1", 17: "1.31.3", 18: "1.32.1", 19: "1.33.1", 20: "1.34.2" })[this.roomNumber] || "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -1450,6 +1450,18 @@ export class AssessmentRoom {
       if (match) this.chooseRouteNode(Number(match[1]), Number(match[2]));
       return;
     }
+    if (this.roomNumber === 5 && OPTION_IDS.includes(objectId) && this.evidenceCardsViewed.size < 3) {
+      this.tracker.log("ASSESSMENT_RESPONSE_BLOCKED", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, reason: "evidence_cards_not_all_reviewed", reviewedCardCount: this.evidenceCardsViewed.size });
+      const hint = typeof document !== "undefined" ? document.getElementById("pg-hint") : null;
+      if (hint) hint.textContent = "برای پاسخ‌دادن، ابتدا هر سه کارت اطلاعات را لمس و بررسی کن.";
+      return;
+    }
+    if (this.roomNumber === 6 && OPTION_IDS.includes(objectId) && this.ambiguityCluesViewed.size < 3) {
+      this.tracker.log("ASSESSMENT_RESPONSE_BLOCKED", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, reason: "ambiguity_clues_not_all_reviewed", reviewedClueCount: this.ambiguityCluesViewed.size });
+      const hint = typeof document !== "undefined" ? document.getElementById("pg-hint") : null;
+      if (hint) hint.textContent = "برای انتخاب برداشت، ابتدا هر سه سرنخ را لمس و بررسی کن.";
+      return;
+    }
     if (this.roomNumber === 12 && this.uncertaintyPhase === "confidence") {
       if (this.completed || !OPTION_IDS.slice(0, 3).includes(objectId)) return;
       const confidenceRating = OPTION_IDS.indexOf(objectId) + 1;
@@ -1600,10 +1612,17 @@ export class AssessmentRoom {
   chooseRouteNode(row, column) {
     if (this.completed || this.trialIndex >= this.trialCount) return;
     const previous = this.routePath[this.routePath.length - 1];
-    if (this.routeBlockedCells.has(row + "," + column)) return;
+    if (this.routeBlockedCells.has(row + "," + column)) {
+      this.tracker.log("ASSESSMENT_ROUTE_STEP", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, row, column, accepted: false, reason: "blocked_cell" });
+      const hint = typeof document !== "undefined" ? document.getElementById("pg-hint") : null;
+      if (hint) hint.textContent = "این خانه دیوار است؛ یک خانه باز و مجاور مسیر را انتخاب کن.";
+      return;
+    }
     if (this.routePath.length === 0) {
       if (row !== this.routeStart[0] || column !== this.routeStart[1]) {
         this.tracker.log("ASSESSMENT_ROUTE_STEP", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, row, column, accepted: false, reason: "start_required" });
+        const hint = typeof document !== "undefined" ? document.getElementById("pg-hint") : null;
+        if (hint) hint.textContent = "مسیر را از خانه آبیِ شروع آغاز کن.";
         return;
       }
       this.routePath.push([row, column]);
@@ -1616,6 +1635,8 @@ export class AssessmentRoom {
     } else if (Math.abs(previous[0] - row) + Math.abs(previous[1] - column) === 1) this.routePath.push([row, column]);
     else {
       this.tracker.log("ASSESSMENT_ROUTE_STEP", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, row, column, accepted: false, reason: "non_adjacent_step" });
+      const hint = typeof document !== "undefined" ? document.getElementById("pg-hint") : null;
+      if (hint) hint.textContent = "فقط خانه‌ای را انتخاب کن که از نظر افقی یا عمودی کنار خانه فعلی باشد.";
       return;
     }
     this.refreshRouteBoard();
