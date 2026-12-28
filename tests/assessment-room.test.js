@@ -446,7 +446,7 @@ const report = SpecialistReport.build({
 assert.equal(report.dataQuality.expectedRooms.length, 20);
 assert.equal(report.specialistReportEn.language, "en");
 assert.equal(report.specialistReportEn.roomObservations.length, 20);
-assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 299);
+assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 300);
 assert.equal(report.specialistReportFa.schemaVersion, 2);
 assert.equal(report.specialistReportFa.language, "fa-IR");
 assert.match(report.specialistReportFa.title, /گزارش توصیفی/);
@@ -625,6 +625,17 @@ assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.timingE
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.deviceTimingCalibration, "not_calibrated");
 assert.ok(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.timingThresholdNote.includes("کالیبره"));
 
+assert.equal(report.assessmentRoomSummary.ROOM_01.responseSelectionSummary.goTrialCount, 9);
+assert.equal(report.assessmentRoomSummary.ROOM_01.responseSelectionSummary.noGoTrialCount, 3);
+assert.equal(report.assessmentRoomSummary.ROOM_01.responseSelectionSummary.goHitCount, 8);
+assert.equal(report.assessmentRoomSummary.ROOM_01.responseSelectionSummary.goOmissionCount, 1);
+assert.equal(report.assessmentRoomSummary.ROOM_01.responseSelectionSummary.noGoCommissionErrorCount, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_01.responseSelectionSummary.correctWithholdingCount, 3);
+assert.equal(report.assessmentRoomSummary.ROOM_01.responseSelectionSummary.goHitRate, 0.889);
+assert.equal(report.assessmentRoomSummary.ROOM_01.responseSelectionSummary.goOmissionRate, 0.111);
+assert.equal(report.assessmentRoomSummary.ROOM_01.responseSelectionSummary.noGoCommissionRate, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_01.responseSelectionSummary.correctWithholdingRate, 1);
+assert.equal(report.assessmentRoomSummary.ROOM_01.responseSelectionSummary.scheduleIntegrity, "expected_3_to_1_go_no_go_mix");
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goTrialCount, 20);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoTrialCount, 10);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goHitCount, 20);
