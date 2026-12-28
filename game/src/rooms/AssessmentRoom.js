@@ -38,6 +38,58 @@ const CONSISTENCY_ITEMS = Object.freeze([
   { itemId: "SCENARIO_F", expectedOption: 1 }
 ]);
 
+// Practice trials per room. Preference and self-report rooms (7, 8, 16, 17) have none.
+// Rooms 1 and 9 get enough trials to include one no-go.
+const PRACTICE_TRIALS = Object.freeze({ 1: 4, 3: 1, 7: 0, 8: 0, 9: 3, 16: 0, 17: 0 });
+const DEFAULT_PRACTICE_TRIALS = 2;
+const PRACTICE_RESET_FIELDS = ["trialCount", "responseLatencySchedule", "responseInhibitionSchedule", "approachAvoidanceSchedule", "delayChoiceSchedule", "dividedAttentionSchedule", "integratedCheckSchedule", "cognitiveFlexibilitySchedule"];
+
+// Paced Go/No-Go timing (engineering defaults, not normed values).
+const GO_NOGO_ROOMS = [1, 9, 15];
+const PACED_ROOMS = [...GO_NOGO_ROOMS, 11, 19];
+
+// Difference in median correct latency between two conditions.
+export function latencyCost(responses, key, baseline, costly) {
+  const median = value => {
+    const t = responses.filter(r => r[key] === value && r.correct === true).map(r => r.responseLatencyMs).filter(Number.isFinite).sort((a, b) => a - b);
+    if (!t.length) return null;
+    const mid = Math.floor(t.length / 2);
+    return Math.round(t.length % 2 ? t[mid] : (t[mid - 1] + t[mid]) / 2);
+  };
+  const baselineMs = median(baseline), costlyMs = median(costly);
+  return { baselineMs, costlyMs, costMs: baselineMs === null || costlyMs === null ? null : costlyMs - baselineMs };
+}
+
+// Inverse normal CDF (Abramowitz & Stegun 26.2.23), used for d-prime.
+function zScore(p) {
+  const t = Math.sqrt(-2 * Math.log(Math.min(p, 1 - p)));
+  const x = t - (2.515517 + 0.802853 * t + 0.010328 * t * t) / (1 + 1.432788 * t + 0.189269 * t * t + 0.001308 * t ** 3);
+  return p < 0.5 ? -x : x;
+}
+
+export function goNoGoMetrics(responses) {
+  const noGo = responses.filter(r => ["commission_error_on_no_go", "correct_withholding"].includes(r.responseType));
+  const go = responses.filter(r => !noGo.includes(r));
+  const hits = go.filter(r => r.correct === true);
+  const omissions = go.filter(r => r.responseType === "omitted_go_response").length;
+  const commissions = noGo.filter(r => r.responseType === "commission_error_on_no_go").length;
+  const rts = hits.map(r => r.responseLatencyMs).filter(Number.isFinite).sort((a, b) => a - b);
+  const mean = rts.reduce((s, v) => s + v, 0) / rts.length;
+  const mid = Math.floor(rts.length / 2);
+  const responded = go.length - omissions;
+  // Log-linear correction keeps d-prime finite at 0% or 100%.
+  const dPrime = go.length && noGo.length
+    ? zScore((responded + 0.5) / (go.length + 1)) - zScore((commissions + 0.5) / (noGo.length + 1))
+    : null;
+  return {
+    goTrials: go.length, noGoTrials: noGo.length, hits: hits.length,
+    wrongChoices: responded - hits.length, omissions, commissions,
+    medianHitLatencyMs: rts.length ? Math.round(rts.length % 2 ? rts[mid] : (rts[mid - 1] + rts[mid]) / 2) : null,
+    hitLatencySdMs: rts.length > 1 ? Math.round(Math.sqrt(rts.reduce((s, v) => s + (v - mean) ** 2, 0) / (rts.length - 1))) : null,
+    dPrimeGoResponse: dPrime === null ? null : Math.round(dPrime * 100) / 100
+  };
+}
+
 export class AssessmentRoom {
   constructor(scene, tracker, roomNumber) {
     this.scene = scene;
@@ -184,6 +236,12 @@ export class AssessmentRoom {
 
   start(context = {}) {
     this.startedAt = performance.now();
+    this.practice = false;
+    this.practiceDone = false;
+    this.paced = Boolean(context.paced) && PACED_ROOMS.includes(this.roomNumber);
+    if (this.paced) this.taskVersion += "-paced";
+    this.adaptive = Boolean(context.paced) && this.roomNumber === 3;
+    if (this.adaptive) this.taskVersion += "-adaptive";
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), new THREE.MeshStandardMaterial({ color: 0x111923, roughness: 0.9 }));
     floor.rotation.x = -Math.PI / 2;
     this.scene.add(floor);
@@ -236,6 +294,28 @@ export class AssessmentRoom {
       taskVersion: this.taskVersion,
       previousRoom: context.previousRoom || (this.roomNumber === 1 ? null : `ROOM_${String(this.roomNumber - 1).padStart(2, "0")}`)
     });
+    const practiceTrials = PRACTICE_TRIALS[this.roomNumber] ?? DEFAULT_PRACTICE_TRIALS;
+    if (context.practice && practiceTrials > 0) {
+      // Practice answers must never reach the session data, so logging is muted.
+      this.practice = true;
+      this.realTracker = this.tracker;
+      this.tracker = { log() {} };
+      this.trialCount = practiceTrials;
+    }
+    this.beginTrial();
+  }
+
+  startRealTrials() {
+    const fresh = new AssessmentRoom(this.scene, this.realTracker, this.roomNumber);
+    for (const field of PRACTICE_RESET_FIELDS) this[field] = fresh[field];
+    this.consistencyOrder = this.flankerConditions = this.uncertaintyConditions = null;
+    this.tracker = this.realTracker;
+    this.practice = false;
+    this.practiceDone = false;
+    this.trialIndex = 0;
+    this.responses = [];
+    this.startedAt = performance.now();
+    this.tracker.log("ASSESSMENT_PRACTICE_COMPLETED", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion });
     this.beginTrial();
   }
 
@@ -248,7 +328,7 @@ export class AssessmentRoom {
     this.approachAvoidanceTrial = this.roomNumber === 16 ? this.approachAvoidanceSchedule[this.trialIndex] : null;
     this.delayChoiceTrial = this.roomNumber === 17 ? this.delayChoiceSchedule[this.trialIndex] : null;
     this.responseInhibitionTrial = this.roomNumber === 15 ? this.responseInhibitionSchedule[this.trialIndex] : null;
-    this.stimulusDelayMs = this.responseLatencyTrial?.foreperiodMs ?? 0;
+    this.stimulusDelayMs = this.paced ? 500 + Math.floor(Math.random() * 401) : (this.responseLatencyTrial?.foreperiodMs ?? 0);
     this.stimulusVisible = this.stimulusDelayMs === 0;
     this.trialStartedAt = this.stimulusVisible ? this.trialInitiatedAt : 0;
     this.stimulusOnsetLatenessMs = null;
@@ -256,7 +336,7 @@ export class AssessmentRoom {
     this.cue.visible = this.stimulusVisible;
     this.noGo = (this.roomNumber === 1 && this.trialIndex % 4 === 3) || (this.roomNumber === 9 && [2, 6, 9, 15, 20, 23, 27, 30].includes(this.trialIndex)) || (this.roomNumber === 15 && this.responseInhibitionTrial?.trialType === "no_go") || (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "catch");
     this.noGoDeadline = this.noGo && this.stimulusVisible ? this.trialStartedAt + (this.roomNumber === 15 ? 1000 : 1200) : 0;
-    this.responseDeadline = this.roomNumber === 15 && !this.noGo ? this.trialStartedAt + 1800 : 0;
+    this.responseDeadline = this.roomNumber === 15 && !this.noGo && this.stimulusVisible ? this.trialStartedAt + 1800 : 0;
     this.noGoRecorded = false;
     this.dividedAttentionPhase = this.roomNumber === 18 ? this.dividedAttentionSchedule[this.trialIndex] : null;
     this.secondaryPhase = this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only" ? 1 : 0;
@@ -327,7 +407,15 @@ export class AssessmentRoom {
     if (this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only") this.cue.visible = false;
     this.cue.material.emissive.setHex(cueColor);
     if (memoryTask) {
-      this.memorySequence = Array.from({ length: this.trialIndex + 2 }, (_, index) => (index * 2 + this.trialIndex) % 3);
+      if (this.adaptive && !this.practice) {
+        if (this.trialIndex === 0) { this.spanLength = 2; this.spanFails = 0; this.maxSpan = 0; this.trialCount = 14; }
+        // Random colours, never the same one twice in a row.
+        this.memorySequence = [];
+        while (this.memorySequence.length < this.spanLength) {
+          const next = Math.floor(Math.random() * 3);
+          if (next !== this.memorySequence.at(-1)) this.memorySequence.push(next);
+        }
+      } else this.memorySequence = Array.from({ length: this.trialIndex + 2 }, (_, index) => (index * 2 + this.trialIndex) % 3);
       this.memoryResponseIndex = 0;
       this.memoryPhase = "presenting";
       this.memoryIndex = 0;
@@ -396,10 +484,13 @@ export class AssessmentRoom {
       this.distractorCue.material.emissive.setHex(0xf0c46a);
       this.distractorCue.visible = false;
     }
+    if (this.paced && this.distractorCue) {
+      this.distractorPending = this.distractorCue.visible;
+      this.distractorCue.visible = false;
+    }
     const hint = document.getElementById("pg-hint");
     if (hint) {
-      if (this.noGo) hint.textContent = "این نوبت محرک هدف وجود ندارد؛ هیچ گزینه‌ای را انتخاب نکن. نوبت بعد خودکار آغاز می‌شود.";
-      else if (ambiguous) hint.textContent = "نشانه مبهم است؛ اگر اطلاعات کافی نیست، گزینه «نامشخص» را انتخاب کن.";
+      if (this.noGo || ambiguous) hint.textContent = this.spec.prompt;
       else if (this.roomNumber === 13) hint.textContent = this.trialIndex < 9
         ? "قاعده فعلی: محرک نارنجی هدف است. در هر نوبت گزینه هم‌رنگ را انتخاب کن؛ پاسخ‌ها بدون بازخورد ثبت می‌شوند."
         : "قاعده تغییر کرده است: اکنون محرک سبز هدف است. از این نوبت به بعد گزینه هم‌رنگ سبز را انتخاب کن.";
@@ -439,7 +530,7 @@ export class AssessmentRoom {
     }
     const target = document.getElementById("pg-target");
     if (target) {
-      target.textContent = `بخش ${this.roomNumber} · نوبت ${this.trialIndex + 1} از ${this.trialCount}`;
+      target.textContent = `${this.practice ? "تمرین (ثبت نمی‌شود) · " : ""}بخش ${this.roomNumber} · نوبت ${this.trialIndex + 1}${this.adaptive && !this.practice ? "" : ` از ${this.trialCount}`}`;
       target.style.display = "block";
     }
   }
@@ -467,7 +558,7 @@ export class AssessmentRoom {
       return;
     }
     if (!this.stimulusVisible) {
-      this.tracker.log("ASSESSMENT_PREMATURE_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_LATENCY", taskVersion: this.taskVersion, responseLatencyTrialType: this.responseLatencyTrial?.trialType ?? null, foreperiodMs: this.stimulusDelayMs, prematureLatencyMs: Math.max(0, Math.round(performance.now() - this.trialInitiatedAt)) });
+      this.tracker.log("ASSESSMENT_PREMATURE_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: this.getTaskType(), taskVersion: this.taskVersion, responseLatencyTrialType: this.responseLatencyTrial?.trialType ?? null, foreperiodMs: this.stimulusDelayMs, prematureLatencyMs: Math.max(0, Math.round(performance.now() - this.trialInitiatedAt)) });
       return;
     }
     const selectedOption = OPTION_IDS.indexOf(objectId);
@@ -497,6 +588,7 @@ export class AssessmentRoom {
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType } : {}),
       recheckCount: this.roomNumber === 5 ? this.recheckCount : undefined,
       rule: this.noGo ? "NO_GO" : this.rule,
+      ...(this.roomNumber === 11 ? { distractorCondition: this.flankerCondition } : {}),
       ...(this.uncertaintyTrial ? { informationQuality: this.uncertaintyTrial.informationQuality } : {}),
       ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, perseverativeResponse: this.trialIndex >= 9 && selectedOption === 1, targetMapping: this.expectedOption } : {}),
       ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1, perseverativeResponse: this.cognitiveFlexibilityRuleTransitionType === "switch" && selectedOption === (this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : (this.expectedOption + 1) % 3) } : {}),
@@ -544,6 +636,13 @@ export class AssessmentRoom {
     this.responses.push({ trialIndex: this.trialIndex + 1, selectedOption, expectedOption, correct, responseType: "sequence_recall" });
     if (this.memoryResponseIndex >= this.memorySequence.length) {
       this.trialIndex += 1;
+      if (this.adaptive && !this.practice) {
+        // Longer after a correct sequence; stop after two failures at one length.
+        if (this.responses.slice(-this.memorySequence.length).every(r => r.correct)) {
+          this.maxSpan = this.spanLength; this.spanLength += 1; this.spanFails = 0;
+        } else this.spanFails += 1;
+        if (this.spanFails >= 2 || this.spanLength > 8) this.trialCount = this.trialIndex;
+      }
       if (this.trialIndex < this.trialCount) this.beginTrial();
       else this.finishTrials();
     } else {
@@ -604,6 +703,16 @@ export class AssessmentRoom {
   }
 
   finishTrials() {
+    if (this.practice) {
+      this.practiceDone = true;
+      this.cue.visible = false;
+      if (this.distractorCue) this.distractorCue.visible = false;
+      const practiceHint = document.getElementById("pg-hint");
+      if (practiceHint) practiceHint.textContent = "تمرین تمام شد. برای شروع آزمون اصلی، در را انتخاب کن.";
+      const practiceTarget = document.getElementById("pg-target");
+      if (practiceTarget) practiceTarget.textContent = "پایان تمرین";
+      return;
+    }
     const scored = this.responses.filter(item => typeof item.correct === "boolean");
     const latencies = this.responses.map(item => item.responseLatencyMs).filter(Number.isFinite);
     this.tracker.log("ASSESSMENT_TASK_TRIALS_FINISHED", {
@@ -611,7 +720,11 @@ export class AssessmentRoom {
       responseCount: this.responses.length,
       scoredTrialCount: scored.length,
       correctResponses: scored.filter(item => item.correct).length,
-      meanResponseLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null
+      meanResponseLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null,
+      ...(GO_NOGO_ROOMS.includes(this.roomNumber) ? { goNoGo: goNoGoMetrics(this.responses) } : {}),
+      ...(this.roomNumber === 11 ? { interference: latencyCost(this.responses, "distractorCondition", "congruent", "incongruent") } : {}),
+      ...(this.roomNumber === 19 ? { switchCost: latencyCost(this.responses, "ruleTransitionType", "repeat", "switch") } : {}),
+      ...(this.adaptive ? { memorySpan: this.maxSpan } : {})
     });
     const hint = document.getElementById("pg-hint");
     if (hint) hint.textContent = "پاسخ‌های این بخش ثبت شد. برای ادامه، در خروج را انتخاب کن.";
@@ -620,6 +733,10 @@ export class AssessmentRoom {
   }
 
   finish() {
+    if (this.practice) {
+      if (this.practiceDone) this.startRealTrials();
+      return;
+    }
     if (this.completed || this.trialIndex < this.trialCount) return;
     this.completed = true;
     this.tracker.log("ROOM_COMPLETED", {
@@ -668,6 +785,17 @@ export class AssessmentRoom {
       this.tracker.log("ASSESSMENT_STIMULUS_PRESENTED", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_LATENCY", taskVersion: this.taskVersion, stimulusDelayMs: this.stimulusDelayMs, foreperiodMs: this.responseLatencyTrial.foreperiodMs, responseLatencyTrialType: this.responseLatencyTrial.trialType, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs, catchWindow: this.noGo });
       return;
     }
+    if (this.paced && !this.stimulusVisible) {
+      if (now - this.trialInitiatedAt < this.stimulusDelayMs) return;
+      this.stimulusVisible = true;
+      this.cue.visible = true;
+      if (this.distractorCue) this.distractorCue.visible = this.distractorPending;
+      this.trialStartedAt = now;
+      this.noGoDeadline = this.noGo ? now + (this.roomNumber === 15 ? 1000 : 1200) : 0;
+      this.responseDeadline = this.noGo ? 0 : now + (this.roomNumber === 15 ? 1800 : GO_NOGO_ROOMS.includes(this.roomNumber) ? 1500 : 2000);
+      this.tracker.log("ASSESSMENT_STIMULUS_PRESENTED", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: this.getTaskType(), taskVersion: this.taskVersion, stimulusDelayMs: this.stimulusDelayMs });
+      return;
+    }
     if (this.roomNumber === 18 && !this.secondaryFlashSequenceDone && now >= this.secondaryFlashSequenceStartedAt) {
       const elapsed = now - this.secondaryFlashSequenceStartedAt;
       const completedPulses = Math.min(this.secondaryExpectedCount, Math.floor(elapsed / 300));
@@ -709,8 +837,8 @@ export class AssessmentRoom {
       else this.finishTrials();
       return;
     }
-    if (this.roomNumber === 15 && !this.noGo && this.responseDeadline > 0 && now >= this.responseDeadline) {
-      this.tracker.log("ASSESSMENT_NO_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_INHIBITION", taskVersion: this.taskVersion, responseInhibitionTrialType: "go", responseType: "omitted_go_response", correct: false, responseLatencyMs: null });
+    if ((this.roomNumber === 15 || this.paced) && !this.noGo && this.stimulusVisible && this.responseDeadline > 0 && now >= this.responseDeadline) {
+      this.tracker.log("ASSESSMENT_NO_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: this.getTaskType(), taskVersion: this.taskVersion, responseInhibitionTrialType: "go", responseType: "omitted_go_response", correct: false, responseLatencyMs: null });
       this.responses.push({ trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: this.expectedOption, correct: false, responseType: "omitted_go_response", responseLatencyMs: null, responseInhibitionTrialType: "go" });
       this.trialIndex += 1;
       if (this.trialIndex < this.trialCount) this.beginTrial();

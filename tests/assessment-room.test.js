@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
-import { AssessmentRoom, ASSESSMENT_ROOM_SPECS } from "../game/src/rooms/AssessmentRoom.js";
+import { AssessmentRoom, ASSESSMENT_ROOM_SPECS, goNoGoMetrics, latencyCost } from "../game/src/rooms/AssessmentRoom.js";
 import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 import { BehaviorAnalyzer } from "../game/src/psychology/BehaviorAnalyzer.js";
 import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";
@@ -272,3 +272,64 @@ assert.doesNotMatch(sessionSource, /Training|training/);
 assert.doesNotMatch(specialistSource, /Training|training|برنامه تمرینی/);
 assert.equal(fs.existsSync(new URL("../game/src/training", import.meta.url)), false);
 console.log("YOL assessment room runtime tests passed");
+
+// Practice trials: nothing is recorded, then the real trials start clean.
+for (const roomNumber of roomNumbers) {
+  const events = [];
+  const room = new AssessmentRoom(scene, { log(type) { events.push(type); } }, roomNumber);
+  const fullCount = room.trialCount;
+  room.start({ practice: true });
+  if ([7, 8, 16, 17].includes(roomNumber)) {
+    assert.equal(room.practice, false);
+    continue;
+  }
+  const before = events.length;
+  room.finish();
+  assert.equal(room.practice, true, "exit must not skip an unfinished practice");
+  room.trialIndex = room.trialCount;
+  room.finishTrials();
+  assert.equal(events.length, before, "practice must not log results");
+  room.finish();
+  assert.equal(room.practice, false);
+  assert.equal(room.completed, false);
+  assert.equal(room.trialIndex, 0);
+  assert.equal(room.trialCount, fullCount);
+  assert.equal(room.responses.length, 0);
+  assert.ok(events.includes("ASSESSMENT_PRACTICE_COMPLETED"));
+}
+console.log("practice tests passed");
+
+// Paced Go/No-Go: early taps are not scored, a missed go counts as an omission.
+{
+  const room = new AssessmentRoom(scene, tracker, 1);
+  room.start({ paced: true });
+  room.choose("ASSESSMENT_OPTION_A");
+  assert.equal(room.responses.length, 0);
+  room.trialInitiatedAt -= 1000;
+  room.update();
+  assert.equal(room.stimulusVisible, true);
+  room.responseDeadline = 1;
+  room.update();
+  assert.equal(room.responses[0].responseType, "omitted_go_response");
+  const m = goNoGoMetrics([...room.responses, { responseType: "correct_withholding", correct: true }]);
+  assert.equal(m.omissions, 1);
+  assert.equal(m.commissions, 0);
+  assert.ok(Number.isFinite(m.dPrimeGoResponse));
+}
+console.log("paced tests passed");
+
+// Adaptive span: grows on success, stops after two failures at one length.
+{
+  const room = new AssessmentRoom(scene, tracker, 3);
+  room.start({ paced: true });
+  const answer = ok => {
+    room.memoryPhase = "recall";
+    room.memoryRecallStartedAt = performance.now();
+    for (const x of [...room.memorySequence]) room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][ok ? x : (x + 1) % 3]);
+  };
+  answer(true); answer(true); answer(false); answer(false);
+  assert.equal(room.maxSpan, 3);
+  assert.equal(room.trialIndex, room.trialCount);
+  assert.equal(latencyCost([{ c: "a", correct: true, responseLatencyMs: 400 }, { c: "b", correct: true, responseLatencyMs: 500 }], "c", "a", "b").costMs, 100);
+}
+console.log("adaptive tests passed");

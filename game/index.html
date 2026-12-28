@@ -12,7 +12,7 @@
     /* Hard-disable any stale cached companion dialogue panel. */
     #pg-companion,#pg-companion *{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
     #game::after{content:"YOL  •  مسیر";position:fixed;top:14px;left:18px;color:rgba(220,226,238,.72);font:600 12px system-ui,sans-serif;letter-spacing:.16em;pointer-events:none;text-shadow:0 1px 8px #000}
-    #pg-entry{position:fixed;inset:0;z-index:30000;display:grid;place-items:center;overflow:hidden;background:
+    #pg-entry{position:fixed;inset:0;z-index:30000;display:grid;place-items:safe center;overflow:auto;background:
       radial-gradient(circle at 50% 42%,rgba(157,76,59,.16),transparent 28%),
       radial-gradient(circle at 18% 82%,rgba(72,91,120,.14),transparent 32%),
       linear-gradient(135deg,#06070b 0%,#0b0d13 52%,#07080c 100%);
@@ -52,6 +52,7 @@
       <p id="pg-entry-subtitle">بررسی عملکرد و الگوهای پاسخ‌دهی</p>
       <div id="pg-entry-line"></div>
       <p id="pg-entry-copy">در ۲۰ بخش کوتاه به محرک‌ها و تکلیف‌های مختلف پاسخ بده. انتخاب‌ها، زمان پاسخ و تکمیل هر بخش برای بازبینی متخصص ثبت می‌شوند. این ابزار به‌تنهایی تشخیص پزشکی یا روان‌شناختی ارائه نمی‌کند.</p>
+      <p id="pg-entry-safety" role="note" style="max-width:520px;margin:0 auto 22px;padding:12px 14px;border:1px solid rgba(205,144,124,.5);border-radius:12px;font-size:13px;line-height:2">این برنامه بیماری یا اختلال روانی تشخیص نمی‌دهد؛ تشخیص فقط با متخصص است. اگر به آسیب زدن به خودت یا دیگران فکر می‌کنی یا در خطر هستی، همین حالا با اورژانس ۱۱۵ یا اورژانس اجتماعی ۱۲۳ تماس بگیر. مشاوره تلفنی بهزیستی: ۱۴۸۰.</p>
       <button id="pg-entry-start" type="button">شروع ارزیابی</button>
       <div><a id="pg-entry-specialist" href="./clinician.html">ورود جداگانه متخصص</a></div>
       <div id="pg-entry-note">برای تجربه بهتر، صدا را روشن کنید.</div>

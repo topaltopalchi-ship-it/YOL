@@ -5,6 +5,8 @@ import { SessionManager } from "./session/SessionManager.js";
 import { AudioManager } from "./audio/AudioManager.js";
 import { PsychGameConfig } from "./config/PsychGameConfig.js";
 import { AssessmentRoom } from "./rooms/AssessmentRoom.js";
+import { QUESTIONNAIRES, DEMO_QUESTIONNAIRES } from "./config/questionnaires.js";
+import { runQuestionnaire } from "./ui/Questionnaire.js";
 
 const browserSmoke = new URLSearchParams(window.location.search).has("browserSmoke");
 const game = document.getElementById("game");
@@ -143,7 +145,7 @@ crosshair.id = "pg-crosshair";
 crosshair.textContent = "+";
 const hint = document.createElement("div");
 hint.id = "pg-hint";
-hint.textContent = ""; hint.style.display = "none";
+hint.textContent = "";
 const title = document.createElement("div");
 title.id = "pg-title";
 title.textContent = "YOL · اتاق ۰۱ — دکمه قرمز";
@@ -156,7 +158,7 @@ Object.assign(hud.style, { position:"fixed", inset:"0", pointerEvents:"none", zI
 document.body.appendChild(hud);
 
 const style = document.createElement("style");
-style.textContent = "#pg-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;color:rgba(255,255,255,.65);text-shadow:0 1px 5px #000}#pg-hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);padding:9px 16px;border:1px solid rgba(255,255,255,.14);border-radius:20px;background:rgba(5,7,10,.58);backdrop-filter:blur(8px);font-size:13px;color:rgba(255,255,255,.78)}#pg-title{position:absolute;top:18px;right:20px;padding:8px 12px;border-right:2px solid #a74b3c;background:rgba(5,7,10,.42);font-size:14px;color:rgba(255,255,255,.8)}#pg-target{position:absolute;left:50%;top:54%;transform:translateX(-50%);padding:8px 14px;border-radius:18px;background:rgba(5,7,10,.78);border:1px solid rgba(255,255,255,.2);font-size:13px;color:#fff;white-space:nowrap}@media(max-width:700px){#pg-hint{font-size:10px;bottom:9px;max-width:76%;text-align:center;opacity:.72;padding:7px 12px}#pg-title{font-size:11px;top:9px;right:9px;padding:6px 9px;opacity:.82}#pg-target{top:55%;font-size:11px;padding:7px 11px;max-width:72vw;overflow:hidden;text-overflow:ellipsis;opacity:.9}#pg-crosshair{font-size:17px;opacity:.7}}";
+style.textContent = "#pg-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;color:rgba(255,255,255,.65);text-shadow:0 1px 5px #000}#pg-hint{position:absolute;top:64px;width:min(620px,90vw);box-sizing:border-box;text-align:center;line-height:1.9;left:50%;transform:translateX(-50%);padding:9px 16px;border:1px solid rgba(255,255,255,.14);border-radius:20px;background:rgba(5,7,10,.58);backdrop-filter:blur(8px);font-size:13px;color:rgba(255,255,255,.78)}#pg-title{position:absolute;top:18px;right:20px;padding:8px 12px;border-right:2px solid #a74b3c;background:rgba(5,7,10,.42);font-size:14px;color:rgba(255,255,255,.8)}#pg-target{position:absolute;left:50%;top:54%;transform:translateX(-50%);padding:8px 14px;border-radius:18px;background:rgba(5,7,10,.78);border:1px solid rgba(255,255,255,.2);font-size:13px;color:#fff;white-space:nowrap}@media(max-width:700px){#pg-hint{font-size:12px;top:44px;padding:7px 12px}#pg-title{font-size:11px;top:9px;right:9px;padding:6px 9px;opacity:.82}#pg-target{top:55%;font-size:11px;padding:7px 11px;max-width:72vw;overflow:hidden;text-overflow:ellipsis;opacity:.9}#pg-crosshair{font-size:17px;opacity:.7}}";
 document.head.appendChild(style);
 
 function showConsentGate() {
@@ -214,7 +216,7 @@ const targetNames = {
 window.addEventListener("psychgame-target", (event) => {
   if (gameFinished) return;
   const objectId = event.detail?.objectId;
-  const label = targetLabels[objectId];
+  const label = objectId === "ASSESSMENT_CONTINUE" && activeRoom?.practice ? "شروع آزمون اصلی" : targetLabels[objectId];
   targetPrompt.textContent = label || "برای تعامل، به یک گزینه نگاه کنید";
   targetPrompt.style.display = label ? "block" : "none";
   const interactButton = document.getElementById("pg-touch-interact");
@@ -290,12 +292,14 @@ function animate() {
 animate();
 window.addEventListener("resize", () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
 
+const roomTitlesFa = ["پاسخ\u200cدهی و بازداری", "توجه انتخابی", "حافظه کاری", "برنامه\u200cریزی فضایی", "بازبینی تکراری اطلاعات", "اطلاعات مبهم", "تفسیر نشانه\u200cهای اجتماعی", "خوداظهاری", "توجه پایدار", "ثبات تصمیم", "مقاومت در برابر مزاحم", "پردازش عدم\u200cقطعیت", "الگوی پاسخ", "زمان واکنش", "بازداری پاسخ", "انتخاب مسیر", "انتخاب با تأخیر", "توجه تقسیم\u200cشده", "تغییر قاعده", "بررسی یکپارچه"];
+
 function startAssessmentRoom(roomNumber, previousRoom = null) {
   if (gameFinished || assessmentFinished || roomNumber < 1 || roomNumber > 20) return false;
   clearRoomGeometry();
   interaction.clearTargets?.();
   activeRoom = new AssessmentRoom(scene, tracker, roomNumber);
-  activeRoom.start({ previousRoom });
+  activeRoom.start({ previousRoom, practice: !browserSmoke, paced: !browserSmoke });
   interaction.setRoom(activeRoom, roomNumber);
   audioManager.setRoom(roomNumber);
   camera.position.set(0, 1.7, 3.5);
@@ -303,7 +307,7 @@ function startAssessmentRoom(roomNumber, previousRoom = null) {
   camera.rotation.copy(player.rotation);
   player.setBounds({ minX: -5.2, maxX: 5.2, minZ: -5.2, maxZ: 5.2 });
   mainLight.intensity = 44;
-  document.getElementById("pg-title").textContent = `YOL · Assessment ${String(roomNumber).padStart(2, "0")} — ${activeRoom.spec.title}`;
+  document.getElementById("pg-title").textContent = `YOL · بخش ${roomNumber.toLocaleString("fa-IR")} — ${roomTitlesFa[roomNumber - 1]}`;
   return true;
 }
 
@@ -338,12 +342,31 @@ function showCompletionNotice() {
       session.saveSession({ completed: true });
       const target = new URL("./clinician.html", window.location.href);
       target.searchParams.set("patientCode", session.getPlayerCode());
-      window.location.href = target.href;
+      window.location.replace(target.href);
     });
     actions.append(specialistButton);
   }
+  if (accepted) {
+    const erase = document.createElement("button");
+    erase.id = "pg-erase-data";
+    erase.type = "button"; erase.textContent = "حذف داده‌های من از این دستگاه";
+    Object.assign(erase.style, { padding:"11px 14px", border:"1px solid #8a4a40", borderRadius:"10px", background:"transparent", color:"#f0c4bc", font:"inherit", cursor:"pointer" });
+    let armed = false;
+    erase.addEventListener("click", () => {
+      if (!armed) { armed = true; erase.textContent = "حذف قابل بازگشت نیست؛ برای تأیید دوباره بزن"; return; }
+      const removed = session.eraseLocalData();
+      erase.disabled = removed;
+      erase.textContent = removed ? "از این دستگاه حذف شد. اگر داده‌ای به سرور رفته، از متخصص بخواه حذفش کند." : "حذف انجام نشد؛ دوباره تلاش کن.";
+      if (removed) actions.querySelectorAll("button").forEach((b) => { if (b !== close && b !== erase) b.remove(); });
+    });
+    actions.append(erase);
+  }
   actions.append(close);
-  card.append(heading, message, actions); overlay.appendChild(card); document.body.appendChild(overlay);
+  const safety = document.createElement("p");
+  safety.id = "pg-completion-safety";
+  Object.assign(safety.style, { fontSize:"13px", lineHeight:"2", color:"#f0d9c8" });
+  safety.textContent = "این برنامه بیماری یا اختلال روانی تشخیص نمی‌دهد؛ تشخیص فقط با متخصص است. اگر به آسیب زدن به خودت یا دیگران فکر می‌کنی یا در خطر هستی، همین حالا با اورژانس ۱۱۵ یا اورژانس اجتماعی ۱۲۳ تماس بگیر. مشاوره تلفنی بهزیستی: ۱۴۸۰.";
+  card.append(heading, message, safety, actions); overlay.appendChild(card); document.body.appendChild(overlay);
 }
 
 function finishAssessment() {
@@ -359,7 +382,18 @@ window.addEventListener("psychgame-assessment-room-complete", (event) => {
   if (roomNumber < 1 || roomNumber > 20 || interaction.roomNumber !== roomNumber ||
       interaction.room !== activeRoom || !activeRoom?.completed) return;
   if (roomNumber < 20) {
-    scheduleRoomTransition(() => startAssessmentRoom(roomNumber + 1, event.detail.roomId), 500);
+    const proceed = () => scheduleRoomTransition(() => startAssessmentRoom(roomNumber + 1, event.detail.roomId), 500);
+    const scales = new URLSearchParams(window.location.search).has("demoQuestions") ? DEMO_QUESTIONNAIRES : QUESTIONNAIRES;
+    const scale = scales.find((entry) => entry.afterRoom === roomNumber && entry.items.length);
+    if (scale && session.hasConsent()) {
+      runQuestionnaire(scale, tracker, { onDone: proceed, onRisk: () => { gameFinished = true; session.saveSession(); },
+        onSpecialist: () => {
+          session.saveSession();
+          const target = new URL("./clinician.html", window.location.href);
+          target.searchParams.set("patientCode", session.getPlayerCode());
+          window.location.replace(target.href);
+        } });
+    } else proceed();
     return;
   }
   assessmentFinished = true;

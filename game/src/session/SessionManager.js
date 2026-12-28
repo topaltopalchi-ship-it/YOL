@@ -61,6 +61,21 @@ export class SessionManager {
     return {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile()};
   }
 
+  eraseLocalData() {
+    // Stop logging first so the pagehide handler cannot write the data back.
+    this.playerConsent = false;
+    this.tracker.setEnabled(false);
+    try {
+      localStorage.removeItem(this.storageKey);
+      const history = JSON.parse(localStorage.getItem("yol_local_sessions_v1") || "[]");
+      const others = Array.isArray(history) ? history.filter((entry) => entry?.playerCode !== this.playerCode) : [];
+      localStorage.setItem("yol_local_sessions_v1", JSON.stringify(others));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   getReport(){return SpecialistReport.build(this.getSessionData());}
   saveSession({completed=false}={}) {
     if (!PsychGameConfig.dataCollectionEnabled || !this.playerConsent) return;
