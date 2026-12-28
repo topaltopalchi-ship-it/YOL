@@ -915,11 +915,12 @@ export class AssessmentRoom {
     if (!this.delayChoiceTowers || !this.delayChoiceTrial) return;
     const amounts = this.delayChoiceTrial.options.map(option => option.amount);
     const maxAmount = Math.max(...amounts);
-    const delayLengths = [0.35, 0.68, 1];
+    const delayLengthsByChoice = { 0: 0.35, 1: 0.68, 2: 1 };
     this.delayChoiceTowers.forEach((tower, index) => {
       tower.scale.y = 0.55 + (amounts[index] / maxAmount) * 0.75;
       tower.position.y = 0.52 + tower.scale.y * 0.55;
-      this.delayChoiceTimeBars[index].scale.x = delayLengths[index];
+      const canonicalChoice = this.delayChoiceTrial.options[index].canonicalOptionIndex;
+      this.delayChoiceTimeBars[index].scale.x = delayLengthsByChoice[canonicalChoice] ?? 0.35;
     });
   }
 
