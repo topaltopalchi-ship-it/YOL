@@ -11,7 +11,7 @@ on:
       - ".github/workflows/android-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -144,6 +144,9 @@ jobs:
         if: always()
         run: rm -f android/yol-release.jks
 
+      - name: Prepare Room 1 test APK for GitHub Release
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk YOL-Room1-Test.apk
+
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -160,3 +163,15 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish Room 1 test release
+        if: github.event_name == 'push' && github.event.head_commit.message == 'Publish YOL Room 1 test release'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: yol-room1-test-2026-12-28
+          name: YOL – Room 1 Test
+          body: |
+            Test build for Room 1 (چراغ تصمیم).
+            This is a preliminary test APK; Room 1 still requires validation on the user's Android device.
+          prerelease: true
+          files: YOL-Room1-Test.apk
