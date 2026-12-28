@@ -191,6 +191,7 @@ function addBaseArchitecture(scene, theme) {
 }
 
 function addSignalRoom(scene, m) {
+  const signalLamps = [];
   // A recognizable miniature street crossing: asphalt, curbs, lane guides and zebra crossing.
   const asphalt = material(0x252a2d, { roughness: 0.98 });
   const curb = material(0x777a76, { roughness: 0.9 });
@@ -218,7 +219,8 @@ function addSignalRoom(scene, m) {
       const y = 3.28 - i * 0.56;
       const hood = cylinder(scene, housing, 0.2, 0.2, 0.14, [x, y, -4.12], 24);
       hood.rotation.x = Math.PI / 2;
-      sphere(scene, material(lensColors[i], { emissive: lensGlow[i], emissiveIntensity: 0.18, roughness: 0.28 }), 0.155, [x, y, -4.08]);
+      const lamp = sphere(scene, material(lensColors[i], { emissive: lensGlow[i], emissiveIntensity: 0.025, roughness: 0.28 }), 0.155, [x, y, -4.08]);
+      signalLamps.push(lamp);
     }
     box(scene, pole, [1.15, 0.12, 0.62], [x, 0.22, -4.45]);
   }
@@ -231,6 +233,7 @@ function addSignalRoom(scene, m) {
     const wheel = cylinder(scene, material(0x17191b, { roughness: 0.94 }), 0.27, 0.27, 0.16, [x, 0.28, z], 18);
     wheel.rotation.z = Math.PI / 2;
   }
+  return { signalLamps };
 }
 
 function addLibrary(scene, m) {
@@ -437,8 +440,8 @@ export function createAssessmentRoomEnvironment(scene, roomNumber) {
   const theme = ROOM_ENVIRONMENT_THEMES[Number(roomNumber)];
   if (!theme) throw new Error(`Unsupported assessment room environment: ${roomNumber}`);
   const materials = addBaseArchitecture(scene, theme);
-  BUILDERS[Number(roomNumber)](scene, { ...materials, ...theme });
-  return theme;
+  const roomVisuals = BUILDERS[Number(roomNumber)](scene, { ...materials, ...theme }) || {};
+  return { ...theme, ...roomVisuals };
 }
 
 function createShape(shape, size) {
