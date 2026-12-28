@@ -30,7 +30,7 @@ export const ASSESSMENT_ROOM_SPECS = Object.freeze({
 });
 
 const COLORS = [0x4b91c8, 0xc28b48, 0x7d9b78];
-// Room 1 phone-test build marker.
+// Room 1 phone-test build: response pads are grouped in the mobile thumb zone.
 const OPTION_IDS = ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C", "ASSESSMENT_OPTION_UNKNOWN"];
 const UNCERTAINTY_SCENARIOS = Object.freeze([
   { id: "UQ_HIGH_01", quality: "high", prompt: "کدام روز بیشترین مراجعه را داشته است؟", evidence: ["ثبت کامل: شنبه ۲۴ نفر", "ثبت کامل: یکشنبه ۳۱ نفر", "ثبت کامل: دوشنبه ۱۸ نفر"], options: ["شنبه", "یکشنبه", "دوشنبه"], expectedOption: 1 },
