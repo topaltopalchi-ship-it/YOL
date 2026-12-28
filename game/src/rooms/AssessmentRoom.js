@@ -65,7 +65,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = ({ 1: "1.35.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.3", 6: "1.20.0", 7: "1.21.1", 8: "1.22.3", 9: "1.23.2", 10: "1.24.0", 11: "1.25.1", 12: "1.26.2", 13: "1.27.0", 14: "1.28.1", 15: "1.29.3", 16: "1.30.1", 17: "1.31.2", 18: "1.32.1", 19: "1.33.1", 20: "1.34.2" })[this.roomNumber] || "1.7.0";
+    this.taskVersion = ({ 1: "1.36.0", 2: "1.16.0", 3: "1.17.0", 4: "1.18.0", 5: "1.19.3", 6: "1.20.0", 7: "1.21.1", 8: "1.22.3", 9: "1.23.2", 10: "1.24.0", 11: "1.25.1", 12: "1.26.2", 13: "1.27.0", 14: "1.28.1", 15: "1.29.3", 16: "1.30.1", 17: "1.31.2", 18: "1.32.1", 19: "1.33.1", 20: "1.34.2" })[this.roomNumber] || "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -1171,7 +1171,7 @@ export class AssessmentRoom {
     this.cue.visible = this.stimulusVisible;
     this.noGo = (this.roomNumber === 1 && this.trialIndex % 4 === 3) || (this.roomNumber === 9 && [2, 6, 9, 15, 20, 23, 27, 30].includes(this.trialIndex)) || (this.roomNumber === 15 && this.responseInhibitionTrial?.trialType === "no_go") || (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "catch");
     this.noGoDeadline = this.noGo && this.stimulusVisible ? this.trialStartedAt + (this.roomNumber === 15 ? 1000 : 1200) : 0;
-    this.responseDeadline = ((this.roomNumber === 9 || this.roomNumber === 15) && !this.noGo) ? this.trialStartedAt + 1800 : 0;
+    this.responseDeadline = ((this.roomNumber === 1 || this.roomNumber === 9 || this.roomNumber === 15) && !this.noGo) ? this.trialStartedAt + 1800 : 0;
     this.noGoRecorded = false;
     this.dividedAttentionPhase = this.roomNumber === 18 ? this.dividedAttentionSchedule[this.trialIndex] : null;
     this.secondaryPhase = this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only" ? 1 : 0;
@@ -1393,6 +1393,32 @@ export class AssessmentRoom {
     }
   }
 
+  recordMissedGoResponse() {
+    if (this.completed || this.trialIndex >= this.trialCount || this.noGo || this.noGoRecorded) return;
+    const response = {
+      trialIndex: this.trialIndex + 1,
+      selectedOption: null,
+      expectedOption: this.expectedOption,
+      correct: false,
+      responseType: "omitted_go_response",
+      responseLatencyMs: null,
+      rule: this.rule
+    };
+    this.responses.push(response);
+    this.noGoRecorded = true;
+    this.responseDeadline = 0;
+    this.tracker.log("ASSESSMENT_NO_RESPONSE", {
+      roomId: this.roomId,
+      investigationArea: this.spec.investigationArea,
+      taskType: this.getTaskType(),
+      taskVersion: this.taskVersion,
+      ...response
+    });
+    this.trialIndex += 1;
+    if (this.trialIndex < this.trialCount) this.beginTrial();
+    else this.finishTrials();
+  }
+
   choose(objectId) {
     if (this.roomNumber === 5 && objectId.startsWith("ASSESSMENT_EVIDENCE_CARD_")) {
       this.recordEvidenceCard(Number(objectId.slice("ASSESSMENT_EVIDENCE_CARD_".length)));
@@ -1424,6 +1450,10 @@ export class AssessmentRoom {
       return;
     }
     if (this.completed || !OPTION_IDS.includes(objectId) || this.trialIndex >= this.trialCount) return;
+    if (this.roomNumber === 1 && !this.noGo && this.responseDeadline > 0 && performance.now() >= this.responseDeadline) {
+      this.recordMissedGoResponse();
+      return;
+    }
     if (this.roomNumber === 18) {
       this.chooseDividedAttention(objectId);
       return;
@@ -1780,6 +1810,10 @@ export class AssessmentRoom {
       this.trialIndex += 1;
       if (this.trialIndex < this.trialCount) this.beginTrial();
       else this.finishTrials();
+      return;
+    }
+    if (this.roomNumber === 1 && !this.noGo && this.responseDeadline > 0 && now >= this.responseDeadline) {
+      this.recordMissedGoResponse();
       return;
     }
     if (this.roomNumber === 9 && !this.noGo && this.responseDeadline > 0 && now >= this.responseDeadline) {
