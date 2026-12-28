@@ -74,7 +74,7 @@ export class YOLSpecialistAgent {
 
       if (roomId === "ROOM_01" || roomId === "ROOM_15") {
         const inhibition = roomId === "ROOM_01"
-          ? (room.responseSelectionSummary || {})
+          ? (room.responseSelectionSummary || room.responseInhibitionSummary || {})
           : (room.responseInhibitionSummary || {});
         if (Number.isFinite(inhibition.noGoCommissionRate)) {
           evidence.push(`خطای پاسخ در No-Go: ${pct(inhibition.noGoCommissionRate)}٪`);
