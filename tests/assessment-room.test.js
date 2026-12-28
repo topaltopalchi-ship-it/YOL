@@ -834,7 +834,7 @@ assert.equal(agentReview.rooms.length, 20, "specialist agent must review all 20 
 assert.ok(agentReview.rooms.every(room => room.recommendations.length > 0), "every room must have game-design recommendations");
 assert.ok(agentReview.rooms.find(room => room.roomId === "ROOM_01").observations.some(item => item.includes("پاسخ ناخواسته")));
 assert.ok(agentReview.rooms.find(room => room.roomId === "ROOM_07").observations.some(item => item.includes("درست/غلط")));
-assert.ok(agentReview.globalNotes.some(item => item.includes("تشخیص")));
+assert.ok(agentReview.globalNotes.some(item => item.includes("بالینی")), "specialist agent must state its non-clinical limitation");
 assert.match(specialistPanelSource, /YOLSpecialistAgent/);
 assert.match(specialistPanelSource, /renderAgentReview/);
 console.log("YOL assessment room runtime tests passed");
