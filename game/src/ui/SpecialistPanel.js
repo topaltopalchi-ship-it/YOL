@@ -157,7 +157,12 @@ export class SpecialistPanel {
       return `<details class="room-card">
         <summary style="cursor:pointer;font-weight:700;color:#17364a">${this.escape(room.roomId)} · ${this.escape(room.title)} — ${status}</summary>
         <p><b>محور بازی:</b> ${this.escape(room.focus)}</p>
-        <p><b>شواهد ثبت‌شده:</b> ${evidence}</p>
+        <p><b>ممیزی مکانیک بازی:</b> ${this.escape(room.methodAudit?.gameplay || "در ممیزی ثبت نشده")}</p>
+        <p><b>ویژگی قابل بررسی:</b> ${this.escape(room.methodAudit?.target || "ثبت نشده")} · <b>تناسب بازی با هدف:</b> ${this.escape(room.methodAudit?.fit || "نامشخص")}</p>
+        <p><b>نتیجه قابل استخراج:</b> ${this.escape(room.methodAudit?.result || "ثبت نشده")}</p>
+        <p><b>محدودیت و خطر برداشت نادرست:</b> ${this.escape(room.methodAudit?.limits || "ثبت نشده")}</p>
+        <p><b>راهکار تخصصی:</b> ${this.escape(room.methodAudit?.action || "ثبت نشده")}</p>
+        <p><b>شواهد ثبت‌شده در این جلسه:</b> ${evidence}</p>
         <p><b>برداشت ایجنت:</b></p><ul>${observations}</ul>
         <p><b>پیشنهاد برای بهبود بازی:</b></p><ul>${recommendations}</ul>
       </details>`;
