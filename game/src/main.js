@@ -344,6 +344,8 @@ function startAssessmentRoom(roomNumber, previousRoom = null) {
   interaction.setRoom(activeRoom, roomNumber);
   audioManager.setRoom(roomNumber);
   camera.position.set(0, 1.7, 3.5);
+  camera.fov = roomNumber === 1 ? 84 : 70;
+  camera.updateProjectionMatrix();
   player.rotation.set(0, 0, 0);
   camera.rotation.copy(player.rotation);
   player.setBounds({ minX: -5.2, maxX: 5.2, minZ: -5.2, maxZ: 5.2 });
