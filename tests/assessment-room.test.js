@@ -270,7 +270,10 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     if (roomNumber === 1) assert.equal(room.radarBeacons?.length, 3, "Room 01 must render three radar target beacons");
     if (roomNumber === 11) assert.equal(room.flankerArrows?.length, 5, "Room 11 must render a five-arrow flanker stimulus");
     if (roomNumber === 16) assert.equal(room.routeChoicePaths?.length, 3, "Room 16 must render three distinct route choices");
-    if (roomNumber === 17) assert.equal(room.delayChoiceTowers?.length, 3, "Room 17 must render three delay-reward towers");
+    if (roomNumber === 17) {
+      assert.equal(room.delayChoiceTowers?.length, 3, "Room 17 must render three delay-reward towers");
+      assert.deepEqual(room.delayChoiceTimeBars.map(bar => Number(bar.scale.x.toFixed(2))), room.delayChoiceTrial.options.map(option => ({ 0: 0.35, 1: 0.68, 2: 1 })[option.canonicalOptionIndex]), "Room 17 time bars must follow the actual randomized delay option, not its screen position");
+    }
     if (roomNumber === 18) assert.equal(Boolean(room.objects.ASSESSMENT_OPTION_A && room.objects.ASSESSMENT_OPTION_B && room.objects.ASSESSMENT_OPTION_C), true, "Room 18 must render a three-control dual-task console");
     if (roomNumber === 19) assert.equal(room.ruleSwitchTokens?.length === 3 && Boolean(room.ruleSwitchIndicator), true, "Room 19 must render a rule-switching board");
     if (roomNumber === 20) assert.equal(room.integratedZones?.length, 3, "Room 20 must render three integrated challenge zones");
@@ -356,6 +359,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       continue;
     }
     if (roomNumber === 5) {
+      assert.equal(room.objects.ASSESSMENT_OPTION_UNKNOWN, undefined, "Room 05 must not show a fourth answer button when only three answers exist");
       assert.equal(room.evidenceCardObjects.length, 3, "Room 05 must show three polished evidence cards");
       assert.ok(room.evidenceCardObjects.every(item => item.group.children.length >= 5), "Room 05 evidence cards must contain structured visual details");
       assert.ok(room.evidenceCardObjects.every(item => item.group.children[0].geometry.type === "RoundedBoxGeometry" && item.group.children[1].geometry.type === "RoundedBoxGeometry"), "Room 05 evidence cards must use rounded premium 3D frames");
@@ -365,6 +369,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       room.recordRecheck();
     }
     if (roomNumber === 6) {
+      assert.ok(room.objects.ASSESSMENT_OPTION_UNKNOWN, "Room 06 must provide the fourth 'unknown' option");
       assert.equal(["ASSESSMENT_AMBIGUITY_CLUE_0","ASSESSMENT_AMBIGUITY_CLUE_1","ASSESSMENT_AMBIGUITY_CLUE_2"].every(id => room.objects[id]?.children?.length >= 4), true, "Room 06 must render recognizable clue-card visuals");
       assert.equal(room.objects.ASSESSMENT_AMBIGUITY_CLUE_0.geometry.type, "RoundedBoxGeometry", "Room 06 clue cards must use rounded premium 3D frames");
       room.choose("ASSESSMENT_AMBIGUITY_CLUE_0");
