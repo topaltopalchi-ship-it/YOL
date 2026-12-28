@@ -675,8 +675,11 @@ export class AssessmentRoom {
     if (this.radarBeacons) {
       this.radarBeacons.forEach((beacon, index) => {
         const active = !this.noGo && index === this.expectedOption;
-        beacon.material.emissiveIntensity = active ? 0.72 : 0.045;
-        beacon.scale.setScalar(active ? 1.18 : 0.82);
+        const color = [0xb6534d, 0xb69a5e, 0x668d70][index];
+        beacon.material.color.setHex(active ? color : 0x303638);
+        beacon.material.emissive.setHex(active ? color : 0x101416);
+        beacon.material.emissiveIntensity = active ? 2.4 : 0.01;
+        beacon.scale.setScalar(active ? 1.32 : 0.82);
       });
     }
     // Both full-size crossing signals now display the same live trial cue.
@@ -684,8 +687,11 @@ export class AssessmentRoom {
     const signalLamps = this.environmentProfile?.signalLamps || [];
     signalLamps.forEach((lamp, index) => {
       const active = !this.noGo && index % 3 === this.expectedOption;
-      lamp.material.emissiveIntensity = active ? 0.9 : 0.025;
-      lamp.material.emissive.setHex(active ? [0xb6534d, 0xb69a5e, 0x668d70][index % 3] : 0x101416);
+      const color = [0xb6534d, 0xb69a5e, 0x668d70][index % 3];
+      lamp.material.color.setHex(active ? color : 0x25292b);
+      lamp.material.emissive.setHex(active ? color : 0x101416);
+      lamp.material.emissiveIntensity = active ? 2.8 : 0.005;
+      lamp.scale.setScalar(active ? 1.22 : 0.94);
     });
   }
 
