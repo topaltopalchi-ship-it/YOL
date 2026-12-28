@@ -12,14 +12,14 @@ export const ASSESSMENT_ROOM_SPECS = Object.freeze({
   3:  { investigationArea: "working_memory", title: "Working Memory", prompt: "ابتدا چند کره رنگی یکی‌یکی روشن می‌شوند؛ فقط نگاه کن و ترتیبشان را به خاطر بسپار. پس از پایان نمایش، همان رنگ‌ها را دقیقاً به همان ترتیب با لمس کره‌های پایین صفحه وارد کن." },
   4:  { investigationArea: "spatial_planning", title: "Spatial Planning", prompt: "از خانه آبی شروع کن. خانه‌های مجاور را یکی‌یکی لمس کن تا از مسیر باز عبور کنی و به خانه طلایی برسی. از دیوارها عبور نکن؛ اگر اشتباه رفتی، خانه قبلی را دوباره لمس کن تا برگردی." },
   5:  { investigationArea: "repeated_checking", title: "Repeated Information Checking", prompt: "در هر موقعیت، سه کارت را لمس کن و بخوان: کارت چپ معیار تصمیم، کارت وسط داده‌های اصلی و کارت راست اطلاعات تکمیلی را نشان می‌دهد. بعد از بررسی اطلاعات، یکی از سه گزینه پایین را انتخاب کن. می‌توانی کارت‌ها را دوباره ببینی؛ پاسخ با کنار هم گذاشتن اطلاعات به دست می‌آید." },
-  6:  { investigationArea: "uncertainty_processing", title: "Ambiguous Information Processing", prompt: "یک موقعیت و سه سرنخ می‌بینی. هر سرنخ را لمس کن تا بررسی شود؛ سپس یکی از سه برداشت را انتخاب کن. اگر شواهد برای نتیجه‌گیری کافی نیست، گزینه «نامشخص» را بزن. در این اتاق پاسخ از پیش درست یا غلطی برای برداشت‌ها تعیین نشده است." },
+  6:  { investigationArea: "uncertainty_processing", title: "Ambiguous Information Processing", prompt: "در یک موقعیت روزمره و مبهم، سه سرنخ می‌بینی. هر سرنخ را لمس کن تا بررسی شود؛ سپس یکی از سه برداشت را انتخاب کن یا اگر شواهد کافی نیست، گزینه چهارم «نامشخص» را بزن. در این اتاق پاسخ از پیش درست یا غلطی برای برداشت‌ها تعیین نشده است." },
   7:  { investigationArea: "social_cue_interpretation", title: "Social Cue Interpretation", prompt: "یک موقعیت اجتماعی کوتاه می‌خوانی. سه گزینه، سه شیوه واکنش را نشان می‌دهند: درخواست توضیح، برداشت خنثی یا حدس درباره نیت طرف مقابل. گزینه‌ای را انتخاب کن که به واکنش خودت نزدیک‌تر است؛ پاسخ درست یا غلطی وجود ندارد." },
   8:  { investigationArea: "self_reported_context", title: "Self-Reported Context", prompt: "این بخش اختیاری است و سه پرسش کوتاه دارد. برای هر پرسش، یکی از چهار گزینه را از چپ به راست انتخاب کن: خستگی همین لحظه: کم، متوسط، زیاد، خیلی زیاد؛ فشار روانی هفت روز گذشته: کم، متوسط، زیاد، خیلی زیاد؛ کیفیت خواب هفت شب گذشته: خیلی ضعیف، ضعیف، خوب، خیلی خوب. پاسخ‌ها نظر شخصی تو هستند." },
   9:  { investigationArea: "sustained_attention", title: "Sustained Attention", prompt: "به نشانه‌هایی که یکی‌یکی ظاهر می‌شوند توجه کن. هر وقت محرک هدف ظاهر شد، گزینه هم‌رنگ آن را لمس کن. اگر هدف ظاهر نشد یا نشانه مربوط به پاسخ نبود، هیچ گزینه‌ای را لمس نکن. نوبت‌ها خودکار ادامه پیدا می‌کنند." },
   10: { investigationArea: "decision_consistency", title: "Decision Consistency", prompt: "در هر نوبت یک کارت نشانه می‌بینی. آن را با یکی از سه نشان پایین تطبیق بده و گزینه متناظر را لمس کن. بعضی کارت‌ها در ادامه دوباره نمایش داده می‌شوند؛ هر بار بر اساس همان نشانه پاسخ بده." },
   11: { investigationArea: "distractor_resistance", title: "Distractor Resistance", prompt: "به نشانه مرکزی نگاه کن و گزینه هم‌رنگ آن را انتخاب کن. شکل یا نشانه کناری فقط حواس‌پرت‌کن است و نباید مبنای انتخابت باشد. در هر نوبت فقط یک گزینه را لمس کن." },
   12: { investigationArea: "uncertainty_processing", title: "Uncertainty Processing", prompt: "در هر نوبت، پرسش و اطلاعات همراه آن را بخوان. اگر اطلاعات روشن است گزینه متناظر را انتخاب کن؛ اگر اطلاعات برای انتخاب قطعی کافی نیست «نامشخص» را بزن. سپس میزان اطمینانت را با گزینه کم، متوسط یا زیاد ثبت کن." },
-  13: { investigationArea: "repetitive_response_observation", title: "Response Pattern Observation", prompt: "در ابتدا نشانه نارنجی هدف است؛ هر بار گزینه هم‌رنگ نشانه هدف را انتخاب کن. پس از تغییر دستور، هدف سبز می‌شود؛ از آن نوبت به بعد گزینه سبز را انتخاب کن. تغییر قاعده را از روی دستور همان نوبت دنبال کن." },
+  13: { investigationArea: "repetitive_response_observation", title: "Response Pattern Observation", prompt: "در ابتدا هدف نارنجی است؛ هر بار گزینه هم‌رنگ هدف را انتخاب کن. پس از تغییر دستور، هدف سبز می‌شود؛ از آن نوبت به بعد گزینه سبز را انتخاب کن. تغییر قاعده را از روی دستور همان نوبت دنبال کن." },
   14: { investigationArea: "response_latency", title: "Response Latency", prompt: "منتظر بمان تا نشانه ظاهر شود. اگر یک نشانه روشن شد، دکمه وسط را لمس کن؛ اگر نشانه رنگی ظاهر شد، دکمه هم‌رنگ آن را لمس کن. در نوبت‌هایی که هیچ نشانه‌ای ظاهر نمی‌شود، پاسخ نده." },
   15: { investigationArea: "response_inhibition", title: "Response Inhibition", prompt: "به چراغ توجه کن. چراغ سبز یعنی باید دکمه مرکزی را لمس کنی؛ چراغ قرمز یعنی نباید هیچ دکمه‌ای را لمس کنی. منتظر هر نوبت بمان و فقط مطابق رنگ چراغ عمل کن." },
   16: { investigationArea: "approach_avoidance_choice", title: "Neutral Route Choice", prompt: "در هر موقعیت سه مسیر فرضی نمایش داده می‌شود. توضیح هر سه گزینه را از چپ، وسط و راست بخوان و مسیری را که واقعاً ترجیح می‌دهی انتخاب کن. این انتخاب فرضی است و هیچ گزینه‌ای بهتر یا بدتر محسوب نمی‌شود." },
@@ -567,7 +567,8 @@ export class AssessmentRoom {
       new THREE.MeshStandardMaterial({ color: 0xa9d6e0, transparent: true, opacity: 0.18, roughness: 0.12, metalness: 0.25 }));
     lensGlass.position.set(0, 1.05, -1.64);
     this.scene.add(lensGlass);
-    this.buildResponseOrbs();
+    // This task has exactly three evidence-based answers; hide the unused fourth pad.
+    this.buildResponseOrbs(OPTION_IDS.slice(0, 3));
   }
 
   buildAmbiguityStation() {
