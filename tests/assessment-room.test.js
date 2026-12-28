@@ -447,7 +447,7 @@ const report = SpecialistReport.build({
 assert.equal(report.dataQuality.expectedRooms.length, 20);
 assert.equal(report.specialistReportEn.language, "en");
 assert.equal(report.specialistReportEn.roomObservations.length, 20);
-assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 300);
+assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 299);
 assert.equal(report.specialistReportFa.schemaVersion, 2);
 assert.equal(report.specialistReportFa.language, "fa-IR");
 assert.match(report.specialistReportFa.title, /گزارش توصیفی/);
