@@ -520,6 +520,40 @@ export class SpecialistReport {
           interpretationNote: "These are choices among hypothetical point amounts and delays only. They are not real rewards, a validated measure of impulsivity, or a clinical indicator; no diagnostic inference is supported."
         };
       })() : null;
+      const responseSelectionSummary = roomNumber === 1 ? (() => {
+        const goTrials = startedTrials.filter(event => event.rule !== "NO_GO");
+        const noGoTrials = startedTrials.filter(event => event.rule === "NO_GO");
+        const goResponses = responses.filter(event => event.rule !== "NO_GO");
+        const noGoResponses = responses.filter(event => event.rule === "NO_GO");
+        const goOmissions = roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_go_response");
+        const correctWithholding = roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.rule === "NO_GO");
+        const goLatencies = goResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite).sort((a, b) => a - b);
+        const mean = goLatencies.length ? goLatencies.reduce((sum, value) => sum + value, 0) / goLatencies.length : null;
+        const median = goLatencies.length ? (goLatencies.length % 2 ? goLatencies[Math.floor(goLatencies.length / 2)] : Math.round((goLatencies[goLatencies.length / 2 - 1] + goLatencies[goLatencies.length / 2]) / 2)) : null;
+        const goHits = goResponses.filter(event => event.correct === true).length;
+        const commissionErrors = noGoResponses.filter(event => event.responseType === "commission_error_on_no_go" || event.correct === false).length;
+        return {
+          goTrialCount: goTrials.length,
+          noGoTrialCount: noGoTrials.length,
+          goResponseCount: goResponses.length,
+          goHitCount: goHits,
+          goIncorrectSelectionCount: goResponses.filter(event => event.correct === false).length,
+          goOmissionCount: goOmissions.length,
+          noGoCommissionErrorCount: commissionErrors,
+          correctWithholdingCount: correctWithholding.length,
+          goHitRate: goTrials.length ? Math.round(goHits / goTrials.length * 1000) / 1000 : null,
+          goOmissionRate: goTrials.length ? Math.round(goOmissions.length / goTrials.length * 1000) / 1000 : null,
+          noGoCommissionRate: noGoTrials.length ? Math.round(commissionErrors / noGoTrials.length * 1000) / 1000 : null,
+          correctWithholdingRate: noGoTrials.length ? Math.round(correctWithholding.length / noGoTrials.length * 1000) / 1000 : null,
+          goResponseWindowMs: 1800,
+          noGoWithholdingWindowMs: 1200,
+          goResponseLatencyMedianMs: median,
+          goResponseLatencyMeanMs: mean === null ? null : Math.round(mean),
+          scheduleIntegrity: goTrials.length === 9 && noGoTrials.length === 3 ? "expected_3_to_1_go_no_go_mix" : "incomplete_or_unexpected_mix",
+          scoringStatus: "descriptive_only",
+          interpretationNote: "این شاخص‌ها فقط عملکرد همین تکلیف کوتاه را توصیف می‌کنند؛ ابزار تشخیصی یا سنجش قطعی ویژگی شخصیتی نیستند."
+        };
+      })() : null;
       const responseInhibitionSummary = roomNumber === 15 ? (() => {
         const goTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "go");
         const noGoTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "no_go");
@@ -724,6 +758,7 @@ export class SpecialistReport {
         spatialPlanningSummary,
         repeatedCheckingSummary,
         sustainedAttentionSummary,
+        responseSelectionSummary,
         decisionConsistencySummary,
         ambiguityProcessingSummary,
         socialInterpretationSummary,
