@@ -98,6 +98,9 @@ for (const scenario of evidenceReviewRoom.evidenceScenarioSchedule) {
   assert.ok(scenario.question && scenario.choices.length === 3 && Number.isInteger(scenario.expectedOption));
 }
 const evidenceScenarioIds = [];
+evidenceReviewRoom.choose("ASSESSMENT_OPTION_A");
+assert.equal(evidenceReviewRoom.trialIndex, 0, "Room 5 must block answers until all three evidence cards are reviewed");
+assert.ok(evidenceReviewEvents.some(event => event.type === "ASSESSMENT_RESPONSE_BLOCKED" && event.reason === "evidence_cards_not_all_reviewed"));
 for (let trial = 0; trial < 6; trial += 1) {
   const scenario = evidenceReviewRoom.evidenceScenario;
   evidenceScenarioIds.push(scenario.scenarioId);
@@ -235,6 +238,10 @@ routeQualityRoom.trialIndex = 0;
 routeQualityRoom.setSpatialRouteForTrial();
 routeQualityRoom.choose("ASSESSMENT_ROUTE_NODE_0_0");
 assert.equal(routeQualityRoom.routePath.length, 0, "route planning must require the marked start cell");
+const blockedCell = [...routeQualityRoom.routeBlockedCells][0].split(",").map(Number);
+routeQualityRoom.choose("ASSESSMENT_ROUTE_NODE_" + blockedCell[0] + "_" + blockedCell[1]);
+assert.equal(routeQualityRoom.routePath.length, 0, "blocked cells must not be added to the route");
+assert.ok(routeQualityEvents.some(event => event.type === "ASSESSMENT_ROUTE_STEP" && event.reason === "blocked_cell"), "Room 4 must record blocked-cell attempts");
 routeQualityRoom.choose("ASSESSMENT_ROUTE_NODE_4_0");
 routeQualityRoom.choose("ASSESSMENT_ROUTE_NODE_2_0");
 assert.deepEqual(routeQualityRoom.routePath, [[4, 0]], "route planning must reject non-adjacent moves");
@@ -372,6 +379,9 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       assert.ok(room.objects.ASSESSMENT_OPTION_UNKNOWN, "Room 06 must provide the fourth 'unknown' option");
       assert.equal(["ASSESSMENT_AMBIGUITY_CLUE_0","ASSESSMENT_AMBIGUITY_CLUE_1","ASSESSMENT_AMBIGUITY_CLUE_2"].every(id => room.objects[id]?.children?.length >= 4), true, "Room 06 must render recognizable clue-card visuals");
       assert.equal(room.objects.ASSESSMENT_AMBIGUITY_CLUE_0.geometry.type, "RoundedBoxGeometry", "Room 06 clue cards must use rounded premium 3D frames");
+      const beforeUnreviewedChoice = room.trialIndex;
+      room.choose("ASSESSMENT_OPTION_UNKNOWN");
+      assert.equal(room.trialIndex, beforeUnreviewedChoice, "Room 6 must block interpretation until all three clues are reviewed");
       room.choose("ASSESSMENT_AMBIGUITY_CLUE_0");
       room.choose("ASSESSMENT_AMBIGUITY_CLUE_1");
       room.choose("ASSESSMENT_AMBIGUITY_CLUE_2");
@@ -423,7 +433,7 @@ assert.equal(logged.filter(event => event.roomId === "ROOM_09" && event.type ===
 assert.equal(logged.filter(event => event.roomId === "ROOM_09" && event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_target_response").every(event => event.stimulusClass === "target" && event.correct === false), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.16.0", "1.17.0", "1.18.0", "1.19.3", "1.20.0", "1.21.1", "1.22.3", "1.23.2", "1.24.0", "1.25.1", "1.26.2", "1.27.0", "1.28.1", "1.29.3", "1.30.1", "1.31.2", "1.32.1", "1.33.1", "1.34.2", "1.38.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.16.0", "1.17.0", "1.18.0", "1.19.4", "1.20.1", "1.21.1", "1.22.3", "1.23.2", "1.24.0", "1.25.1", "1.26.2", "1.27.1", "1.28.1", "1.29.3", "1.30.1", "1.31.3", "1.32.1", "1.33.1", "1.34.2", "1.38.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.26.2"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 const stationEvents = logged.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.interactionStation);
@@ -485,8 +495,8 @@ assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.38.0");
 assert.equal(report.assessmentRoomSummary.ROOM_02.taskVersion, "1.16.0");
 assert.equal(report.assessmentRoomSummary.ROOM_03.taskVersion, "1.17.0");
 assert.equal(report.assessmentRoomSummary.ROOM_04.taskVersion, "1.18.0");
-assert.equal(report.assessmentRoomSummary.ROOM_05.taskVersion, "1.19.3");
-assert.equal(report.assessmentRoomSummary.ROOM_06.taskVersion, "1.20.0");
+assert.equal(report.assessmentRoomSummary.ROOM_05.taskVersion, "1.19.4");
+assert.equal(report.assessmentRoomSummary.ROOM_06.taskVersion, "1.20.1");
 assert.equal(report.assessmentRoomSummary.ROOM_07.taskVersion, "1.21.1");
 assert.equal(report.assessmentRoomSummary.ROOM_08.taskVersion, "1.22.3");
 assert.equal(report.assessmentRoomSummary.ROOM_09.taskVersion, "1.23.2");
@@ -717,7 +727,7 @@ assert.ok(room17Responses.every(event => event.selectedPreference === event.pres
 assert.ok(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.positionBalanceVerified);
 assert.ok(report.assessmentRoomSummary.ROOM_17.delayChoiceSummary.choiceTrace.every(choice => Number.isInteger(choice.presentedPosition) && Number.isInteger(choice.canonicalOptionIndex)));
 assert.ok(room17Responses.every(event => Number.isFinite(event.selectedAmount) && event.selectedOptionLabel && event.selectedDelay && Number.isFinite(event.premiumVsImmediatePercent)));
-assert.ok(logged.filter(event => event.roomId === "ROOM_17" && event.type === "ASSESSMENT_TRIAL_STARTED").every(event => event.taskVersion === "1.31.2"));
+assert.ok(logged.filter(event => event.roomId === "ROOM_17" && event.type === "ASSESSMENT_TRIAL_STARTED").every(event => event.taskVersion === "1.31.3"));
 assert.equal(logged.filter(event => event.roomId === "ROOM_17" && event.type === "ASSESSMENT_RESPONSE").every(event => event.correct === null && event.responseScored === false && event.hypotheticalOnly === true), true);
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_PRIMARY_BASELINE"));
 assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTENTION_SECONDARY"));
