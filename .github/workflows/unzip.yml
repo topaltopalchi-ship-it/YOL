@@ -1,0 +1,22 @@
+name: unzip
+on:
+  push:
+    branches: [yol-new-rooms]
+    paths: ['*.zip', '.github/workflows/unzip.yml']
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -o ./*.zip -d /tmp/y
+          rm -rf /tmp/y/YOL-*/.github
+          cp -r /tmp/y/YOL-*/. .
+          git rm -q ./*.zip
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git commit -m "Update assessment rooms"
+          git push
