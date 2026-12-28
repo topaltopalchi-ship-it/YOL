@@ -832,9 +832,15 @@ const agentReview = YOLSpecialistAgent.analyze({
 });
 assert.equal(agentReview.rooms.length, 20, "specialist agent must review all 20 rooms");
 assert.ok(agentReview.rooms.every(room => room.recommendations.length > 0), "every room must have game-design recommendations");
+assert.ok(agentReview.rooms.every(room => room.methodAudit?.gameplay && room.methodAudit?.target && room.methodAudit?.fit && room.methodAudit?.result && room.methodAudit?.limits && room.methodAudit?.action), "every room must include a gameplay and measurement-validity audit");
+assert.equal(agentReview.methodAuditSummary.auditedRoomCount, 20, "all 20 room mechanics must be audited");
+assert.match(agentReview.rooms.find(room => room.roomId === "ROOM_08").methodAudit.gameplay, /خوداظهاری/);
+assert.match(agentReview.rooms.find(room => room.roomId === "ROOM_17").methodAudit.limits, /پاداش واقعی/);
 assert.ok(agentReview.rooms.find(room => room.roomId === "ROOM_01").observations.some(item => item.includes("پاسخ ناخواسته")));
 assert.ok(agentReview.rooms.find(room => room.roomId === "ROOM_07").observations.some(item => item.includes("درست/غلط")));
 assert.ok(agentReview.globalNotes.some(item => item.includes("بالینی")), "specialist agent must state its non-clinical limitation");
 assert.match(specialistPanelSource, /YOLSpecialistAgent/);
 assert.match(specialistPanelSource, /renderAgentReview/);
+assert.match(specialistPanelSource, /ممیزی مکانیک بازی/);
+assert.match(specialistPanelSource, /نتیجه قابل استخراج/);
 console.log("YOL assessment room runtime tests passed");
