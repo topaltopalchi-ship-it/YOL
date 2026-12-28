@@ -671,11 +671,20 @@ export class AssessmentRoom {
   }
 
   refreshRadarTargetStation() {
-    if (!this.radarBeacons) return;
-    this.radarBeacons.forEach((beacon, index) => {
-      const active = !this.noGo && index === this.expectedOption;
-      beacon.material.emissiveIntensity = active ? 0.72 : 0.045;
-      beacon.scale.setScalar(active ? 1.18 : 0.82);
+    if (this.radarBeacons) {
+      this.radarBeacons.forEach((beacon, index) => {
+        const active = !this.noGo && index === this.expectedOption;
+        beacon.material.emissiveIntensity = active ? 0.72 : 0.045;
+        beacon.scale.setScalar(active ? 1.18 : 0.82);
+      });
+    }
+    // Both full-size crossing signals now display the same live trial cue.
+    // On no-go trials every large lamp remains dark.
+    const signalLamps = this.environmentProfile?.signalLamps || [];
+    signalLamps.forEach((lamp, index) => {
+      const active = !this.noGo && index % 3 === this.expectedOption;
+      lamp.material.emissiveIntensity = active ? 0.9 : 0.025;
+      lamp.material.emissive.setHex(active ? [0xb6534d, 0xb69a5e, 0x668d70][index % 3] : 0x101416);
     });
   }
 
