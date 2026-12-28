@@ -73,7 +73,9 @@ export class YOLSpecialistAgent {
       if (Number.isFinite(latency)) evidence.push(`میانه زمان پاسخ ${latency} میلی‌ثانیه`);
 
       if (roomId === "ROOM_01" || roomId === "ROOM_15") {
-        const inhibition = room.responseInhibitionSummary || {};
+        const inhibition = roomId === "ROOM_01"
+          ? (room.responseSelectionSummary || {})
+          : (room.responseInhibitionSummary || {});
         if (Number.isFinite(inhibition.noGoCommissionRate)) {
           evidence.push(`خطای پاسخ در No-Go: ${pct(inhibition.noGoCommissionRate)}٪`);
           if (inhibition.noGoCommissionRate > 0.25) observations.push("در این تکلیف، پاسخ ناخواسته در نوبت‌های منع نسبتاً پرتکرار بوده است.");
