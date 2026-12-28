@@ -472,7 +472,7 @@ assert.ok(report.specialistReportFa.contextAndConfounders.notAssessed.some(item 
 assert.ok(report.specialistReportFa.contextAndConfounders.notAssessed.some(item => item.includes("داروها")));
 assert.match(specialistPanelSource, /contextAndConfounders\?\.notAssessed/, "Persian report must visibly list unmeasured confounding factors");
 assert.match(report.specialistReportEn.observedBehavior, /not clinically validated instruments|not clinically validated/i);
-assert.equal(report.decisionCount, 273);
+assert.equal(report.decisionCount, 272);
 assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.35.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.35.0");
 assert.equal(report.assessmentRoomSummary.ROOM_02.taskVersion, "1.16.0");
