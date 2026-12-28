@@ -1229,7 +1229,7 @@ export class AssessmentRoom {
       : this.roomNumber === 9 ? (this.trialIndex * 5 + Math.floor(this.trialIndex / 4) * 2 + 1) % 3
       : (this.trialIndex * 2 + this.roomNumber) % 3;
     const cueIndex = Number.isInteger(this.expectedOption) && this.expectedOption < 3 ? (this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption) : null;
-    const cueColor = this.noGo ? 0x252b32 : (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple") ? 0xf2f2f2 : (ambiguous || preferenceOnly || memoryTask || this.roomNumber === 2 || this.roomNumber === 4 || (this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient")) ? 0x89919a : COLORS[cueIndex];
+    const cueColor = this.noGo ? 0x252b32 : this.roomNumber === 1 ? [0xb6534d, 0xb69a5e, 0x668d70][cueIndex] : (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple") ? 0xf2f2f2 : (ambiguous || preferenceOnly || memoryTask || this.roomNumber === 2 || this.roomNumber === 4 || (this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient")) ? 0x89919a : COLORS[cueIndex];
     this.cue.material.color.setHex(cueColor);
     if ([2, 4, 11, 13, 15].includes(this.roomNumber)) this.cue.visible = false;
     if (this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only") this.cue.visible = false;
