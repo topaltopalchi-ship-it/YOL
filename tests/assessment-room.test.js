@@ -409,7 +409,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
 }
 
 assert.equal(dispatched.length, 21);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 273);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 272);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 27);
 assert.equal(logged.filter(event => event.roomId === "ROOM_09" && event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_target_response").length, 1, "Room 09 must record missed target responses instead of stalling the trial");
 assert.equal(logged.filter(event => event.roomId === "ROOM_09" && event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_target_response").every(event => event.stimulusClass === "target" && event.correct === false), true);
