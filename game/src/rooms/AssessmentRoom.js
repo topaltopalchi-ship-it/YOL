@@ -7,7 +7,7 @@ import { createAssessmentCueGeometry, createAssessmentOptionGeometry, createAsse
  * It records task-level observations only. It is not a validated clinical test.
  */
 export const ASSESSMENT_ROOM_SPECS = Object.freeze({
-  1:  { investigationArea: "response_selection_inhibition", title: "Response Selection and Inhibition", prompt: "به نشانه هدف پاسخ بده و در نوبت‌های بدون هدف هیچ گزینه‌ای را انتخاب نکن." },
+  1:  { investigationArea: "response_selection_inhibition", title: "چراغ تصمیم", prompt: "در تقاطع، رنگ چراغ فعال را تشخیص بده و دکمه هم‌رنگ را فشار بده؛ وقتی چراغ‌ها خاموش‌اند، هیچ دکمه‌ای را نزن." },
   2:  { investigationArea: "selective_attention", title: "Selective Attention", prompt: "حلقه را میان شکل‌های چندضلعی پیدا کن و روی آن بزن." },
   3:  { investigationArea: "working_memory", title: "Working Memory", prompt: "دنباله رنگ‌ها را به خاطر بسپار و سپس آن را به همان ترتیب بازسازی کن." },
   4:  { investigationArea: "spatial_planning", title: "Spatial Planning", prompt: "از خانه شروع، مسیر پیوسته‌ای میان دیوارها بساز و به مقصد برس." },
@@ -646,22 +646,25 @@ export class AssessmentRoom {
 
 
   buildRadarTargetStation() {
-    const ringMaterial = new THREE.MeshStandardMaterial({ color: 0x71868b, metalness: 0.48, roughness: 0.42, emissive: 0x273b42, emissiveIntensity: 0.16 });
-    [0.72, 1.08, 1.42].forEach((radius, index) => {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.035, 8, 48), ringMaterial.clone());
-      ring.position.set(0, 2.0 + index * 0.015, -3.2);
-      this.scene.add(ring);
-    });
+    // Three miniature traffic-signal stations replace the abstract floating shapes.
     this.radarBeacons = [];
-    const colors = [0x4b91c8, 0xc28b48, 0x7d9b78];
-    [-1.18, 0, 1.18].forEach((x, index) => {
-      const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 1),
-        new THREE.MeshStandardMaterial({ color: colors[index], emissive: colors[index], emissiveIntensity: 0.08, roughness: 0.35 }));
-      beacon.position.set(x, 1.3, -3.35);
-      this.scene.add(beacon);
-      this.radarBeacons.push(beacon);
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.56, 0.2, 28),
-        new THREE.MeshStandardMaterial({ color: colors[index], emissive: colors[index], emissiveIntensity: 0.2, roughness: 0.42 }));
+    const signalColors = [0xb6534d, 0xb69a5e, 0x668d70];
+    const signalEmissive = [0x642c29, 0x5d4d2e, 0x2e4c3b];
+    const housingMaterial = new THREE.MeshStandardMaterial({ color: 0x20272a, roughness: 0.52, metalness: 0.24 });
+    [-2.15, 0, 2.15].forEach((x, index) => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 1.15, 16), housingMaterial);
+      post.position.set(x, 0.78, -3.45);
+      this.scene.add(post);
+      const housing = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.82, 0.42), housingMaterial.clone());
+      housing.position.set(x, 1.62, -3.45);
+      this.scene.add(housing);
+      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.205, 24, 18),
+        new THREE.MeshStandardMaterial({ color: signalColors[index], emissive: signalEmissive[index], emissiveIntensity: 0.06, roughness: 0.28 }));
+      lens.position.set(x, 1.66, -3.205);
+      this.scene.add(lens);
+      this.radarBeacons.push(lens);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.56, 0.2, 32),
+        new THREE.MeshStandardMaterial({ color: signalColors[index], emissive: signalEmissive[index], emissiveIntensity: 0.12, roughness: 0.48 }));
       pad.position.set(x, 0.4, -5.15);
       this.add(OPTION_IDS[index], pad);
     });
