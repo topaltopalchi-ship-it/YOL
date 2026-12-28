@@ -264,6 +264,7 @@ roomOneCommissionRoom.start();
 roomOneCommissionRoom.trialIndex = 3;
 roomOneCommissionRoom.beginTrial();
 assert.equal(roomOneCommissionRoom.noGo, true, "Room 1 must schedule a no-go signal in its fourth trial");
+assert.equal(roomOneCommissionRoom.cue.visible, false, "Room 1 must hide the generic center cue so No-Go is visually dark");
 roomOneCommissionRoom.choose("ASSESSMENT_OPTION_A");
 assert.equal(roomOneCommissionRoom.responses.at(-1).responseType, "commission_error_on_no_go", "Responding to a no-go signal must be logged as a commission error");
 assert.equal(roomOneCommissionRoom.responses.at(-1).correct, false);
