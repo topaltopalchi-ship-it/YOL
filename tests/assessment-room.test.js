@@ -473,8 +473,8 @@ assert.ok(report.specialistReportFa.contextAndConfounders.notAssessed.some(item 
 assert.match(specialistPanelSource, /contextAndConfounders\?\.notAssessed/, "Persian report must visibly list unmeasured confounding factors");
 assert.match(report.specialistReportEn.observedBehavior, /not clinically validated instruments|not clinically validated/i);
 assert.equal(report.decisionCount, 272);
-assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.35.0");
-assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.35.0");
+assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.38.0");
+assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.38.0");
 assert.equal(report.assessmentRoomSummary.ROOM_02.taskVersion, "1.16.0");
 assert.equal(report.assessmentRoomSummary.ROOM_03.taskVersion, "1.17.0");
 assert.equal(report.assessmentRoomSummary.ROOM_04.taskVersion, "1.18.0");
