@@ -6,6 +6,7 @@ import { AssessmentRoom, ASSESSMENT_ROOM_SPECS } from "../game/src/rooms/Assessm
 import { ROOM_ENVIRONMENT_THEMES, createAssessmentRoomEnvironment, createAssessmentCueGeometry, createAssessmentOptionGeometry } from "../game/src/rooms/AssessmentRoomVisuals.js";
 import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 import { BehaviorAnalyzer } from "../game/src/psychology/BehaviorAnalyzer.js";
+import { YOLSpecialistAgent } from "../game/src/psychology/YOLSpecialistAgent.js";
 import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";
 const specialistPanelSource = fs.readFileSync(new URL("../game/src/ui/SpecialistPanel.js", import.meta.url), "utf8");
 assert.match(specialistPanelSource, /@page\s*\{\s*size:A4 landscape;\s*margin:10mm;/, "Specialist report printing must use A4 paper with defined margins");
@@ -815,4 +816,25 @@ assert.match(interactionSource, /ASSESSMENT_CONTINUE/);
 assert.doesNotMatch(sessionSource, /Training|training/);
 assert.doesNotMatch(specialistSource, /Training|training|برنامه تمرینی/);
 assert.equal(fs.existsSync(new URL("../game/src/training", import.meta.url)), false);
+
+const agentReview = YOLSpecialistAgent.analyze({
+  specialistReportFa: {
+    crossRoomSummary: { completedRoomCount: 1 },
+    dataQuality: { observedRooms: ["ROOM_01"], missingRooms: [] },
+    assessmentRooms: {
+      ROOM_01: {
+        completionStatus: "completed", startedTrialCount: 12, trialOutcomes: 12,
+        correctResponses: 6, incorrectResponses: 6, responseCount: 9, prematureResponseCount: 1,
+        responseInhibitionSummary: { noGoCommissionRate: 0.3, goHitRate: 0.8 }
+      }
+    }
+  }
+});
+assert.equal(agentReview.rooms.length, 20, "specialist agent must review all 20 rooms");
+assert.ok(agentReview.rooms.every(room => room.recommendations.length > 0), "every room must have game-design recommendations");
+assert.ok(agentReview.rooms.find(room => room.roomId === "ROOM_01").observations.some(item => item.includes("پاسخ ناخواسته")));
+assert.ok(agentReview.rooms.find(room => room.roomId === "ROOM_07").observations.some(item => item.includes("درست/غلط")));
+assert.ok(agentReview.globalNotes.some(item => item.includes("تشخیص")));
+assert.match(specialistPanelSource, /YOLSpecialistAgent/);
+assert.match(specialistPanelSource, /renderAgentReview/);
 console.log("YOL assessment room runtime tests passed");
