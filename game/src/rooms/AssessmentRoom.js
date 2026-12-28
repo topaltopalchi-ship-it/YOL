@@ -1053,6 +1053,9 @@ export class AssessmentRoom {
     );
     this.cue.position.set(0, 2.8, -2.2);
     this.scene.add(this.cue);
+    // Room 01 uses the three traffic-signal beacons as its only stimulus.
+    // Keep the generic center cue hidden so No-Go trials are genuinely dark.
+    if (this.roomNumber === 1) this.cue.visible = false;
     if ([2, 11, 12, 18, 20].includes(this.roomNumber)) {
       this.distractorCue = new THREE.Mesh(
         createAssessmentCueGeometry(this.roomNumber, 0.34),
@@ -1181,7 +1184,7 @@ export class AssessmentRoom {
     this.stimulusOnsetLatenessMs = null;
     this.documentVisibilityAtPresentation = "unknown";
     this.responseDeadline = 0;
-    this.cue.visible = this.stimulusVisible;
+    this.cue.visible = this.roomNumber === 1 ? false : this.stimulusVisible;
     this.noGo = (this.roomNumber === 1 && this.trialIndex % 4 === 3) || (this.roomNumber === 9 && [2, 6, 9, 15, 20, 23, 27, 30].includes(this.trialIndex)) || (this.roomNumber === 15 && this.responseInhibitionTrial?.trialType === "no_go") || (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "catch");
     this.noGoDeadline = this.noGo && this.stimulusVisible ? this.trialStartedAt + (this.roomNumber === 1 ? 500 : this.roomNumber === 15 ? 1000 : 1200) : 0;
     this.responseDeadline = ((this.roomNumber === 1 || this.roomNumber === 9 || this.roomNumber === 15) && !this.noGo) ? this.trialStartedAt + 1800 : 0;
