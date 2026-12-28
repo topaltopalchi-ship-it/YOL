@@ -526,7 +526,7 @@ export class SpecialistReport {
         const goResponses = responses.filter(event => event.rule !== "NO_GO");
         const noGoResponses = responses.filter(event => event.rule === "NO_GO");
         const goOmissions = roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_go_response");
-        const correctWithholding = roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.rule === "NO_GO");
+        const correctWithholding = roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding");
         const goLatencies = goResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite).sort((a, b) => a - b);
         const mean = goLatencies.length ? goLatencies.reduce((sum, value) => sum + value, 0) / goLatencies.length : null;
         const median = goLatencies.length ? (goLatencies.length % 2 ? goLatencies[Math.floor(goLatencies.length / 2)] : Math.round((goLatencies[goLatencies.length / 2 - 1] + goLatencies[goLatencies.length / 2]) / 2)) : null;
