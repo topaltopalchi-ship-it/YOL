@@ -1746,7 +1746,6 @@ export class AssessmentRoom {
     if (this.completed || this.trialIndex >= this.trialCount) return;
     const now = performance.now();
     if (this.roomNumber === 1) {
-      if (this.noGo && !this.noGoRecorded && this.noGoDeadline <= 0) this.noGoDeadline = now + 500;
       this.refreshRadarTargetStation();
     }
     if (this.roomNumber === 3 && this.memoryPhase === "presenting" && now >= this.memoryNextAt) {
