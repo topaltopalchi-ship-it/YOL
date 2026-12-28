@@ -165,7 +165,7 @@ jobs:
           retention-days: 14
 
       - name: Publish Room 1 test release
-        if: github.event_name == 'push' && github.event.head_commit.message == 'Publish YOL Room 1 test release'
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Publish YOL Room 1 test release')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: yol-room1-test-2026-12-28
