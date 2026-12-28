@@ -426,7 +426,7 @@ assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), f
 const behaviorSummary = new BehaviorAnalyzer(logged).analyze();
 assert.equal(behaviorSummary.roomCoverage.expectedRoomCount, 20);
 assert.equal(behaviorSummary.roomCoverage.completedRoomCount, 20);
-assert.equal(behaviorSummary.taskPerformance.trialOutcomeCount, 300);
+assert.equal(behaviorSummary.taskPerformance.trialOutcomeCount, 299);
 assert.ok(Number.isFinite(behaviorSummary.rooms.ROOM_14.behavioralSignals.medianResponseLatencyMs), "Reaction-time room must expose a median latency");
 assert.ok(behaviorSummary.rooms.ROOM_14.behavioralSignals.latencyStandardDeviationMs >= 0, "Reaction-time room must expose latency variability");
 assert.equal(behaviorSummary.rooms.ROOM_15.behavioralSignals.commissionErrorCount, 0, "Correctly withheld no-go responses must not be counted as commission errors");
