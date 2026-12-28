@@ -248,6 +248,16 @@ interaction.currentTarget = { userData: { objectId: "ASSESSMENT_CONTINUE" } };
 interaction.interact();
 assert.equal(roomTwo.completed, true, "assessment continue action must complete the active room");
 
+const roomOneCommissionEvents = [];
+const roomOneCommissionRoom = new AssessmentRoom(scene, { log(type, payload) { roomOneCommissionEvents.push({ type, ...payload }); } }, 1);
+roomOneCommissionRoom.start();
+roomOneCommissionRoom.trialIndex = 3;
+roomOneCommissionRoom.beginTrial();
+assert.equal(roomOneCommissionRoom.noGo, true, "Room 1 must schedule a no-go signal in its fourth trial");
+roomOneCommissionRoom.choose("ASSESSMENT_OPTION_A");
+assert.equal(roomOneCommissionRoom.responses.at(-1).responseType, "commission_error_on_no_go", "Responding to a no-go signal must be logged as a commission error");
+assert.equal(roomOneCommissionRoom.responses.at(-1).correct, false);
+
 for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   const room = new AssessmentRoom(scene, tracker, roomNumber);
   room.start({ previousRoom: `ROOM_${String(roomNumber - 1).padStart(2, "0")}` });
@@ -282,6 +292,19 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     if (room.noGo && roomNumber !== 14) {
       room.noGoDeadline = 0;
       room.update();
+      continue;
+    }
+    if (roomNumber === 1) {
+      if (trial === 0) {
+        const beforeTrial = room.trialIndex;
+        room.responseDeadline = performance.now() - 1;
+        room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+        assert.equal(room.trialIndex, beforeTrial + 1, "Room 1 must close an expired go trial before accepting a late tap");
+        assert.equal(room.responses.at(-1).responseType, "omitted_go_response", "Room 1 must record a missed go response");
+        assert.equal(room.responses.at(-1).selectedOption, null, "A late tap must not be recorded as a selected option");
+      } else {
+        room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+      }
       continue;
     }
     if (roomNumber === 3) {
@@ -387,7 +410,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
 
 assert.equal(dispatched.length, 21);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 273);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 26);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 27);
 assert.equal(logged.filter(event => event.roomId === "ROOM_09" && event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_target_response").length, 1, "Room 09 must record missed target responses instead of stalling the trial");
 assert.equal(logged.filter(event => event.roomId === "ROOM_09" && event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_target_response").every(event => event.stimulusClass === "target" && event.correct === false), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
