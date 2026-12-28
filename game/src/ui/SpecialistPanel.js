@@ -1,15 +1,18 @@
 import { SpecialistReport } from "../psychology/SpecialistReport.js";
+import { YOLSpecialistAgent } from "../psychology/YOLSpecialistAgent.js";
 
 export class SpecialistPanel {
   constructor(session) {
     this.session = session;
     this.root = null;
     this.report = null;
+    this.agentReview = null;
   }
 
   open() {
     if (this.root) return;
     this.report = SpecialistReport.build(this.session.getSessionData());
+    this.agentReview = YOLSpecialistAgent.analyze(this.report);
     const root = document.createElement("div");
     root.id = "pg-specialist-panel";
     Object.assign(root.style, {
@@ -143,6 +146,37 @@ export class SpecialistPanel {
     return sections.join("");
   }
 
+  renderAgentReview() {
+    const review = this.agentReview || {};
+    const priorities = (review.priorities || []).map(item => `<li>${this.escape(item)}</li>`).join("");
+    const cards = (review.rooms || []).map(room => {
+      const evidence = room.evidence?.length ? room.evidence.map(item => this.escape(item)).join("؛ ") : "شاخص عددی کافی برای این جلسه ثبت نشده است.";
+      const observations = (room.observations || []).map(item => `<li>${this.escape(item)}</li>`).join("");
+      const recommendations = (room.recommendations || []).map(item => `<li>${this.escape(item)}</li>`).join("");
+      const status = room.status === "completed" ? "تکمیل‌شده" : room.status === "incomplete" ? "ناقص" : "ثبت‌نشده";
+      return `<details class="room-card">
+        <summary style="cursor:pointer;font-weight:700;color:#17364a">${this.escape(room.roomId)} · ${this.escape(room.title)} — ${status}</summary>
+        <p><b>محور بازی:</b> ${this.escape(room.focus)}</p>
+        <p><b>شواهد ثبت‌شده:</b> ${evidence}</p>
+        <p><b>برداشت ایجنت:</b></p><ul>${observations}</ul>
+        <p><b>پیشنهاد برای بهبود بازی:</b></p><ul>${recommendations}</ul>
+      </details>`;
+    }).join("");
+    const notes = (review.globalNotes || []).map(item => `<li>${this.escape(item)}</li>`).join("");
+    return `
+      <section class="report-section">
+        <h3>ایجنت تحلیل روان‌شناختی و طراحی بازی YOL</h3>
+        <p class="report-muted">تحلیل ۲۰ اتاق، بررسی کیفیت داده و پیشنهادهای فنی برای بهبود تجربه و اعتبار تکلیف‌ها.</p>
+        <div class="warning">این نسخه، ایجنت قاعده‌محور و توصیفی است؛ تشخیص روان‌شناختی نمی‌دهد و جایگزین نظر روان‌شناس یا متخصص بازی نیست.</div>
+        <h4>اولویت‌های پیشنهادی</h4>
+        <ol>${priorities}</ol>
+        <h4>بازبینی جداگانه همه اتاق‌ها</h4>
+        <p class="report-muted">برای دیدن شواهد، برداشت و راهکار هر اتاق، آن را باز کنید.</p>
+        ${cards}
+        <h4>محدودیت‌های تحلیل</h4><ul class="report-muted">${notes}</ul>
+      </section>`;
+  }
+
   renderDashboard() {
     const report = this.report || {};
     const fa = report.specialistReportFa || {};
@@ -201,6 +235,7 @@ export class SpecialistPanel {
     }).join("");
     const notAssessed = (fa.contextAndConfounders?.notAssessed || []).map(item => `<li>${this.escape(item)}</li>`).join("");
     return `
+      ${this.renderAgentReview()}
       <section class="report-section">
         <h3>${this.escape(fa.title || "گزارش توصیفی ارزیابی YOL")}</h3>
         <p class="report-muted">${this.escape(fa.scope || "خلاصه عملکرد ثبت‌شده در اتاق‌های ارزیابی.")}</p>
