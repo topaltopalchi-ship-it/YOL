@@ -44,6 +44,35 @@ for (let index = 0; index < 4; index += 1) {
 }
 assert.notEqual(roomTwo.objects.ASSESSMENT_OPTION_A.position.y, roomTwo.objects.ASSESSMENT_OPTION_C.position.y, "Room 02 mobile options must use two visible rows");
 assert.equal(integrationEvents.some(event => String(event.type).startsWith("TRAINING_")), false);
+
+const roomThree = new AssessmentRoom(scene, integrationTracker, 3);
+roomThree.start();
+for (let index = 0; index < 4; index += 1) {
+  const panel = roomThree.objects[["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C", "ASSESSMENT_OPTION_UNKNOWN"][index]];
+  assert.ok(Math.abs(panel.position.x) <= 0.6, "Room 03 mobile response options must fit the portrait screen width");
+}
+assert.notEqual(roomThree.objects.ASSESSMENT_OPTION_A.position.y, roomThree.objects.ASSESSMENT_OPTION_C.position.y, "Room 03 mobile options must use two visible rows");
+assert.equal(roomThree.memoryPhase, "presenting", "Room 03 must begin by presenting its sequence");
+assert.equal(roomThree.memoryIndex, 0);
+roomThree.memoryNextAt = 0;
+roomThree.update();
+assert.equal(roomThree.cue.visible, true, "Room 03 must visibly show the first memory cue");
+roomThree.memoryNextAt = 0;
+roomThree.update();
+assert.equal(roomThree.cue.visible, false, "Room 03 must hide the cue between sequence items");
+assert.equal(roomThree.memoryIndex, 1, "Room 03 must advance after the first cue");
+roomThree.memoryNextAt = 0;
+roomThree.update();
+assert.equal(roomThree.cue.visible, true, "Room 03 must show the next memory cue");
+roomThree.memoryNextAt = 0;
+roomThree.update();
+assert.equal(roomThree.cue.visible, false, "Room 03 must hide the final cue before recall");
+assert.equal(roomThree.memoryPhase, "recall", "Room 03 must enter recall only after the full sequence is shown");
+assert.equal(roomThree.memoryIndex, roomThree.memorySequence.length);
+roomThree.trialIndex = roomThree.trialCount;
+roomThree.finish();
+roomThree.destroy();
+
 roomTwo.trialIndex = roomTwo.trialCount;
 interaction.currentTarget = { userData: { objectId: "ASSESSMENT_CONTINUE" } };
 interaction.interact();
