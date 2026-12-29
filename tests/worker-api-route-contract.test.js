@@ -40,4 +40,5 @@ assert.ok(source.includes('url.pathname.startsWith("/api/patients/") && url.path
 assert.ok(source.includes("env.AUTHOR_TOKEN"), "Session ingestion must require AUTHOR_TOKEN");
 assert.ok(source.includes("auth.authenticate(request)"), "Protected routes must authenticate");
 assert.ok(source.includes("patient_assignments"), "Patient assignment isolation must be enforced");
+assert.ok(!source.includes("OFFSET 5000"), "Session ingestion must not silently purge older assessment records");
 console.log("Worker route contract verified: 14 route handlers");
