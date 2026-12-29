@@ -158,7 +158,7 @@ export class SpecialistReport {
         }
         const outcomeKeys = new Set();
         let unkeyedOutcomeCount = 0;
-        for (const [outcomeIndex, outcome] of outcomes.entries()) {
+        for (const outcome of outcomes) {
           const trialIndex = Number(outcome.trialIndex);
           if (!Number.isSafeInteger(trialIndex) || trialIndex < 1) {
             unkeyedOutcomeCount += 1;
