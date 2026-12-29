@@ -46,6 +46,15 @@ const CHECKING_ITEMS = Object.freeze([
   { itemId: "CHECK_12", information: "تحویل مدارک: باجه ۵، پیش از ساعت ۱۶:۰۰.", question: "مدارک باید به کدام باجه تحویل شود؟", options: ["باجه ۳", "باجه ۵", "باجه ۶"], expectedOption: 1 }
 ]);
 
+const SELF_REPORTED_CONTEXT_ITEMS = Object.freeze([
+  { itemId: "CONTEXT_FATIGUE", domain: "fatigue", question: "در این جلسه میزان خستگی خود را چگونه ارزیابی می‌کنی؟", labels: ["low", "moderate", "high"] },
+  { itemId: "CONTEXT_STRESS", domain: "perceived_stress", question: "سطح فشار روانی احساس‌شده در حال حاضر را چگونه توصیف می‌کنی؟", labels: ["low", "moderate", "high"] },
+  { itemId: "CONTEXT_SLEEP", domain: "recent_sleep_quality", question: "کیفیت خواب اخیرت را چگونه ارزیابی می‌کنی؟", labels: ["poor", "moderate", "good"] },
+  { itemId: "CONTEXT_DISCOMFORT", domain: "current_physical_discomfort", question: "میزان ناراحتی جسمی یا درد در این لحظه را چگونه ارزیابی می‌کنی؟", labels: ["low", "moderate", "high"] },
+  { itemId: "CONTEXT_ENVIRONMENT", domain: "perceived_environmental_noise", question: "سطح سر و صدا یا شلوغی محیط اطراف را چگونه ارزیابی می‌کنی؟", labels: ["low", "moderate", "high"] },
+  { itemId: "CONTEXT_MOTIVATION", domain: "motivation_to_continue", question: "میزان انگیزه‌ات برای ادامه این جلسه چقدر است؟", labels: ["low", "moderate", "high"] }
+]);
+
 const SOCIAL_CUE_SCENARIOS = Object.freeze([
   "موقعیت: همکار در پیام کوتاهی می‌نویسد «بعداً صحبت کنیم».",
   "موقعیت: دوستی دیر پاسخ داده و دلیل آن مشخص نیست.",
@@ -106,6 +115,7 @@ export class AssessmentRoom {
     this.checkingTrial = null;
     this.socialCueSchedule = this.roomNumber === 7 ? (() => { const scenarios = SOCIAL_CUE_SCENARIOS.map((scenarioText, index) => ({ scenarioId: `SOCIAL_CUE_${String(index + 1).padStart(2, "0")}`, scenarioText })); for (let index = scenarios.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(this.random() * (index + 1)); [scenarios[index], scenarios[swapIndex]] = [scenarios[swapIndex], scenarios[index]]; } return scenarios; })() : null;
     this.socialCueTrial = null;
+    this.selfReportedContextItem = null;
     this.rule = "MATCH_CUE";
     this.noGo = false;
     this.noGoDeadline = 0;
@@ -341,6 +351,7 @@ export class AssessmentRoom {
     this.ambiguityTrial = this.roomNumber === 6 ? this.ambiguitySchedule[this.trialIndex] : null;
     this.checkingTrial = this.roomNumber === 5 ? this.checkingSchedule[this.trialIndex] : null;
     this.socialCueTrial = this.roomNumber === 7 ? this.socialCueSchedule[this.trialIndex] : null;
+    this.selfReportedContextItem = this.roomNumber === 8 ? SELF_REPORTED_CONTEXT_ITEMS[this.trialIndex] : null;
     this.neutralRoutePreferenceTrial = this.roomNumber === 16 ? this.neutralRoutePreferenceSchedule[this.trialIndex] : null;
     this.delayChoiceTrial = this.roomNumber === 17 ? this.delayChoiceSchedule[this.trialIndex] : null;
     this.responseInhibitionTrial = this.roomNumber === 15 ? this.responseInhibitionSchedule[this.trialIndex] : null;
@@ -440,6 +451,7 @@ export class AssessmentRoom {
       informationQuality: this.uncertaintyTrial?.informationQuality || null,
       ambiguityCondition: this.ambiguityTrial?.condition || null,
       confidenceRequired: this.roomNumber === 12,
+      ...(this.selfReportedContextItem ? { contextItemId: this.selfReportedContextItem.itemId, contextDomain: this.selfReportedContextItem.domain, questionText: this.selfReportedContextItem.question, responseScored: false, selfReported: true } : {}),
       stimulusDelayMs: this.stimulusDelayMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, timingClock: "performance.now" } : {}),
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType, randomizedTrialIndex: this.trialIndex + 1 } : {}),
@@ -587,6 +599,7 @@ export class AssessmentRoom {
       ...(this.neutralRoutePreferenceTrial ? { scenarioId: this.neutralRoutePreferenceTrial.scenarioId, scenarioContext: this.neutralRoutePreferenceTrial.context, routeOptions: [...this.neutralRoutePreferenceTrial.options], formId: this.neutralRoutePreferenceTrial.formId, presentationOrder: this.neutralRoutePreferenceTrial.presentationOrder, selectedPreference: this.neutralRoutePreferenceTrial.presentationOrder === "reversed" ? 2 - selectedOption : selectedOption, responseScored: false } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, selectedPreference: selectedOption, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {}),
       ...(this.socialCueTrial ? { scenarioId: this.socialCueTrial.scenarioId, scenarioText: this.socialCueTrial.scenarioText, interpretationOptions: ["request_clarification", "neutral_interpretation", "infer_intent"], selectedInterpretation: ["request_clarification", "neutral_interpretation", "infer_intent", "unsure_or_skip"][selectedOption], responseScored: false, preferenceOnly: true } : {}),
+      ...(this.selfReportedContextItem ? { contextItemId: this.selfReportedContextItem.itemId, contextDomain: this.selfReportedContextItem.domain, questionText: this.selfReportedContextItem.question, selectedRating: selectedOption + 1, ratingLabel: this.selfReportedContextItem.labels[selectedOption] ?? null, responseScored: false, selfReported: true } : {}),
       ...(this.checkingTrial ? { itemId: this.checkingTrial.itemId, informationText: this.checkingTrial.information, questionText: this.checkingTrial.question, recheckCount: this.recheckCount, responseScored: selectedOption !== 3, selectedAnswer: selectedOption === 3 ? "unknown" : this.checkingTrial.options[selectedOption] } : {}),
       responseLatencyMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs } : {}),
