@@ -302,7 +302,7 @@ test("specialist signs in with an individual server account and reads a remote r
                 ROOM_06: { responseCount: 12, ambiguityIntegrationSummary: { textExportMarker: "ROOM06_AMBIGUITY_EXPORT_INCLUDED" }, completionStatus: "completed" },
                 ROOM_18: { responseCount: 18, dividedAttentionSummary: { primaryAccuracyCost: 0.1, secondaryAccuracyCost: 0.2, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" },
                 ROOM_19: { responseCount: 18, cognitiveFlexibilitySummary: { switchLatencyCostMs: 42, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" },
-                ROOM_20: { investigationArea: "integrated_consistency_check", responseCount: 18, integratedReliabilitySummary: { matchedAnchorPairCount: 9, matchedAnchorAgreementRate: 1, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" }
+                ROOM_20: { investigationArea: "integrated_consistency_check", responseCount: 18, integratedConsistencySummary: { matchedAnchorPairCount: 9, matchedAnchorAgreementRate: 1, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" }
               }
             }
           }
@@ -334,6 +334,8 @@ test("specialist signs in with an individual server account and reads a remote r
   await expect(page.locator("#reportCard")).toContainText("توجه تقسیم‌شده");
   await expect(page.locator("#reportCard")).toContainText("انعطاف‌پذیری شناختی");
   await expect(page.locator("#reportCard")).toContainText("بررسی یکپارچگی");
+  await expect(page.locator("#reportCard")).toContainText("ROOM05_CHECKING_EXPORT_INCLUDED");
+  await expect(page.locator("#reportCard")).toContainText("ROOM06_AMBIGUITY_EXPORT_INCLUDED");
   await expect(page.locator("#reportCard #exportJson")).toBeVisible();
   await expect(page.locator("#reportCard")).toContainText("نمونه اولیه؛ صرفاً توصیفی");
   const jsonDownloadPromise = page.waitForEvent("download");
