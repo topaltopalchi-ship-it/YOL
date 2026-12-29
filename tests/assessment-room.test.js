@@ -748,7 +748,8 @@ assert.equal(responseClassificationReport.crossRoomSummary.noResponseEventCount,
 assert.equal(responseClassificationReport.crossRoomSummary.correctResponses, 2);
 assert.equal(responseClassificationReport.crossRoomSummary.incorrectResponses, 2);
 assert.equal(responseClassificationReport.crossRoomSummary.unscoredOutcomes, 2);
-assert.equal(responseClassificationReport.crossRoomSummary.accuracyScopeNote.includes("not be interpreted as a standardized"), true);
+assert.equal(responseClassificationReport.crossRoomSummary.accuracyScopeNote.includes("different task types"), true);
+assert.equal(responseClassificationReport.crossRoomSummary.accuracyPercent, null);
 
 const malformedNoGoWithholdingReport = SpecialistReport.build({
   events: [
