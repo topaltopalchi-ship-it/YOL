@@ -359,9 +359,10 @@ try {
   assert.equal("events" in listedSmoke, false);
   assert.equal("analysis" in listedSmoke, false);
 
-  const clinicianDeleteDenied = await request("/api/sessions/smoke-session?reason=privacy%20request", {
+  const clinicianDeleteDenied = await request("/api/sessions/smoke-session", {
     method: "DELETE",
-    headers: { Authorization: clinicianAuthorization }
+    headers: { Authorization: clinicianAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ reason: "privacy request" })
   });
   assert.equal(clinicianDeleteDenied.status, 403, "clinicians must not delete stored sessions");
 
@@ -371,9 +372,10 @@ try {
   });
   assert.equal(missingDeleteReason.status, 400, "session deletion must require a reason");
 
-  const deletedSession = await request("/api/sessions/smoke-session?reason=Test%20record%20cleanup", {
+  const deletedSession = await request("/api/sessions/smoke-session", {
     method: "DELETE",
-    headers: { Authorization: adminAuthorization }
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ reason: "Test record cleanup" })
   });
   assert.equal(deletedSession.status, 200);
   assert.deepEqual(await deletedSession.json(), { ok: true, id: "smoke-session", deleted: true });
