@@ -898,6 +898,8 @@ assert.doesNotMatch(interactionSource, /TREASURE_GEM_|TREASURE|ROOM_KEY_|KEY_CLU
 assert.match(interactionSource, /ASSESSMENT_OPTION_/);
 assert.match(interactionSource, /ASSESSMENT_CONTINUE/);
 assert.doesNotMatch(sessionSource, /Training|training/);
+assert.match(sessionSource, /this\.playerConsent = false;/, "session consent must start as opt-out");
+assert.doesNotMatch(sessionSource, /tracker\.setEnabled\(PsychGameConfig\.dataCollectionEnabled\)/, "configured data collection must not enable telemetry before explicit player consent");
 assert.doesNotMatch(specialistSource, /Training|training|برنامه تمرینی/);
 assert.equal(fs.existsSync(new URL("../game/src/training", import.meta.url)), false);
 
