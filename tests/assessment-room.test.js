@@ -663,6 +663,8 @@ const malformedNoGoWithholdingReport = SpecialistReport.build({
     { type: "ASSESSMENT_NO_RESPONSE", roomId: "ROOM_15", trialIndex: 0, responseInhibitionTrialType: "no_go", responseType: "correct_withholding", correct: true },
     { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_15", trialIndex: 1, responseInhibitionTrialType: "no_go" },
     { type: "ASSESSMENT_NO_RESPONSE", roomId: "ROOM_15", trialIndex: 1, responseInhibitionTrialType: "no_go", responseType: "omitted_response_timeout", correct: null },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_15", trialIndex: 2, responseInhibitionTrialType: "no_go" },
+    { type: "ASSESSMENT_NO_RESPONSE", roomId: "ROOM_15", trialIndex: 2, responseInhibitionTrialType: "no_go", responseType: "correct_withholding", correct: false },
     { type: "ROOM_COMPLETED", roomId: "ROOM_15" }
   ]
 });
@@ -671,6 +673,7 @@ assert.equal(
   1,
   "only explicitly correct withholding events may count as correct no-go withholding"
 );
+assert.equal(malformedNoGoWithholdingReport.assessmentRoomSummary.ROOM_15.withheldResponses, 1, "incorrect withholding must not inflate the correct withholding count");
 
 const invalidResponseLatencyReport = SpecialistReport.build({
   events: [
