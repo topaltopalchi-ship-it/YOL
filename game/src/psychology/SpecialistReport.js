@@ -310,6 +310,7 @@ export class SpecialistReport {
           interpretationNote: "Choices describe preferences only under the displayed hypothetical scenarios. They do not measure fear, avoidance pathology, ability, or real-world behavior; no choice is correct or incorrect."
         };
       })() : null;
+      const socialCueInterpretationSummary = roomNumber === 7 ? (() => { const choices = responses.filter(event => event.responseType === "preference_choice"); return { scenarioCount: new Set(startedTrials.map(event => event.scenarioId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, missingResponseCount: Math.max(0, startedTrials.length - choices.length), optionCounts: { clarification: choices.filter(event => event.selectedInterpretation === "request_clarification").length, neutralInterpretation: choices.filter(event => event.selectedInterpretation === "neutral_interpretation").length, inferIntent: choices.filter(event => event.selectedInterpretation === "infer_intent").length }, scoringStatus: "not_scored", interpretationNote: "این انتخاب‌ها برداشت‌های شخصی از موقعیت‌های اجتماعی مبهم‌اند؛ هیچ گزینه‌ای درست یا غلط نیست. این داده‌ها به‌تنهایی نشانه اختلال، خصیصه شخصیتی یا توانایی اجتماعی نیستند." }; })() : null;
       const delayChoiceSummary = roomNumber === 17 ? (() => {
         const choices = responses.filter(event => event.responseType === "preference_choice");
         const optionCounts = { immediate: choices.filter(event => event.selectedOption === 0).length, shortDelay: choices.filter(event => event.selectedOption === 1).length, longDelay: choices.filter(event => event.selectedOption === 2).length };
@@ -394,6 +395,7 @@ export class SpecialistReport {
         dataSufficiency,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
         ambiguityIntegrationSummary,
+        socialCueInterpretationSummary,
         informationQualitySummary,
         responseLatencySummary,
         responseInhibitionSummary,
