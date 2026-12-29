@@ -85,6 +85,35 @@ function writeSessions(items) {
   fs.chmodSync(dataFile, 0o600);
 }
 
+function readJsonBody(req, maxBytes) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    let settled = false;
+    req.on("data", chunk => {
+      if (settled) return;
+      raw += chunk.toString("utf8");
+      if (Buffer.byteLength(raw, "utf8") > maxBytes) {
+        settled = true;
+        reject(Object.assign(new Error("Payload too large"), { status: 413 }));
+        req.resume();
+      }
+    });
+    req.on("end", () => {
+      if (settled) return;
+      try {
+        const body = JSON.parse(raw || "{}");
+        if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("Invalid JSON");
+        resolve(body);
+      } catch {
+        reject(Object.assign(new Error("Invalid JSON"), { status: 400 }));
+      }
+    });
+    req.on("error", error => {
+      if (!settled) reject(error);
+    });
+  });
+}
+
 function isValidSessionReport(report) {
   return Boolean(
     report &&
@@ -557,8 +586,13 @@ const server = http.createServer(async (req, res) => {
     try { id = decodeURIComponent(pathname.slice("/api/sessions/".length)); }
     catch { return send(res, 400, { error: "Invalid session ID" }); }
     if (!id || id.includes("/")) return send(res, 400, { error: "Invalid session ID" });
-    const url = new URL(req.url, "http://localhost");
-    const reason = String(url.searchParams.get("reason") || "").trim();
+    let deletionBody;
+    try {
+      deletionBody = await readJsonBody(req, 5000);
+    } catch (error) {
+      return send(res, error.status || 400, { error: error.status === 413 ? "Payload too large" : "Invalid deletion request" });
+    }
+    const reason = typeof deletionBody.reason === "string" ? deletionBody.reason.trim() : "";
     if (reason.length < 8 || reason.length > 500) {
       return send(res, 400, { error: "A deletion reason of 8 to 500 characters is required" });
     }
