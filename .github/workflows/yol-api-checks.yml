@@ -2,7 +2,7 @@ name: YOL API and application validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/yol-agent-runner-20-rooms]
     paths:
       - "server/**"
       - "workers/yol-api/**"
