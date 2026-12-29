@@ -37,7 +37,7 @@ Do not store unnecessary free text or infer protected/sensitive attributes from 
 | 04 | Spatial planning and navigation | Navigate a neutral route with a small number of rule-based constraints | route efficiency, backtracking, rule violations |
 | 05 | Repeated checking behavior | Inspect a set of neutral information panels where each panel has a stable state | repeat-inspection count, interval between checks, information already viewed |
 | 06 | Ambiguous cue integration | Compare two independent neutral cues: select their shared color when they agree and “unknown” when they conflict or are insufficient | condition-specific response accuracy and unknown selections; no confidence rating in this room |
-| 07 | Social cue interpretation | Interpret brief, non-stereotyped, context-balanced social scenarios | response distribution, response time, uncertainty selections |
+| 07 | Social cue interpretation | Choose among asking for clarification, a neutral interpretation, or inferring intent in brief ambiguous scenarios | unscored interpretation distribution, scenario coverage, and response time; no correct/incorrect key or clinical trait inference |
 | 08 | Self-observation and context | Structured optional report of task context, fatigue, sleep, stress, and accessibility needs | self-reported context only; never treated as objective behavior |
 | 09 | Sustained attention | Monitor a continuous neutral stream for infrequent target events | time-on-task changes, omissions, false alarms, response variability |
 | 10 | Decision consistency | Make choices across equivalent trials with order randomized | within-task consistency, switching, response latency |
@@ -163,3 +163,6 @@ Room 20 combines attention, rule-mapping, and distractor anchors and repeats sel
 - **Rooms 02 and 11:** Room 02 presents a fixed incongruent side cue while attention remains on the center. Room 11 varies congruent, incongruent, and neutral distractor conditions so descriptive condition comparisons are possible.
 - **Rooms 06 and 12:** Room 06 tests an explicit two-cue agreement/conflict/missing-information rule. Room 12 varies information quality and records a confidence rating after each decision.
 - **Rooms 10 and 20:** Room 10 repeats six items within one dedicated consistency task. Room 20 repeats anchors across three simplified task families in the same session. Neither produces test-retest reliability.
+
+
+- **Room 07:** All three interpretations are intentionally unscored. The report may describe choice distribution by scenario, but must not label a response as accurate, distorted, suspicious, socially competent, or symptomatic. A clinician may ask the participant to explain their reasoning; the game output alone supports no trait or diagnosis.
