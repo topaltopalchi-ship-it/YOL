@@ -66,6 +66,9 @@ try {
   assert.equal(preserved.preservedCompleted, true);
   assert.equal((await storage.listSessions({ actor: { role: "clinician", username: clinician } })).some(item => item.id === sessionId), true);
   assert.equal((await storage.listSessions({ actor: { role: "clinician", username: admin } })).some(item => item.id === sessionId), false);
+  assert.equal(await storage.deleteSession(sessionId), true);
+  assert.equal(await storage.getSession(sessionId), null);
+  assert.equal(await storage.deleteSession(sessionId), false);
 
   await storage.createAuthSession({
     tokenHash, username: clinician, createdAt: Date.now(),
