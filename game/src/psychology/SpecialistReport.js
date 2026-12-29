@@ -1,6 +1,7 @@
 export class SpecialistReport {
   static build(sessionData) {
     const events = Array.isArray(sessionData?.events) ? sessionData.events : [];
+    const isValidLatency = (value) => value !== null && value !== undefined && Number.isFinite(Number(value)) && Number(value) >= 0;
     const byType = {};
     const rooms = {};
     const path = [];
@@ -120,7 +121,7 @@ export class SpecialistReport {
       missingRooms,
       completeRoomCount: completedRooms.length,
       eventCount: events.length,
-      hasDecisionLatency: events.some((event) => Number.isFinite(event?.reactionTimeMs) || Number.isFinite(event?.responseLatencyMs)),
+      hasDecisionLatency: events.some((event) => isValidLatency(event?.reactionTimeMs) || isValidLatency(event?.responseLatencyMs)),
       hasRoomDurations: observedRooms.filter((roomId) => Number.isFinite(rooms[roomId]?.durationMs)).length,
       note: missingRooms.length
         ? "این گزارش بر اساس اتاق‌ها و رویدادهای ثبت‌شده تهیه شده است؛ برای اتاق یا شاخص ثبت‌نشده، نتیجه‌ای استنباط نشده است."
@@ -134,7 +135,7 @@ export class SpecialistReport {
       const outcomes = roomEvents.filter(event => event.type === "ASSESSMENT_RESPONSE" || event.type === "ASSESSMENT_NO_RESPONSE");
       const entry = roomEvents.find(event => event.type === "ROOM_ENTER");
       const completed = roomEvents.some(event => event.type === "ROOM_COMPLETED");
-      const latencies = outcomes.filter(event => event.responseLatencyMs !== null && event.responseLatencyMs !== undefined).map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+      const latencies = outcomes.filter(event => event.responseLatencyMs !== null && event.responseLatencyMs !== undefined).map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
       const optionCounts = { A: 0, B: 0, C: 0, UNKNOWN: 0 };
       for (const response of responses) {
         const key = ["A", "B", "C", "UNKNOWN"][Number(response.selectedOption)];
@@ -143,7 +144,7 @@ export class SpecialistReport {
       const startedTrials = roomEvents.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED");
       const dataSufficiency = (() => {
         const plannedTrialCount = startedTrials.map(event => Number(event.trialCount)).find(Number.isFinite) ?? null;
-        const observedStartedTrialCount = new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size;
+        const observedStartedTrialCount = new Set(startedTrials.map(event => event.trialIndex).filter(isValidLatency)).size;
         let expectedOutcomeCount = null;
         if (Number.isFinite(plannedTrialCount)) {
           if (roomNumber === 3) expectedOutcomeCount = plannedTrialCount * (plannedTrialCount + 3) / 2;
@@ -186,7 +187,7 @@ export class SpecialistReport {
         const ruleResponses = responses.filter(event => event.ruleTransitionType);
         const groups = Object.fromEntries(["repeat", "switch"].map(kind => {
           const subset = ruleResponses.filter(event => event.ruleTransitionType === kind);
-          const validLatencies = subset.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+          const validLatencies = subset.map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
           return [kind, {
             trialCount: startedTrials.filter(event => event.ruleTransitionType === kind).length,
             responseCount: subset.length,
@@ -215,7 +216,7 @@ export class SpecialistReport {
           const primary = phaseResponses.filter(event => ["DIVIDED_ATTENTION_PRIMARY", "DIVIDED_ATTENTION_PRIMARY_BASELINE"].includes(event.taskType));
           const secondary = phaseResponses.filter(event => event.taskType === "DIVIDED_ATTENTION_SECONDARY");
           const rate = list => list.length ? Math.round(list.filter(event => event.correct === true).length / list.length * 1000) / 1000 : null;
-          const mean = list => { const values = list.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite); return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null; };
+          const mean = list => { const values = list.map(event => Number(event.responseLatencyMs)).filter(isValidLatency); return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null; };
           return [phase, { trialCount: startedTrials.filter(event => event.dividedAttentionPhase === phase).length, primaryResponseCount: primary.length, secondaryResponseCount: secondary.length, primaryAccuracyRate: rate(primary), secondaryAccuracyRate: rate(secondary), primaryMeanLatencyMs: mean(primary), secondaryMeanLatencyMs: mean(secondary) }];
         }));
         const primaryBase = phaseStats.primary_only.primaryAccuracyRate;
@@ -232,12 +233,12 @@ export class SpecialistReport {
           interpretationNote: "Six trials per condition are a small prototype sample and do not establish a validated dual-task cost or clinical threshold."
         };
       })() : null;
-      const sameSessionChoiceConsistencySummary = roomNumber === 10 ? (() => { const choices = responses.filter(event => event.responseType === "preference_choice"); const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite); const perItem = [...consistencyGroups.entries()].map(([itemId, group]) => ({ itemId, scenarioText: group[0]?.scenarioText ?? null, choiceOptions: group[0]?.choiceOptions ?? [], selections: group.map(event => ({ repetitionIndex: event.repetitionIndex ?? null, selectedPreference: event.selectedPreference ?? event.selectedOption, responseLatencyMs: event.responseLatencyMs ?? null })), sameSessionAgreement: group.length >= 2 ? group[0].selectedOption === group[1].selectedOption : null })); return { itemCount: repeatedConsistencyPairs.length, responseCount: choices.length, matchedPairAgreementCount: consistentRepeatedPairs, matchedPairAgreementRate: repeatedConsistencyPairs.length ? Math.round(consistentRepeatedPairs / repeatedConsistencyPairs.length * 1000) / 1000 : null, meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null, perItem, scoringStatus: "not_scored", interpretationStatus: "descriptive_prototype_only", interpretationNote: "این شاخص فقط توافق یا تفاوت انتخاب‌های تکراری در یک جلسه را توصیف می‌کند. توافق درون‌جلسه‌ای، پایایی آزمون-بازآزمون یا ویژگی بالینی را اثبات نمی‌کند." }; })() : null;
+      const sameSessionChoiceConsistencySummary = roomNumber === 10 ? (() => { const choices = responses.filter(event => event.responseType === "preference_choice"); const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(isValidLatency); const perItem = [...consistencyGroups.entries()].map(([itemId, group]) => ({ itemId, scenarioText: group[0]?.scenarioText ?? null, choiceOptions: group[0]?.choiceOptions ?? [], selections: group.map(event => ({ repetitionIndex: event.repetitionIndex ?? null, selectedPreference: event.selectedPreference ?? event.selectedOption, responseLatencyMs: event.responseLatencyMs ?? null })), sameSessionAgreement: group.length >= 2 ? group[0].selectedOption === group[1].selectedOption : null })); return { itemCount: repeatedConsistencyPairs.length, responseCount: choices.length, matchedPairAgreementCount: consistentRepeatedPairs, matchedPairAgreementRate: repeatedConsistencyPairs.length ? Math.round(consistentRepeatedPairs / repeatedConsistencyPairs.length * 1000) / 1000 : null, meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null, perItem, scoringStatus: "not_scored", interpretationStatus: "descriptive_prototype_only", interpretationNote: "این شاخص فقط توافق یا تفاوت انتخاب‌های تکراری در یک جلسه را توصیف می‌کند. توافق درون‌جلسه‌ای، پایایی آزمون-بازآزمون یا ویژگی بالینی را اثبات نمی‌کند." }; })() : null;
       const integratedConsistencySummary = roomNumber === 20 ? (() => {
         const familyIds = ["attention_anchor", "rule_mapping_anchor", "distractor_anchor"];
         const families = Object.fromEntries(familyIds.map(familyId => {
           const familyResponses = responses.filter(event => event.integratedTaskFamily === familyId);
-          const validLatencies = familyResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+          const validLatencies = familyResponses.map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
           const anchors = new Map();
           for (const response of familyResponses) {
             const key = response.anchorItemId;
@@ -296,7 +297,7 @@ export class SpecialistReport {
         const matchedPairs = [...byScenario.values()].filter(group => group.length >= 2);
         const preferenceOf = event => Number.isInteger(event.selectedPreference) ? event.selectedPreference : event.selectedOption;
         const agreementCount = matchedPairs.filter(group => preferenceOf(group[0]) === preferenceOf(group[1])).length;
-        const latencies = preferenceResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+        const latencies = preferenceResponses.map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
         return {
           scenarioCount: new Set(startedTrials.map(event => event.scenarioId).filter(Boolean)).size,
           trialCount: startedTrials.length, responseCount: preferenceResponses.length,
@@ -312,11 +313,11 @@ export class SpecialistReport {
         };
       })() : null;
       const repeatedCheckingSummary = roomNumber === 5 ? (() => { const choices = responses.filter(event => event.taskType === "REPEATED_INFORMATION_CHECKING"); const scoredChoices = choices.filter(event => typeof event.correct === "boolean"); const rechecks = roomEvents.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK"); const perItem = startedTrials.map(trial => ({ itemId: trial.itemId ?? null, recheckCount: rechecks.filter(event => event.trialIndex === trial.trialIndex).length, responseRecorded: choices.some(event => event.trialIndex === trial.trialIndex) })); const answered = perItem.filter(item => item.responseRecorded); return { itemCount: new Set(startedTrials.map(event => event.itemId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, scoredResponseCount: scoredChoices.length, unknownResponseCount: choices.filter(event => event.responseType === "information_not_recalled").length, totalRecheckCount: rechecks.length, meanRechecksPerRespondedItem: answered.length ? Math.round(answered.reduce((sum, item) => sum + item.recheckCount, 0) / answered.length * 100) / 100 : null, responseAccuracyRate: scoredChoices.length ? Math.round(scoredChoices.filter(event => event.correct === true).length / scoredChoices.length * 1000) / 1000 : null, perItem, interpretationStatus: "descriptive_prototype_only", interpretationNote: "تعداد بازبینی و پاسخ به پرسش‌های اطلاعاتی توصیفی است؛ تکرار بازبینی به‌تنهایی نشانگر وسواس یا اختلال نیست و می‌تواند تحت تأثیر حافظه، توجه، فهم متن و رابط کاربری باشد." }; })() : null;
-      const socialCueInterpretationSummary = roomNumber === 7 ? (() => { const choices = responses.filter(event => event.responseType === "preference_choice"); const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite); return { scenarioCount: new Set(startedTrials.map(event => event.scenarioId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, missingResponseCount: Math.max(0, startedTrials.length - choices.length), meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null, optionCounts: { clarification: choices.filter(event => event.selectedInterpretation === "request_clarification").length, neutralInterpretation: choices.filter(event => event.selectedInterpretation === "neutral_interpretation").length, inferIntent: choices.filter(event => event.selectedInterpretation === "infer_intent").length, unsureOrSkip: choices.filter(event => event.selectedInterpretation === "unsure_or_skip").length }, perScenario: startedTrials.map(trial => { const response = choices.find(event => event.trialIndex === trial.trialIndex); return { scenarioId: trial.scenarioId ?? null, scenarioText: trial.scenarioText ?? null, selectedInterpretation: response?.selectedInterpretation ?? null, responseLatencyMs: response?.responseLatencyMs ?? null }; }), scoringStatus: "not_scored", interpretationNote: "این انتخاب‌ها برداشت‌های شخصی از موقعیت‌های اجتماعی مبهم‌اند؛ هیچ گزینه‌ای درست یا غلط نیست. این داده‌ها به‌تنهایی نشانه اختلال، خصیصه شخصیتی یا توانایی اجتماعی نیستند." }; })() : null;
+      const socialCueInterpretationSummary = roomNumber === 7 ? (() => { const choices = responses.filter(event => event.responseType === "preference_choice"); const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(isValidLatency); return { scenarioCount: new Set(startedTrials.map(event => event.scenarioId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, missingResponseCount: Math.max(0, startedTrials.length - choices.length), meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null, optionCounts: { clarification: choices.filter(event => event.selectedInterpretation === "request_clarification").length, neutralInterpretation: choices.filter(event => event.selectedInterpretation === "neutral_interpretation").length, inferIntent: choices.filter(event => event.selectedInterpretation === "infer_intent").length, unsureOrSkip: choices.filter(event => event.selectedInterpretation === "unsure_or_skip").length }, perScenario: startedTrials.map(trial => { const response = choices.find(event => event.trialIndex === trial.trialIndex); return { scenarioId: trial.scenarioId ?? null, scenarioText: trial.scenarioText ?? null, selectedInterpretation: response?.selectedInterpretation ?? null, responseLatencyMs: response?.responseLatencyMs ?? null }; }), scoringStatus: "not_scored", interpretationNote: "این انتخاب‌ها برداشت‌های شخصی از موقعیت‌های اجتماعی مبهم‌اند؛ هیچ گزینه‌ای درست یا غلط نیست. این داده‌ها به‌تنهایی نشانه اختلال، خصیصه شخصیتی یا توانایی اجتماعی نیستند." }; })() : null;
       const delayChoiceSummary = roomNumber === 17 ? (() => {
         const choices = responses.filter(event => event.responseType === "preference_choice");
         const optionCounts = { immediate: choices.filter(event => event.selectedOption === 0).length, shortDelay: choices.filter(event => event.selectedOption === 1).length, longDelay: choices.filter(event => event.selectedOption === 2).length };
-        const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+        const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
         const conditions = new Set(startedTrials.map(event => event.conditionId).filter(Boolean));
         return {
           conditionCount: conditions.size, trialCount: startedTrials.length, responseCount: choices.length,
@@ -331,7 +332,7 @@ export class SpecialistReport {
         const noGoTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "no_go");
         const goResponses = responses.filter(event => event.responseInhibitionTrialType === "go");
         const noGoResponses = responses.filter(event => event.responseInhibitionTrialType === "no_go");
-        const goLatencies = goResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+        const goLatencies = goResponses.map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
         const mean = goLatencies.length ? goLatencies.reduce((sum, value) => sum + value, 0) / goLatencies.length : null;
         return {
           goTrialCount: goTrials.length, noGoTrialCount: noGoTrials.length,
@@ -348,7 +349,7 @@ export class SpecialistReport {
         };
       })() : null;
       const responseLatencySummary = roomNumber === 14 ? (() => {
-        const latencyResponses = responses.filter(event => ["simple", "choice"].includes(event.responseLatencyTrialType) && Number.isFinite(event.responseLatencyMs));
+        const latencyResponses = responses.filter(event => ["simple", "choice"].includes(event.responseLatencyTrialType) && isValidLatency(event.responseLatencyMs));
         const valuesFor = type => latencyResponses.filter(event => event.responseLatencyTrialType === type).map(event => Number(event.responseLatencyMs)).sort((a, b) => a - b);
         const stats = values => {
           if (!values.length) return { count: 0, medianMs: null, meanMs: null, standardDeviationMs: null };
@@ -358,7 +359,7 @@ export class SpecialistReport {
           return { count: values.length, medianMs, meanMs: Math.round(mean), standardDeviationMs: Math.round(Math.sqrt(values.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / values.length)) };
         };
         const presented = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED");
-        const onsetLateness = presented.map(event => Number(event.stimulusOnsetLatenessMs)).filter(Number.isFinite);
+        const onsetLateness = presented.map(event => Number(event.stimulusOnsetLatenessMs)).filter(isValidLatency);
         const catchTrials = startedTrials.filter(event => event.responseLatencyTrialType === "catch");
         const catchResponses = responses.filter(event => event.responseLatencyTrialType === "catch");
         const anticipatory = roomEvents.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE");
@@ -395,7 +396,7 @@ export class SpecialistReport {
         title: entry?.roomName ?? null,
         assessmentSeed: entry?.assessmentSeed ?? null,
         dataSufficiency,
-        startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
+        startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(isValidLatency)).size,
         ambiguityIntegrationSummary,
         repeatedCheckingSummary,
         socialCueInterpretationSummary,
@@ -412,7 +413,7 @@ export class SpecialistReport {
         confidenceRatingCount: confidenceEvents.length,
         flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
           const conditionResponses = responses.filter(event => event.distractorCondition === condition);
-          const conditionLatencies = conditionResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+          const conditionLatencies = conditionResponses.map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
           return [condition, {
             trialCount: startedTrials.filter(event => event.distractorCondition === condition).length,
             responseCount: conditionResponses.length,
@@ -443,7 +444,7 @@ export class SpecialistReport {
         recheckCount: roomEvents.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK").length,
         prematureResponseCount: roomEvents.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE" || event.type === "ASSESSMENT_PREMATURE_SECONDARY_RESPONSE").length,
         meanStimulusDelayMs: (() => {
-          const delays = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED").map(event => Number(event.stimulusDelayMs)).filter(Number.isFinite);
+          const delays = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED").map(event => Number(event.stimulusDelayMs)).filter(isValidLatency);
           return delays.length ? Math.round(delays.reduce((sum, value) => sum + value, 0) / delays.length) : null;
         })(),
         correctResponses: outcomes.filter(event => event.correct === true).length,
@@ -460,7 +461,7 @@ export class SpecialistReport {
     const allAssessmentLatencies = allAssessmentOutcomes
       .filter(event => event.responseLatencyMs !== null && event.responseLatencyMs !== undefined)
       .map(event => Number(event.responseLatencyMs))
-      .filter(Number.isFinite);
+      .filter(isValidLatency);
     const crossRoomSummary = {
       completedRoomCount: completedRooms.length,
       expectedRoomCount: 20,
@@ -844,7 +845,7 @@ export class SpecialistReport {
       missingRooms,
       completeRoomCount: completedRooms.length,
       eventCount: events.length,
-      hasDecisionLatency: events.some((event) => Number.isFinite(event?.reactionTimeMs) || Number.isFinite(event?.responseLatencyMs)),
+      hasDecisionLatency: events.some((event) => isValidLatency(event?.reactionTimeMs) || isValidLatency(event?.responseLatencyMs)),
       hasRoomDurations: observedRooms.filter((roomId) => Number.isFinite(rooms[roomId]?.durationMs)).length,
       note: missingRooms.length
         ? "این گزارش بر اساس اتاق‌ها و رویدادهای ثبت‌شده تهیه شده است؛ برای اتاق یا شاخص ثبت‌نشده، نتیجه‌ای استنباط نشده است."
@@ -858,7 +859,7 @@ export class SpecialistReport {
       const outcomes = roomEvents.filter(event => event.type === "ASSESSMENT_RESPONSE" || event.type === "ASSESSMENT_NO_RESPONSE");
       const entry = roomEvents.find(event => event.type === "ROOM_ENTER");
       const completed = roomEvents.some(event => event.type === "ROOM_COMPLETED");
-      const latencies = outcomes.filter(event => event.responseLatencyMs !== null && event.responseLatencyMs !== undefined).map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+      const latencies = outcomes.filter(event => event.responseLatencyMs !== null && event.responseLatencyMs !== undefined).map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
       const optionCounts = { A: 0, B: 0, C: 0, UNKNOWN: 0 };
       for (const response of responses) {
         const key = ["A", "B", "C", "UNKNOWN"][Number(response.selectedOption)];
@@ -867,7 +868,7 @@ export class SpecialistReport {
       const startedTrials = roomEvents.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED");
       const dataSufficiency = (() => {
         const plannedTrialCount = startedTrials.map(event => Number(event.trialCount)).find(Number.isFinite) ?? null;
-        const observedStartedTrialCount = new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size;
+        const observedStartedTrialCount = new Set(startedTrials.map(event => event.trialIndex).filter(isValidLatency)).size;
         let expectedOutcomeCount = null;
         if (Number.isFinite(plannedTrialCount)) {
           if (roomNumber === 3) expectedOutcomeCount = plannedTrialCount * (plannedTrialCount + 3) / 2;
@@ -910,7 +911,7 @@ export class SpecialistReport {
         const ruleResponses = responses.filter(event => event.ruleTransitionType);
         const groups = Object.fromEntries(["repeat", "switch"].map(kind => {
           const subset = ruleResponses.filter(event => event.ruleTransitionType === kind);
-          const validLatencies = subset.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+          const validLatencies = subset.map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
           return [kind, {
             trialCount: startedTrials.filter(event => event.ruleTransitionType === kind).length,
             responseCount: subset.length,
@@ -939,7 +940,7 @@ export class SpecialistReport {
           const primary = phaseResponses.filter(event => ["DIVIDED_ATTENTION_PRIMARY", "DIVIDED_ATTENTION_PRIMARY_BASELINE"].includes(event.taskType));
           const secondary = phaseResponses.filter(event => event.taskType === "DIVIDED_ATTENTION_SECONDARY");
           const rate = list => list.length ? Math.round(list.filter(event => event.correct === true).length / list.length * 1000) / 1000 : null;
-          const mean = list => { const values = list.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite); return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null; };
+          const mean = list => { const values = list.map(event => Number(event.responseLatencyMs)).filter(isValidLatency); return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null; };
           return [phase, { trialCount: startedTrials.filter(event => event.dividedAttentionPhase === phase).length, primaryResponseCount: primary.length, secondaryResponseCount: secondary.length, primaryAccuracyRate: rate(primary), secondaryAccuracyRate: rate(secondary), primaryMeanLatencyMs: mean(primary), secondaryMeanLatencyMs: mean(secondary) }];
         }));
         const primaryBase = phaseStats.primary_only.primaryAccuracyRate;
@@ -956,12 +957,12 @@ export class SpecialistReport {
           interpretationNote: "Six trials per condition are a small prototype sample and do not establish a validated dual-task cost or clinical threshold."
         };
       })() : null;
-      const sameSessionChoiceConsistencySummary = roomNumber === 10 ? (() => { const choices = responses.filter(event => event.responseType === "preference_choice"); const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite); const perItem = [...consistencyGroups.entries()].map(([itemId, group]) => ({ itemId, scenarioText: group[0]?.scenarioText ?? null, choiceOptions: group[0]?.choiceOptions ?? [], selections: group.map(event => ({ repetitionIndex: event.repetitionIndex ?? null, selectedPreference: event.selectedPreference ?? event.selectedOption, responseLatencyMs: event.responseLatencyMs ?? null })), sameSessionAgreement: group.length >= 2 ? group[0].selectedOption === group[1].selectedOption : null })); return { itemCount: repeatedConsistencyPairs.length, responseCount: choices.length, matchedPairAgreementCount: consistentRepeatedPairs, matchedPairAgreementRate: repeatedConsistencyPairs.length ? Math.round(consistentRepeatedPairs / repeatedConsistencyPairs.length * 1000) / 1000 : null, meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null, perItem, scoringStatus: "not_scored", interpretationStatus: "descriptive_prototype_only", interpretationNote: "این شاخص فقط توافق یا تفاوت انتخاب‌های تکراری در یک جلسه را توصیف می‌کند. توافق درون‌جلسه‌ای، پایایی آزمون-بازآزمون یا ویژگی بالینی را اثبات نمی‌کند." }; })() : null;
+      const sameSessionChoiceConsistencySummary = roomNumber === 10 ? (() => { const choices = responses.filter(event => event.responseType === "preference_choice"); const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(isValidLatency); const perItem = [...consistencyGroups.entries()].map(([itemId, group]) => ({ itemId, scenarioText: group[0]?.scenarioText ?? null, choiceOptions: group[0]?.choiceOptions ?? [], selections: group.map(event => ({ repetitionIndex: event.repetitionIndex ?? null, selectedPreference: event.selectedPreference ?? event.selectedOption, responseLatencyMs: event.responseLatencyMs ?? null })), sameSessionAgreement: group.length >= 2 ? group[0].selectedOption === group[1].selectedOption : null })); return { itemCount: repeatedConsistencyPairs.length, responseCount: choices.length, matchedPairAgreementCount: consistentRepeatedPairs, matchedPairAgreementRate: repeatedConsistencyPairs.length ? Math.round(consistentRepeatedPairs / repeatedConsistencyPairs.length * 1000) / 1000 : null, meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null, perItem, scoringStatus: "not_scored", interpretationStatus: "descriptive_prototype_only", interpretationNote: "این شاخص فقط توافق یا تفاوت انتخاب‌های تکراری در یک جلسه را توصیف می‌کند. توافق درون‌جلسه‌ای، پایایی آزمون-بازآزمون یا ویژگی بالینی را اثبات نمی‌کند." }; })() : null;
       const integratedConsistencySummary = roomNumber === 20 ? (() => {
         const familyIds = ["attention_anchor", "rule_mapping_anchor", "distractor_anchor"];
         const families = Object.fromEntries(familyIds.map(familyId => {
           const familyResponses = responses.filter(event => event.integratedTaskFamily === familyId);
-          const validLatencies = familyResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+          const validLatencies = familyResponses.map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
           const anchors = new Map();
           for (const response of familyResponses) {
             const key = response.anchorItemId;
@@ -1020,7 +1021,7 @@ export class SpecialistReport {
         const matchedPairs = [...byScenario.values()].filter(group => group.length >= 2);
         const preferenceOf = event => Number.isInteger(event.selectedPreference) ? event.selectedPreference : event.selectedOption;
         const agreementCount = matchedPairs.filter(group => preferenceOf(group[0]) === preferenceOf(group[1])).length;
-        const latencies = preferenceResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+        const latencies = preferenceResponses.map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
         return {
           scenarioCount: new Set(startedTrials.map(event => event.scenarioId).filter(Boolean)).size,
           trialCount: startedTrials.length, responseCount: preferenceResponses.length,
@@ -1038,7 +1039,7 @@ export class SpecialistReport {
       const delayChoiceSummary = roomNumber === 17 ? (() => {
         const choices = responses.filter(event => event.responseType === "preference_choice");
         const optionCounts = { immediate: choices.filter(event => event.selectedOption === 0).length, shortDelay: choices.filter(event => event.selectedOption === 1).length, longDelay: choices.filter(event => event.selectedOption === 2).length };
-        const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+        const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
         const conditions = new Set(startedTrials.map(event => event.conditionId).filter(Boolean));
         return {
           conditionCount: conditions.size, trialCount: startedTrials.length, responseCount: choices.length,
@@ -1053,7 +1054,7 @@ export class SpecialistReport {
         const noGoTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "no_go");
         const goResponses = responses.filter(event => event.responseInhibitionTrialType === "go");
         const noGoResponses = responses.filter(event => event.responseInhibitionTrialType === "no_go");
-        const goLatencies = goResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+        const goLatencies = goResponses.map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
         const mean = goLatencies.length ? goLatencies.reduce((sum, value) => sum + value, 0) / goLatencies.length : null;
         return {
           goTrialCount: goTrials.length, noGoTrialCount: noGoTrials.length,
@@ -1070,7 +1071,7 @@ export class SpecialistReport {
         };
       })() : null;
       const responseLatencySummary = roomNumber === 14 ? (() => {
-        const latencyResponses = responses.filter(event => ["simple", "choice"].includes(event.responseLatencyTrialType) && Number.isFinite(event.responseLatencyMs));
+        const latencyResponses = responses.filter(event => ["simple", "choice"].includes(event.responseLatencyTrialType) && isValidLatency(event.responseLatencyMs));
         const valuesFor = type => latencyResponses.filter(event => event.responseLatencyTrialType === type).map(event => Number(event.responseLatencyMs)).sort((a, b) => a - b);
         const stats = values => {
           if (!values.length) return { count: 0, medianMs: null, meanMs: null, standardDeviationMs: null };
@@ -1080,7 +1081,7 @@ export class SpecialistReport {
           return { count: values.length, medianMs, meanMs: Math.round(mean), standardDeviationMs: Math.round(Math.sqrt(values.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / values.length)) };
         };
         const presented = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED");
-        const onsetLateness = presented.map(event => Number(event.stimulusOnsetLatenessMs)).filter(Number.isFinite);
+        const onsetLateness = presented.map(event => Number(event.stimulusOnsetLatenessMs)).filter(isValidLatency);
         const catchTrials = startedTrials.filter(event => event.responseLatencyTrialType === "catch");
         const catchResponses = responses.filter(event => event.responseLatencyTrialType === "catch");
         const anticipatory = roomEvents.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE");
@@ -1114,12 +1115,12 @@ export class SpecialistReport {
         }];
       })) : null;
       const repeatedCheckingSummary = roomNumber === 5 ? (() => { const choices = responses.filter(event => event.taskType === "REPEATED_INFORMATION_CHECKING"); const scoredChoices = choices.filter(event => typeof event.correct === "boolean"); const rechecks = roomEvents.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK"); const perItem = startedTrials.map(trial => ({ itemId: trial.itemId ?? null, recheckCount: rechecks.filter(event => event.trialIndex === trial.trialIndex).length, responseRecorded: choices.some(event => event.trialIndex === trial.trialIndex) })); const answered = perItem.filter(item => item.responseRecorded); return { itemCount: new Set(startedTrials.map(event => event.itemId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, scoredResponseCount: scoredChoices.length, unknownResponseCount: choices.filter(event => event.responseType === "information_not_recalled").length, totalRecheckCount: rechecks.length, meanRechecksPerRespondedItem: answered.length ? Math.round(answered.reduce((sum, item) => sum + item.recheckCount, 0) / answered.length * 100) / 100 : null, responseAccuracyRate: scoredChoices.length ? Math.round(scoredChoices.filter(event => event.correct === true).length / scoredChoices.length * 1000) / 1000 : null, perItem, interpretationStatus: "descriptive_prototype_only", interpretationNote: "تعداد بازبینی و پاسخ به پرسش‌های اطلاعاتی توصیفی است؛ تکرار بازبینی به‌تنهایی نشانگر وسواس یا اختلال نیست و می‌تواند تحت تأثیر حافظه، توجه، فهم متن و رابط کاربری باشد." }; })() : null;
-      const socialCueInterpretationSummary = roomNumber === 7 ? (() => { const choices = responses.filter(event => event.responseType === "preference_choice"); const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite); return { scenarioCount: new Set(startedTrials.map(event => event.scenarioId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, missingResponseCount: Math.max(0, startedTrials.length - choices.length), meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null, optionCounts: { clarification: choices.filter(event => event.selectedInterpretation === "request_clarification").length, neutralInterpretation: choices.filter(event => event.selectedInterpretation === "neutral_interpretation").length, inferIntent: choices.filter(event => event.selectedInterpretation === "infer_intent").length, unsureOrSkip: choices.filter(event => event.selectedInterpretation === "unsure_or_skip").length }, perScenario: startedTrials.map(trial => { const response = choices.find(event => event.trialIndex === trial.trialIndex); return { scenarioId: trial.scenarioId ?? null, scenarioText: trial.scenarioText ?? null, selectedInterpretation: response?.selectedInterpretation ?? null, responseLatencyMs: response?.responseLatencyMs ?? null }; }), scoringStatus: "not_scored", interpretationNote: "این انتخاب‌ها برداشت‌های شخصی از موقعیت‌های اجتماعی مبهم‌اند؛ هیچ گزینه‌ای درست یا غلط نیست. این داده‌ها به‌تنهایی نشانه اختلال، خصیصه شخصیتی یا توانایی اجتماعی نیستند." }; })() : null;
+      const socialCueInterpretationSummary = roomNumber === 7 ? (() => { const choices = responses.filter(event => event.responseType === "preference_choice"); const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(isValidLatency); return { scenarioCount: new Set(startedTrials.map(event => event.scenarioId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, missingResponseCount: Math.max(0, startedTrials.length - choices.length), meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null, optionCounts: { clarification: choices.filter(event => event.selectedInterpretation === "request_clarification").length, neutralInterpretation: choices.filter(event => event.selectedInterpretation === "neutral_interpretation").length, inferIntent: choices.filter(event => event.selectedInterpretation === "infer_intent").length, unsureOrSkip: choices.filter(event => event.selectedInterpretation === "unsure_or_skip").length }, perScenario: startedTrials.map(trial => { const response = choices.find(event => event.trialIndex === trial.trialIndex); return { scenarioId: trial.scenarioId ?? null, scenarioText: trial.scenarioText ?? null, selectedInterpretation: response?.selectedInterpretation ?? null, responseLatencyMs: response?.responseLatencyMs ?? null }; }), scoringStatus: "not_scored", interpretationNote: "این انتخاب‌ها برداشت‌های شخصی از موقعیت‌های اجتماعی مبهم‌اند؛ هیچ گزینه‌ای درست یا غلط نیست. این داده‌ها به‌تنهایی نشانه اختلال، خصیصه شخصیتی یا توانایی اجتماعی نیستند." }; })() : null;
       assessmentRoomSummary[roomId] = {
         title: entry?.roomName ?? null,
         assessmentSeed: entry?.assessmentSeed ?? null,
         dataSufficiency,
-        startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
+        startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(isValidLatency)).size,
         ambiguityIntegrationSummary,
         repeatedCheckingSummary,
         socialCueInterpretationSummary,
@@ -1137,7 +1138,7 @@ export class SpecialistReport {
         confidenceRatingCount: confidenceEvents.length,
         flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
           const conditionResponses = responses.filter(event => event.distractorCondition === condition);
-          const conditionLatencies = conditionResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
+          const conditionLatencies = conditionResponses.map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
           return [condition, {
             trialCount: startedTrials.filter(event => event.distractorCondition === condition).length,
             responseCount: conditionResponses.length,
@@ -1168,7 +1169,7 @@ export class SpecialistReport {
         recheckCount: roomEvents.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK").length,
         prematureResponseCount: roomEvents.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE" || event.type === "ASSESSMENT_PREMATURE_SECONDARY_RESPONSE").length,
         meanStimulusDelayMs: (() => {
-          const delays = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED").map(event => Number(event.stimulusDelayMs)).filter(Number.isFinite);
+          const delays = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED").map(event => Number(event.stimulusDelayMs)).filter(isValidLatency);
           return delays.length ? Math.round(delays.reduce((sum, value) => sum + value, 0) / delays.length) : null;
         })(),
         correctResponses: outcomes.filter(event => event.correct === true).length,
@@ -1185,7 +1186,7 @@ export class SpecialistReport {
     const allAssessmentLatencies = allAssessmentOutcomes
       .filter(event => event.responseLatencyMs !== null && event.responseLatencyMs !== undefined)
       .map(event => Number(event.responseLatencyMs))
-      .filter(Number.isFinite);
+      .filter(isValidLatency);
     const crossRoomSummary = {
       completedRoomCount: completedRooms.length,
       expectedRoomCount: 20,
