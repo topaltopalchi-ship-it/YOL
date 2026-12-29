@@ -44,7 +44,7 @@ Do not store unnecessary free text or infer protected/sensitive attributes from 
 | 11 | Distractor resistance | Complete a primary task while irrelevant neutral cues appear | distractor response rate, task accuracy, latency cost |
 | 12 | Tolerance of uncertainty | Choose among options with explicitly varied information completeness, including “cannot determine” | information-seeking, premature commitment, uncertainty choices |
 | 13 | Repetitive response patterns | Complete a finite classification task with no reward for repeated confirmation | redundant actions, return frequency, completion time |
-| 14 | Affective response latency | Respond to ethically reviewed, low-intensity affective stimuli with neutral control trials | latency differences and response distribution; no emotion diagnosis |
+| 14 | Response latency and premature-response observation | Respond to neutral simple/choice cues after varied foreperiods, with catch trials where withholding is expected | simple/choice response latency, premature responses, omissions, catch-trial withholding; no affective or emotion inference |
 | 15 | Motor response inhibition | Alternate go/no-go and stop-signal style trials where technically feasible | commission errors, stop success, reaction-time distribution |
 | 16 | Approach/avoidance choice patterns | Choose routes through neutral environments with matched effort and information | route preference, delay, reversals; not exposure therapy |
 | 17 | Delay and reward choice | Choose between small immediate and larger delayed neutral rewards with transparent hypothetical framing | preference pattern, consistency, response latency |
@@ -99,7 +99,7 @@ Implemented task prototypes:
 - 11 distractor resistance.
 - 12 uncertainty processing with alternating complete/ambiguous cue trials.
 - 13 repeated-response pattern observation.
-- 14 delayed stimulus onset and premature-response logging for response latency.
+- 14 neutral simple-response and choice-response trials with varied foreperiods, catch trials, stimulus-onset timing, and premature-response logging. This is not an affective-response task.
 - 15 go/no-go response inhibition.
 - 16 unscored neutral route preference.
 - 17 hypothetical delay/reward preference without a real reward.
@@ -145,3 +145,8 @@ Remaining release-critical work includes:
 2. Migrate session schema and reports away from training fields.
 3. Validate data minimization, informed consent, access controls, retention, and deletion.
 4. Complete expert review and independent validation before any clinical claims or diagnostic use.
+
+
+## Room 14 specification alignment
+
+The implemented Room 14 prototype is a neutral response-latency task (simple and choice responses, varied foreperiods, and catch trials). It does not present affective stimuli and must not be described as measuring affective response latency. The earlier affective wording in the proposed sequence is superseded until a separate ethically reviewed stimulus protocol is designed and approved. No emotion-related interpretation is supported by this room.
