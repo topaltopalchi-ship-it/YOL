@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+import worker from "../workers/yol-api/src/index.js";
+import { getDatabase } from "../workers/yol-api/src/db.js";
+
+const suffix = randomUUID().replaceAll("-", "").slice(0, 10).toLowerCase();
+const admin = "worker-admin-" + suffix;
+const clinician = "worker-clinician-" + suffix;
+const patient = "WK-" + suffix.toUpperCase();
+const session = "worker-delete-" + suffix;
+const bootstrapToken = randomUUID();
+const authorToken = randomUUID();
+const connectionString = "postgresql://" + encodeURIComponent(process.env.PGUSER || "yol") + ":" +
+  encodeURIComponent(process.env.PGPASSWORD || "yol-ci-password") + "@" +
+  (process.env.PGHOST || "127.0.0.1") + ":" + (process.env.PGPORT || 5432) + "/" +
+  encodeURIComponent(process.env.PGDATABASE || "yol_test");
+const env = {
+  HYPERDRIVE: { connectionString }, ADMIN_TOKEN: bootstrapToken, AUTHOR_TOKEN: authorToken,
+  CORS_ORIGIN: "https://yol.test",
+  API_LIMITER: { limit: async () => ({ success: true }) },
+  LOGIN_LIMITER: { limit: async () => ({ success: true }) }
+};
+const pool = new Pool({ connectionString });
+const trigger = "ci_fail_worker_delete_" + suffix;
+const fn = trigger + "_fn";
+async function call(path, { method = "GET", token, body } = {}) {
+  const headers = new Headers({ Origin: "https://yol.test" });
+  if (token) headers.set("Authorization", "Bearer " + token);
+  if (body !== undefined) headers.set("Content-Type", "application/json");
+  return worker.fetch(new Request("https://yol.test" + path, {
+    method, headers, body: body === undefined ? undefined : JSON.stringify(body)
+  }), env);
+}
+let adminToken = "";
+let clinicianToken = "";
+let triggerCreated = false;
+try {
+  let response = await call("/api/clinicians", { method: "POST",
+    body: { username: admin, password: "YOL-worker-admin-password!" } });
+  assert.equal(response.status, 201, await response.text());
+  response = await call("/api/auth/login", { method: "POST",
+    body: { username: admin, password: "YOL-worker-admin-password!" } });
+  assert.equal(response.status, 200);
+  adminToken = (await response.json()).token;
+
+  response = await call("/api/clinicians", { method: "POST", token: adminToken,
+    body: { username: clinician, password: "YOL-worker-clinician-password!", role: "clinician" } });
+  assert.equal(response.status, 201, await response.text());
+  response = await call("/api/auth/login", { method: "POST",
+    body: { username: clinician, password: "YOL-worker-clinician-password!" } });
+  assert.equal(response.status, 200);
+  clinicianToken = (await response.json()).token;
+
+  response = await call("/api/patients", { method: "POST", token: adminToken,
+    body: { code: patient, name: "Worker deletion integration test" } });
+  assert.equal(response.status, 201, await response.text());
+  response = await call("/api/sessions", { method: "POST", token: authorToken,
+    body: { completed: true, report: { sessionId: session, playerCode: patient,
+      events: [{ eventIndex: 0, type: "ROOM_COMPLETED" }], completedRooms: ["ROOM_01"], eventCount: 1 } } });
+  assert.equal(response.status, 201, await response.text());
+
+  response = await call("/api/sessions/" + session, { method: "OPTIONS" });
+  assert.equal(response.status, 204);
+  assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /DELETE/);
+
+  response = await call("/api/sessions/" + session, { method: "DELETE", token: clinicianToken,
+    body: { reason: "privacy request" } });
+  assert.equal(response.status, 403);
+  response = await call("/api/sessions/" + session, { method: "DELETE", token: adminToken, body: {} });
+  assert.equal(response.status, 400);
+
+  await pool.query(`CREATE FUNCTION ${fn}() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN IF NEW.action = 'SESSION_DELETED' THEN RAISE EXCEPTION 'intentional CI audit failure'; END IF;
+    RETURN NEW; END $$`);
+  await pool.query(`CREATE TRIGGER ${trigger} BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION ${fn}()`);
+  triggerCreated = true;
+  response = await call("/api/sessions/" + session, { method: "DELETE", token: adminToken,
+    body: { reason: "CI rollback verification" } });
+  assert.equal(response.status, 500);
+  assert.equal((await pool.query("SELECT id FROM assessment_sessions WHERE id=$1", [session])).rowCount, 1);
+  assert.equal((await pool.query("SELECT id FROM audit_log WHERE target=$1 AND action IN ('SESSION_DELETE_REQUESTED','SESSION_DELETED')", [session])).rowCount, 0);
+
+  await pool.query(`DROP TRIGGER ${trigger} ON audit_log`);
+  await pool.query(`DROP FUNCTION ${fn}()`);
+  triggerCreated = false;
+
+  response = await call("/api/sessions/" + session, { method: "DELETE", token: adminToken,
+    body: { reason: "Approved CI cleanup request" } });
+  assert.equal(response.status, 200, await response.text());
+  response = await call("/api/sessions/" + session, { token: adminToken });
+  assert.equal(response.status, 404);
+  response = await call("/api/audit?limit=100", { token: adminToken });
+  assert.equal(response.status, 200);
+  const entries = (await response.json()).entries.filter(item => item.target === session);
+  assert.equal(entries.some(item => item.action === "SESSION_DELETE_REQUESTED"), true);
+  assert.equal(entries.some(item => item.action === "SESSION_DELETED"), true);
+  assert.equal(entries.some(item => item.details?.reason === "Approved CI cleanup request"), true);
+  console.log("Worker DELETE runtime and transaction rollback tests passed");
+} finally {
+  if (triggerCreated) {
+    await pool.query(`DROP TRIGGER IF EXISTS ${trigger} ON audit_log`).catch(() => {});
+    await pool.query(`DROP FUNCTION IF EXISTS ${fn}()`).catch(() => {});
+  }
+  await pool.query("DELETE FROM audit_log WHERE actor = ANY($1::text[]) OR target = $2", [[admin, clinician], session]).catch(() => {});
+  await pool.query("DELETE FROM assessment_sessions WHERE id=$1", [session]).catch(() => {});
+  await pool.query("DELETE FROM patients WHERE code=$1", [patient]).catch(() => {});
+  await pool.query("DELETE FROM auth_sessions WHERE username = ANY($1::text[])", [[admin, clinician]]).catch(() => {});
+  await pool.query("DELETE FROM clinicians WHERE username = ANY($1::text[])", [[admin, clinician]]).catch(() => {});
+  await pool.end();
+  await getDatabase(env).end();
+}
