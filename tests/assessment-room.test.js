@@ -425,6 +425,11 @@ assert.match(report.specialistReportEn.purpose, /does not diagnose, screen, guid
 assert.match(report.specialistReportEn.scopeLimitations.join(" "), /screening result, a treatment recommendation/);
 assert.match(report.specialistReportFa.scope, /بدون پیش‌بینی درمان/);
 assert.match(report.specialistReportFa.interpretationBoundary, /غربالگری/);
+assert.ok(Array.isArray(report.specialistReportFa.roomSequence), "Persian report must include the observed room sequence");
+assert.match(report.specialistReportFa.observedBehavior, /ابزار بالینی اعتبارسنجی‌شده نیستند/);
+assert.equal(report.specialistReportFa.scopeLimitations.length, report.specialistReportEn.scopeLimitations.length);
+assert.match(report.specialistReportFa.scopeLimitations.join(" "), /نتیجهٔ غربالگری/);
+assert.match(report.specialistReportFa.scopeLimitations.join(" "), /ابزارهای مستقلِ اعتبارسنجی‌شده/);
 const contextReport = SpecialistReport.build({
   playerCode: "PLAYER-CONTEXT",
   sessionId: "context-test",
