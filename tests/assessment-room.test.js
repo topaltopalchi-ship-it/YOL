@@ -300,7 +300,7 @@ assert.ok(logged.filter(event => event.roomId === "ROOM_10" && event.taskVersion
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 assert.ok(logged.filter(event => event.roomId === "ROOM_10" && event.type === "ASSESSMENT_RESPONSE").every(event => event.correct === null && event.responseType === "preference_choice" && event.responseScored === false && typeof event.scenarioText === "string"));
-assert.ok(logged.filter(event => event.roomId === "ROOM_07" && event.type === "ASSESSMENT_RESPONSE").every(event => event.correct === null && event.responseType === "preference_choice" && event.responseScored === false && typeof event.scenarioText === "string"));
+assert.ok(logged.filter(event => event.roomId === "ROOM_07" && event.type === "ASSESSMENT_RESPONSE").every(event => event.correct === null && event.responseType === "preference_choice" && event.responseScored === false && typeof event.scenarioText === "string" && event.interpretationOptions?.length === 4 && event.interpretationOptions[3] === "unsure_or_skip"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_13" && event.type === "ASSESSMENT_RESPONSE").every(event => event.taskType === "RULE_REVERSAL_ADAPTATION"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_16" && event.type === "ASSESSMENT_TRIAL_STARTED").every(event => Array.isArray(event.routeOptions) && event.routeOptions.length === 3 && typeof event.scenarioContext === "string"));
 assert.ok(logged.filter(event => event.type === "ROOM_ENTER").every(event => typeof event.assessmentSeed === "string" && event.assessmentSeed.length > 0), "every room enter event must record the assessment seed");
@@ -332,6 +332,9 @@ assert.deepEqual(room10SeedA.consistencyOrder, room10SeedB.consistencyOrder, "th
 assert.notDeepEqual(room10SeedA.consistencyOrder, room10SeedC.consistencyOrder, "a different seed must produce a different Room 10 order");
 assert.notDeepEqual(room10SeedA.consistencyOrder.slice(0, 6), [0, 1, 2, 3, 4, 5], "Room 10 initial presentation order must not be fixed");
 assert.equal(new Set(room10SeedA.consistencyOrder).size, 6, "Room 10 must present every item twice");
+assert.deepEqual([0, 1, 2, 3, 4, 5].map(item => room10SeedA.consistencyOrder.filter(value => value === item).length), [2, 2, 2, 2, 2, 2], "Room 10 must repeat each item exactly once in the second form");
+assert.deepEqual(new Set(room10SeedA.consistencyOrder.slice(0, 6)), new Set([0, 1, 2, 3, 4, 5]));
+assert.deepEqual(new Set(room10SeedA.consistencyOrder.slice(6)), new Set([0, 1, 2, 3, 4, 5]));
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
 
 const behaviorSummary = new BehaviorAnalyzer(logged).analyze();
@@ -438,11 +441,15 @@ const duplicateSelfReportSummary = SpecialistReport.build({
     { type: "ROOM_ENTER", roomId: "ROOM_08" },
     { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_08", trialIndex: 1, selfReported: true, contextItemId: "CONTEXT_FATIGUE", selectedRating: 1, ratingLabel: "low" },
     { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_08", trialIndex: 1, selfReported: true, contextItemId: "CONTEXT_FATIGUE", selectedRating: 3, ratingLabel: "high" },
-    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_08", trialIndex: 2, selfReported: true, contextItemId: "CONTEXT_UNKNOWN", selectedRating: 2, ratingLabel: "moderate" }
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_08", trialIndex: 2, selfReported: true, contextItemId: "CONTEXT_STRESS", selectedRating: null, ratingLabel: "unsure_or_skip" },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_08", trialIndex: 3, selfReported: true, contextItemId: "CONTEXT_UNKNOWN", selectedRating: 2, ratingLabel: "moderate" }
   ]
 }).assessmentRoomSummary.ROOM_08.selfReportedContextSummary;
-assert.equal(duplicateSelfReportSummary.responseCount, 2, "only recognized self-report items should contribute to the item response count");
-assert.equal(duplicateSelfReportSummary.missingResponseCount, 5);
+assert.equal(duplicateSelfReportSummary.responseCount, 3, "only recognized self-report items should contribute to the item response count");
+assert.equal(duplicateSelfReportSummary.missingResponseCount, 4);
+assert.equal(duplicateSelfReportSummary.skippedResponseCount, 1);
+assert.equal(duplicateSelfReportSummary.validRatingCount, 1);
+assert.equal(duplicateSelfReportSummary.items[1].responseStatus, "skipped");
 assert.equal(duplicateSelfReportSummary.duplicateResponseCount, 1);
 assert.equal(duplicateSelfReportSummary.unrecognizedItemResponseCount, 1);
 assert.equal(duplicateSelfReportSummary.items[0].responseStatus, "multiple_responses");
@@ -711,7 +718,10 @@ assert.equal(fs.existsSync(new URL("../game/src/training", import.meta.url)), fa
 
 const timeoutEvents = [];
 const timeoutTracker = { log(type, payload) { timeoutEvents.push({ type, ...payload }); } };
-const room1Timeout = new AssessmentRoom(scene, timeoutTracker, 1);
+const room1Timeout = new AssessmentRoom(scene, timeoutTracker, 1, { seed: "ROOM-01-TIMEOUT-FIXTURE" });
+const firstTargetIndex = room1Timeout.responseSelectionSchedule.findIndex(trial => !trial.noGo);
+assert.ok(firstTargetIndex >= 0, "Room 01 schedule must contain target trials");
+[room1Timeout.responseSelectionSchedule[0], room1Timeout.responseSelectionSchedule[firstTargetIndex]] = [room1Timeout.responseSelectionSchedule[firstTargetIndex], room1Timeout.responseSelectionSchedule[0]];
 room1Timeout.start();
 assert.ok(room1Timeout.responseDeadline > 0, "Room 01 target trials must have a response window");
 room1Timeout.responseDeadline = performance.now() - 1;
