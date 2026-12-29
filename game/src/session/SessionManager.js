@@ -6,6 +6,10 @@ import { PsychGameConfig } from "../config/PsychGameConfig.js";
 export class SessionManager {
   constructor() {
     this.tracker = new BehaviorTracker();
+    this.context = null;
+    this.interruptions = [];
+    this.visibilityStartedAt = null;
+    this.captureInterruptions();
     this.tracker.setEnabled(PsychGameConfig.dataCollectionEnabled);
     this.analyzer = new BehaviorAnalyzer();
     this.playerCode = this.resolvePlayerCode();
@@ -60,14 +64,79 @@ export class SessionManager {
   getAnalysis() { this.analyzer = new BehaviorAnalyzer(this.tracker.getEvents()); return this.analyzer.getReport(); }
   getPhase1Profile() { return this.analyzer.buildPhase1Profile(); }
 
+  captureContext() {
+    const sessionDate = new Date().toISOString();
+    let device = "unknown";
+    let inputMethods = [];
+    try {
+      const ua = String(navigator.userAgent || "");
+      const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1);
+      device = mobile ? "touch_device" : "desktop_device";
+      if (navigator.userAgent.includes("Firefox")) inputMethods = ["keyboard", "mouse"];
+      else if (navigator.userAgent.includes("Chrome") || navigator.userAgent.includes("Safari")) inputMethods = ["keyboard", "mouse", "touch"];
+      else inputMethods = ["keyboard"];
+      if (mobile) inputMethods = ["touch", "keyboard"];
+    } catch (_) {}
+    const language = typeof navigator.language === "string" ? navigator.language : null;
+    const display = (() => {
+      try {
+        if (typeof window.devicePixelRatio !== "number") return null;
+        return Math.round(window.innerWidth * window.devicePixelRatio) + "x" + Math.round(window.innerHeight * window.devicePixelRatio) + (" (" + window.innerWidth + "x" + window.innerHeight + " CSS px, dpr " + window.devicePixelRatio + ")");
+      } catch (_) { return null; }
+    })();
+    return {
+      sessionDate,
+      device,
+      language,
+      displayPixels: display,
+      inputMethods,
+      browserContextNote: "Device, language and display size are recorded from the browser at report time. Input-method timing and interruptions are recorded only when events occur."
+    };
+  }
+
+  captureInterruptions() {
+    // Record page-hidden periods without asking for permission again at the start of a session.
+    this.visibilityStartedAt = null;
+    try {
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          this.visibilityStartedAt = performance.now();
+        } else if (this.visibilityStartedAt !== null) {
+          this.interruptions.push({
+            eventIndex: null, type: "SESSION_TAB_HIDDEN",
+            hiddenDurationMs: Math.round(performance.now() - this.visibilityStartedAt),
+            at: new Date().toISOString()
+          });
+          this.visibilityStartedAt = null;
+        }
+      });
+    } catch (_) {}
+    const interruptions = [];
+    let startedAt = 0;
+    try {
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          startedAt = performance.now();
+        } else if (startedAt > 0) {
+          interruptions.push({ eventIndex: null, type: "SESSION_TAB_HIDDEN", hiddenDurationMs: Math.round(performance.now() - startedAt), at: new Date().toISOString() });
+          startedAt = 0;
+        }
+      });
+    } catch (_) {}
+    return interruptions;
+  }
+
   getSessionData() {
-    return {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile()};
+    this.context = this.context || this.captureContext();
+    return {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,sessionDate:this.context?.sessionDate ?? this.sessionStart,consent:this.playerConsent,device:this.context?.device ?? null,language:this.context?.language ?? null,displayPixels:this.context?.displayPixels ?? null,inputMethods:this.context?.inputMethods ?? [],browserContextNote:this.context?.browserContextNote ?? null,interruptions:this.interruptions,events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile()};
   }
 
   getReport(){return SpecialistReport.build(this.getSessionData());}
   saveSession({completed=false}={}) {
     if (!PsychGameConfig.dataCollectionEnabled || !this.playerConsent) return;
     try {
+      this.context = this.context || this.captureContext();
+
       const data = this.getSessionData();
       localStorage.setItem(this.storageKey, JSON.stringify(data));
       // Keep a small history on this device even when remote upload is enabled.

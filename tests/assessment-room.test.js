@@ -204,8 +204,47 @@ assert.equal(report.specialistReportEn.language, "en");
 assert.equal(report.specialistReportEn.roomObservations.length, 20);
 assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 355);
 assert.equal(report.specialistReportFa.schemaVersion, 2);
+assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 6);
+assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("device")));
+assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("session date")));
+assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("interruptions")));
+assert.equal(report.specialistReportEn.contextAndConfounders.notCollected.length > 0, true);
+assert.equal(report.specialistReportFa.contextAndConfounders.collected.length, 6);
+assert.ok(report.specialistReportFa.contextAndConfounders.notCollected.length > 0);
+assert.match(report.specialistReportEn.interpretationBoundary, /screening/i);
+assert.match(report.specialistReportEn.purpose, /does not diagnose, screen, guide, or predict treatment/);
+assert.match(report.specialistReportEn.scopeLimitations.join(" "), /screening result, a treatment recommendation/);
+assert.match(report.specialistReportFa.scope, /بدون پیش‌بینی درمان/);
+assert.match(report.specialistReportFa.interpretationBoundary, /غربالگری/);
+const contextReport = SpecialistReport.build({
+  playerCode: "PLAYER-CONTEXT",
+  sessionId: "context-test",
+  sessionStart: new Date().toISOString(),
+  sessionDate: "2026-12-29T11:30:00.000Z",
+  consent: true,
+  device: "touch_device",
+  language: "fa-IR",
+  displayPixels: "1080x2400 (390x844 CSS px, dpr 3)",
+  inputMethods: ["touch", "keyboard"],
+  interruptions: [
+    { type: "SESSION_TAB_HIDDEN", hiddenDurationMs: 2500, at: new Date().toISOString() },
+    { type: "SESSION_TAB_HIDDEN", hiddenDurationMs: 1000, at: new Date().toISOString() }
+  ],
+  events: logged
+});
+assert.equal(contextReport.specialistReportEn.contextAndConfounders.collected.length, 6);
+assert.equal(contextReport.specialistReportFa.contextAndConfounders.collected.length, 6);
+assert.match(contextReport.specialistReportEn.interpretationBoundary, /screening/i);
+assert.match(contextReport.specialistReportFa.interpretationBoundary, /غربالگری/);
+
 assert.equal(report.specialistReportEn.contextAndConfounders.collectionStatus, "not_systematically_collected");
-assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 0);
+assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 6);
+assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("device")));
+assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("session date")));
+assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("interruptions")));
+assert.equal(report.specialistReportEn.contextAndConfounders.notCollected.length > 0, true);
+assert.equal(report.specialistReportFa.contextAndConfounders.collected.length, 6);
+assert.equal(report.specialistReportFa.contextAndConfounders.notCollected.length > 0, true);
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
 assert.match(report.specialistReportEn.observedBehavior, /not clinically validated instruments|not clinically validated/i);
 assert.equal(report.decisionCount, 328);
