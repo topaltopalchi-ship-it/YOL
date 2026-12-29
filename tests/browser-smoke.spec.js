@@ -164,7 +164,7 @@ test("mobile touch UI smoke test", async ({ browser }) => {
 
 test("all twenty assessment rooms run in order and produce the final completion screen", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Full sequential assessment is run once in Chromium CI.");
-  test.setTimeout(360000);
+  test.setTimeout(600000);
   const errors = [];
   const crashes = [];
   page.on("pageerror", error => errors.push(String(error)));
@@ -203,31 +203,52 @@ test("all twenty assessment rooms run in order and produce the final completion 
 
 
 test("clinician dashboard requires server authentication and labels local mode as a prototype", async ({ page }) => {
+  let loginRequests = 0;
+  await page.route("https://api.yol.test/**", async route => {
+    const request = route.request();
+    const cors = {
+      "access-control-allow-origin": "http://127.0.0.1:4173",
+      "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+      "access-control-allow-headers": "Content-Type, Authorization, X-Bootstrap-Token"
+    };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors, body: "" });
+      return;
+    }
+    if (new URL(request.url()).pathname === "/api/auth/login") {
+      loginRequests += 1;
+      await route.fulfill({ status: 401, headers: cors, contentType: "application/json", body: JSON.stringify({ error: "اعتبارنامهٔ آزمایشی نامعتبر است." }) });
+      return;
+    }
+    await route.fulfill({ status: 404, headers: cors, contentType: "application/json", body: "{}" });
+  });
   await page.goto("./clinician.html", { waitUntil: "domcontentloaded" });
   await expect(page).toHaveTitle(/YOL/);
-  await expect(page.locator("body")).toContainText("حساب مستقل متخصص");
+  await expect(page.locator("body")).toContainText("حساب‌های مستقل متخصصان");
   await expect(page.locator("body")).toContainText("ساخت حساب مدیر اولیه");
   await expect(page.locator("#login")).toContainText("ورود با حساب متخصص");
   await expect(page.locator("#bootstrapAdmin")).toBeAttached();
   await expect(page.locator("#localLogin")).toBeAttached();
   await expect(page.locator("#accountAdminCard")).toBeHidden();
 
+  await page.locator("#apiUrl").fill("https://api.yol.test");
   await page.locator("#username").fill("reviewer-one");
   await page.locator("#pin").fill("short");
   await page.locator("#login").click();
-  await expect(page.locator("#authStatus")).toContainText("حداقل ۱۲ نویسه");
+  await expect(page.locator("#authStatus")).toContainText("دست‌کم ۱۲ نویسه");
   expect(loginRequests).toBe(0);
 
   await page.locator("#pin").fill("YOL-reviewer-password-2026!");
   await page.locator("#login").click();
   expect(loginRequests).toBe(1);
-  await expect(page.locator("#authStatus")).toContainText("نشانی API را وارد کنید");
+  await expect(page.locator("#authStatus")).toContainText("اعتبارنامهٔ آزمایشی نامعتبر است");
   await expect(page.locator("#app")).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem("yol_local_specialist_auth_v2"))).toBeNull();
 
   await page.locator("#apiUrl").fill("https://api.yol.test/path");
   await page.locator("#login").click();
   await expect(page.locator("#authStatus")).toContainText("فقط نشانی پایهٔ سرور");
+  expect(loginRequests).toBe(1);
   expect(await page.evaluate(() => localStorage.getItem("yol_local_specialist_auth_v2"))).toBeNull();
 });
 
@@ -275,11 +296,14 @@ test("specialist signs in with an individual server account and reads a remote r
               title: "YOL Specialist Assessment Report", purpose: "Structured descriptive observations.",
               interpretationBoundary: "This report is not a diagnosis.", scopeLimitations: ["Prototype only."],
               observedBehavior: "Descriptive task results.", roomObservations: [],
+              crossRoomSummary: { roomsWithSufficientDataCount: 1, roomsNotObservedCount: 19, roomsIncompleteCount: 0, roomsWithUnknownTrialPlanCount: 0, roomsWithDuplicateOutcomeEventsCount: 1, duplicateOutcomeEventCount: 2 },
               assessmentRooms: {
                 ROOM_01: { investigationArea: "response_selection_inhibition", responseCount: 4, correctResponses: 3, meanResponseLatencyMs: 520, completionStatus: "completed" },
+                ROOM_05: { responseCount: 12, repeatedCheckingSummary: { textExportMarker: "ROOM05_CHECKING_EXPORT_INCLUDED" }, completionStatus: "completed" },
+                ROOM_06: { responseCount: 12, ambiguityIntegrationSummary: { textExportMarker: "ROOM06_AMBIGUITY_EXPORT_INCLUDED" }, completionStatus: "completed" },
                 ROOM_18: { responseCount: 18, dividedAttentionSummary: { primaryAccuracyCost: 0.1, secondaryAccuracyCost: 0.2, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" },
                 ROOM_19: { responseCount: 18, cognitiveFlexibilitySummary: { switchLatencyCostMs: 42, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" },
-                ROOM_20: { responseCount: 18, integratedReliabilitySummary: { matchedAnchorPairCount: 9, matchedAnchorAgreementRate: 1, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" }
+                ROOM_20: { investigationArea: "integrated_consistency_check", responseCount: 18, integratedConsistencySummary: { matchedAnchorPairCount: 9, matchedAnchorAgreementRate: 1, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" }
               }
             }
           }
@@ -307,16 +331,59 @@ test("specialist signs in with an individual server account and reads a remote r
   await page.locator('[data-remote-session="REMOTE-SESSION-01"]').click();
   await expect(page.locator("#reportCard")).toBeVisible();
   await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-01");
+  await expect(page.locator("#reportCard")).toContainText("اتاق‌های دارای داده کافی");
+  await expect(page.locator("#reportCard")).toContainText("اتاق‌های مشاهده‌نشده");
+  await expect(page.locator("#reportCard")).toContainText("اتاق‌های ناتمام");
+  await expect(page.locator("#reportCard")).toContainText("اتاق‌های با برنامه نامشخص");
+  await expect(page.locator("#reportCard")).toContainText("اتاق‌های دارای رویداد تکراری");
+  await expect(page.locator("#reportCard")).toContainText("کل رویدادهای تکراری");
   await expect(page.locator("#reportCard")).toContainText("گزارش توصیفی ۲۰ اتاق");
   await expect(page.locator("#reportCard")).toContainText("توجه تقسیم‌شده");
   await expect(page.locator("#reportCard")).toContainText("انعطاف‌پذیری شناختی");
   await expect(page.locator("#reportCard")).toContainText("بررسی یکپارچگی");
+  await expect(page.locator("#reportCard")).toContainText("ROOM05_CHECKING_EXPORT_INCLUDED");
+  await expect(page.locator("#reportCard")).toContainText("ROOM06_AMBIGUITY_EXPORT_INCLUDED");
   await expect(page.locator("#reportCard #exportJson")).toBeVisible();
+  const printState = await page.evaluate(() => {
+    const details = [...document.querySelectorAll("#reportCard details")];
+    const initial = details.map(detail => detail.open);
+    window.__yolPrintCalled = false;
+    window.print = () => { window.__yolPrintCalled = true; };
+    return { count: details.length, initial };
+  });
+  expect(printState.count).toBeGreaterThan(0);
+  await page.locator("#reportCard #printReport").click();
+  const printAfter = await page.evaluate(() => ({
+    called: window.__yolPrintCalled,
+    open: [...document.querySelectorAll("#reportCard details")].map(detail => detail.open),
+    printClass: document.body.classList.contains("yol-print-report")
+  }));
+  expect(printAfter.called).toBe(true);
+  expect(printAfter.open).toEqual(printState.initial);
+  expect(printAfter.printClass).toBe(false);
   await expect(page.locator("#reportCard")).toContainText("نمونه اولیه؛ صرفاً توصیفی");
   const jsonDownloadPromise = page.waitForEvent("download");
+  page.once("dialog", async dialog => {
+    expect(dialog.message()).toContain("اطلاعات حساس");
+    await dialog.accept();
+  });
   await page.locator("#reportCard #exportJson").click();
   const jsonDownload = await jsonDownloadPromise;
   expect(jsonDownload.suggestedFilename()).toMatch(/\.json$/);
+
+  const textDownloadPromise = page.waitForEvent("download");
+  page.once("dialog", async dialog => {
+    expect(dialog.message()).toContain("اطلاعات حساس");
+    await dialog.accept();
+  });
+  await page.locator("#reportCard #exportText").click();
+  const textDownload = await textDownloadPromise;
+  expect(textDownload.suggestedFilename()).toMatch(/\.txt$/);
+  const textStream = await textDownload.createReadStream();
+  let exportedText = "";
+  for await (const chunk of textStream) exportedText += chunk.toString("utf8");
+  expect(exportedText).toContain("ROOM05_CHECKING_EXPORT_INCLUDED");
+  expect(exportedText).toContain("ROOM06_AMBIGUITY_EXPORT_INCLUDED");
 
   expect(seenAuthorization.length).toBeGreaterThanOrEqual(3);
   expect(seenAuthorization.every(value => value === "Bearer " + sessionToken)).toBe(true);

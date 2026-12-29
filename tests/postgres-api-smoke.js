@@ -7,8 +7,11 @@ import { Pool } from "pg";
 const suffix = randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase();
 const adminUsername = "pgapi-admin-" + suffix.toLowerCase();
 const clinicianUsername = "pgapi-clinician-" + suffix.toLowerCase();
+const secondClinicianUsername = "pgapi-clinician-b-" + suffix.toLowerCase();
 const patientCode = "PG-" + suffix;
+const secondPatientCode = "PG-B-" + suffix;
 const sessionId = "pg-api-session-" + suffix;
+const secondSessionId = "pg-api-session-b-" + suffix;
 const bootstrapToken = "pg-api-bootstrap-" + randomUUID();
 const authorToken = "pg-api-author-" + randomUUID();
 const pgHost = process.env.PGHOST || "127.0.0.1";
@@ -81,6 +84,7 @@ async function request(path, options = {}) {
 
 let adminAuthorization = "";
 let clinicianAuthorization = "";
+let secondClinicianAuthorization = "";
 
 try {
   await startServer();
@@ -114,6 +118,19 @@ try {
   assert.equal(clinicianLogin.status, 200);
   clinicianAuthorization = "Bearer " + (await clinicianLogin.json()).token;
 
+  const createSecondClinician = await request("/api/clinicians", {
+    method: "POST",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ username: secondClinicianUsername, password: "YOL-postgres-api-clinician-b-password!", role: "clinician" })
+  });
+  assert.equal(createSecondClinician.status, 201);
+  const secondClinicianLogin = await request("/api/auth/login", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: secondClinicianUsername, password: "YOL-postgres-api-clinician-b-password!" })
+  });
+  assert.equal(secondClinicianLogin.status, 200);
+  secondClinicianAuthorization = "Bearer " + (await secondClinicianLogin.json()).token;
+
   const report = {
     sessionId, playerCode: patientCode, events: [{ eventIndex: 0, type: "ROOM_COMPLETED", roomId: "ROOM_01" }],
     completedRooms: ["ROOM_01"], eventCount: 1
@@ -124,6 +141,18 @@ try {
     body: JSON.stringify({ completed: true, report })
   });
   assert.equal(ingest.status, 201);
+
+  const secondReport = {
+    sessionId: secondSessionId, playerCode: secondPatientCode,
+    events: [{ eventIndex: 0, type: "ROOM_COMPLETED", roomId: "ROOM_02" }],
+    completedRooms: ["ROOM_02"], eventCount: 1
+  };
+  const secondIngest = await request("/api/sessions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + authorToken, "Content-Type": "application/json" },
+    body: JSON.stringify({ completed: true, report: secondReport })
+  });
+  assert.equal(secondIngest.status, 201);
 
   const malformedSession = await request("/api/sessions", {
     method: "POST",
@@ -147,6 +176,14 @@ try {
   assert.equal(patient.status, 201);
   assert.deepEqual((await patient.json()).patient.assignedClinicians, []);
 
+  const secondPatient = await request("/api/patients", {
+    method: "POST",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ code: secondPatientCode, name: "PostgreSQL API patient B" })
+  });
+  assert.equal(secondPatient.status, 201);
+  assert.deepEqual((await secondPatient.json()).patient.assignedClinicians, []);
+
   const hiddenPatient = await request("/api/patients", { headers: { Authorization: clinicianAuthorization } });
   assert.equal((await hiddenPatient.json()).patients.some(item => item.code === patientCode), false);
   const hiddenSession = await request("/api/sessions", { headers: { Authorization: clinicianAuthorization } });
@@ -160,12 +197,29 @@ try {
   assert.equal(assignment.status, 200);
   assert.deepEqual((await assignment.json()).patient.assignedClinicians, [clinicianUsername]);
 
+  const secondAssignment = await request("/api/patients/" + secondPatientCode + "/assignment", {
+    method: "PATCH",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ username: secondClinicianUsername, assigned: true })
+  });
+  assert.equal(secondAssignment.status, 200);
+  assert.deepEqual((await secondAssignment.json()).patient.assignedClinicians, [secondClinicianUsername]);
+
   const visiblePatient = await request("/api/patients", { headers: { Authorization: clinicianAuthorization } });
   assert.equal((await visiblePatient.json()).patients.some(item => item.code === patientCode), true);
   const visibleSessions = await request("/api/sessions", { headers: { Authorization: clinicianAuthorization } });
   assert.equal((await visibleSessions.json()).sessions.some(item => item.id === sessionId), true);
   const visibleReport = await request("/api/sessions/" + sessionId, { headers: { Authorization: clinicianAuthorization } });
   assert.equal(visibleReport.status, 200);
+
+  const clinicianAHiddenPatientB = await request("/api/patients", { headers: { Authorization: clinicianAuthorization } });
+  assert.equal((await clinicianAHiddenPatientB.json()).patients.some(item => item.code === secondPatientCode), false);
+  const clinicianAHiddenSessionB = await request("/api/sessions", { headers: { Authorization: clinicianAuthorization } });
+  assert.equal((await clinicianAHiddenSessionB.json()).sessions.some(item => item.id === secondSessionId), false);
+  const clinicianADirectReportB = await request("/api/sessions/" + secondSessionId, { headers: { Authorization: clinicianAuthorization } });
+  assert.equal(clinicianADirectReportB.status, 404);
+  const clinicianBOwnReport = await request("/api/sessions/" + secondSessionId, { headers: { Authorization: secondClinicianAuthorization } });
+  assert.equal(clinicianBOwnReport.status, 200);
 
   const incompleteRetry = await request("/api/sessions", {
     method: "POST",
@@ -206,18 +260,27 @@ try {
 
   const audit = await request("/api/audit?limit=100", { headers: { Authorization: adminAuthorization } });
   assert.equal(audit.status, 200);
-  assert.equal((await audit.json()).entries.some(item => item.action === "SESSION_REPORT_VIEWED"), true);
+  const auditEntries = (await audit.json()).entries;
+  assert.equal(auditEntries.some(item => item.action === "SESSION_REPORT_VIEWED"), true);
+  assert.equal(auditEntries.some(item =>
+    item.action === "SESSION_REPORT_ACCESS_DENIED" &&
+    item.actor === clinicianUsername &&
+    item.target === secondSessionId &&
+    item.details?.reason === "patient_assignment_missing"
+  ), true, "Expected denied-report audit entry; observed: " + JSON.stringify(auditEntries.map(item => ({
+    action: item.action, actor: item.actor, target: item.target, details: item.details
+  }))));
 
   console.log("PostgreSQL API end-to-end test passed");
 } finally {
   await stopServer();
   const pool = new Pool({ host: pgHost, port: pgPort, user: pgUser, password: pgPassword, database: pgDatabase });
   try {
-    await pool.query("DELETE FROM audit_log WHERE actor = ANY($1::text[]) OR target = ANY($1::text[])", [[adminUsername, clinicianUsername, "bootstrap"]]);
-    await pool.query("DELETE FROM assessment_sessions WHERE id = $1", [sessionId]);
-    await pool.query("DELETE FROM patients WHERE code = $1", [patientCode]);
-    await pool.query("DELETE FROM auth_sessions WHERE username = ANY($1::text[])", [[adminUsername, clinicianUsername]]);
-    await pool.query("DELETE FROM clinicians WHERE username = ANY($1::text[])", [[adminUsername, clinicianUsername]]);
+    await pool.query("DELETE FROM audit_log WHERE actor = ANY($1::text[]) OR target = ANY($1::text[])", [[adminUsername, clinicianUsername, secondClinicianUsername, "bootstrap"]]);
+    await pool.query("DELETE FROM assessment_sessions WHERE id = ANY($1::text[])", [[sessionId, secondSessionId]]);
+    await pool.query("DELETE FROM patients WHERE code = ANY($1::text[])", [[patientCode, secondPatientCode]]);
+    await pool.query("DELETE FROM auth_sessions WHERE username = ANY($1::text[])", [[adminUsername, clinicianUsername, secondClinicianUsername]]);
+    await pool.query("DELETE FROM clinicians WHERE username = ANY($1::text[])", [[adminUsername, clinicianUsername, secondClinicianUsername]]);
   } finally {
     await pool.end();
   }

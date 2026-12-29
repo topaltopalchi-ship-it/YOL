@@ -2,6 +2,7 @@ name: Browser Smoke Tests
 on:
   push:
     branches: [main, fix/yol-agent-runner-20-rooms]
+  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -23,6 +24,9 @@ jobs:
 
       - name: Install dependencies
         run: npm install
+
+      - name: Run assessment room regression tests
+        run: npm run test:assessment
 
       - name: Run API smoke test
         run: npm run test:api
