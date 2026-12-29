@@ -1026,6 +1026,12 @@ assert.equal(invalidResponseLatencyReport.assessmentRoomSummary.ROOM_14.meanResp
 
 assert.equal(invalidResponseLatencyReport.crossRoomSummary.meanResponseLatencyMs, 240);
 
+const invalidBehaviorAnalyzer = new BehaviorAnalyzer(invalidResponseLatencyReport.events);
+const invalidBehaviorAnalysis = invalidBehaviorAnalyzer.analyze();
+assert.equal(invalidBehaviorAnalysis.rooms.ROOM_14.meanResponseLatencyMs, 240, "BehaviorAnalyzer room summaries must exclude empty and negative response latencies");
+assert.equal(invalidBehaviorAnalysis.taskPerformance.meanResponseLatencyMs, 240, "cross-room BehaviorAnalyzer latency must exclude empty and negative values");
+assert.equal(invalidBehaviorAnalysis.rooms.ROOM_14.responseCount, 3, "invalid latency values must not erase the underlying response count");
+
 const malformedCatchWithholdingReport = SpecialistReport.build({
   events: [
     { type: "ROOM_ENTER", roomId: "ROOM_14", roomName: "Response latency" },
