@@ -637,6 +637,17 @@ export class SpecialistReport {
         if (room.recheckCount) observations.push(fa ? `تعداد بازبینی اطلاعات: ${room.recheckCount}` : `Information rechecks: ${room.recheckCount}`);
         if (room.prematureResponseCount) observations.push(fa ? `پاسخ‌های زودهنگام: ${room.prematureResponseCount}` : `Premature responses: ${room.prematureResponseCount}`);
         if (room.meanResponseLatencyMs !== null) observations.push(fa ? `میانگین زمان پاسخ: ${room.meanResponseLatencyMs} میلی‌ثانیه` : `Mean response latency: ${room.meanResponseLatencyMs} ms`);
+        if (room.dataSufficiency?.duplicateOutcomeEventCount > 0) {
+          observations.push(fa
+            ? `هشدار کیفیت داده: ${room.dataSufficiency.duplicateOutcomeEventCount} رویداد پیامد تکراری شناسایی شده است؛ پیش از تفسیر، ثبت رویدادها بازبینی شود.`
+            : `Data-quality warning: ${room.dataSufficiency.duplicateOutcomeEventCount} duplicate outcome events were detected; review event capture before interpretation.`);
+        }
+        if (room.selfReportedContextSummary) {
+          const context = room.selfReportedContextSummary;
+          observations.push(fa
+            ? `خوداظهاری زمینه‌ای: ${context.responseCount} پاسخ معتبر از ${context.itemCount} مورد؛ ${context.missingResponseCount} مورد بدون پاسخ، ${context.duplicateResponseCount} پاسخ تکراری و ${context.unrecognizedItemResponseCount} شناسه ناشناخته. این داده‌ها نمره‌گذاری نمی‌شوند.`
+            : `Self-reported context: ${context.responseCount} recognized responses across ${context.itemCount} items; ${context.missingResponseCount} missing, ${context.duplicateResponseCount} duplicate, and ${context.unrecognizedItemResponseCount} unrecognized item responses. These data are not scored.`);
+        }
         const sufficiency = room.dataSufficiency;
         if (sufficiency?.status === "sufficient_for_descriptive_review") {
           observations.push(fa
@@ -712,16 +723,18 @@ export class SpecialistReport {
         notCollected: [
           "input-method reaction times",
           "interruptions before tracking started",
-          "environmental noise levels",
-          "participant-reported fatigue, sleep, or stress"
+          "objective environmental noise levels",
+          "objective sleep or fatigue measures"
         ],
         notAssessed: [
           "input-method latency",
           "audio conditions",
-          "environmental noise levels",
+          "objective environmental noise levels",
           "task-language comprehension and accessibility needs",
-          "fatigue, sleep, and prior task familiarity"
-        ], },
+          "objective sleep and fatigue measures",
+          "prior task familiarity"
+        ],
+        room08SelfReportNote: "Room 08 separately collects participant self-reports about current fatigue, perceived stress, recent sleep quality, physical discomfort, environmental noise, and motivation. These are subjective context reports, not objective measurements or observed task performance.", },
       roomObservations: expectedRooms.map(roomId => ({
         roomId,
         observed: Boolean(rooms[roomId]),
@@ -778,16 +791,18 @@ export class SpecialistReport {
         notCollected: [
           "زمان پاسخ به روش ورود",
           "وقفه‌هایی که قبل از شروع ردیابی رخ داده‌اند",
-          "سطح نویز محیطی",
-          "خستگی، خواب یا استرس گزارش‌شده توسط بازیکن"
+          "سطح عینی نویز محیطی",
+          "اندازه‌گیری عینی خواب یا خستگی"
         ],
         notAssessed: [
           "تأخیر ناشی از روش ورود پاسخ",
           "شرایط صدا",
-          "سطح نویز محیطی",
+          "سطح عینی نویز محیطی",
           "درک زبان تکلیف و نیازهای دسترس‌پذیری",
-          "خستگی، خواب و آشنایی قبلی با تکلیف"
+          "اندازه‌گیری عینی خواب و خستگی",
+          "آشنایی قبلی با تکلیف"
         ],
+        room08SelfReportNote: "اتاق ۰۸ خوداظهاری شرکت‌کننده را درباره خستگی فعلی، فشار روانی احساس‌شده، کیفیت خواب اخیر، ناراحتی جسمی، سر و صدای محیط و انگیزه ادامه جداگانه ثبت می‌کند. این موارد گزارش ذهنی زمینه‌ای هستند، نه اندازه‌گیری عینی یا عملکرد مشاهده‌شده.",
         interpretationNote: "این عوامل در این جلسه اندازه‌گیری نشده‌اند و نباید نبود آن‌ها فرض شود؛ دستگاه، تاریخ جلسه و وقفه‌های ماندن صفحه جداگانه در این بخش توصیف می‌شوند و صرفاً زمینه‌اند. این مقادیر هیچ تفسیر تشخیصی، غربالگری یا درمان‌محور ندارند."
       }
     };
