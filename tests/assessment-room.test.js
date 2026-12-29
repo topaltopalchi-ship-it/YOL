@@ -274,6 +274,9 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
         room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
       }
       if (room.dividedAttentionPhase !== "primary_only") {
+        // Keep the response test independent from the asynchronous visual timer.
+        // Flash progression is covered by the dedicated sequence test.
+        room.secondaryFlashSequenceDone = true;
         const secondaryPromptStartedAt = performance.now();
         room.secondaryResponseStartedAt = secondaryPromptStartedAt - 321;
         room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.secondaryExpectedCount - 1]);
