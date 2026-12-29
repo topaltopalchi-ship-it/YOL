@@ -117,6 +117,26 @@ assert.equal(roomTwo.completed, true, "assessment continue action must complete 
 assert.doesNotMatch(ASSESSMENT_ROOM_SPECS[13].prompt, /ثابت می‌ماند/, "Room 13 instructions must describe the target change");
 assert.match(ASSESSMENT_ROOM_SPECS[13].prompt, /عوض می‌شود/);
 
+const room18Sequence = new AssessmentRoom(scene, integrationTracker, 18);
+room18Sequence.start();
+const secondaryOnlyIndex = room18Sequence.dividedAttentionSchedule.findIndex(item => item.phase === "secondary_only");
+assert.ok(secondaryOnlyIndex >= 0, "Room 18 must include secondary-only trials");
+room18Sequence.trialIndex = secondaryOnlyIndex;
+room18Sequence.beginTrial();
+room18Sequence.secondaryFlashSequenceStartedAt = performance.now() - 150;
+room18Sequence.update();
+assert.equal(room18Sequence.secondaryFlashSequenceDone, false, "Room 18 must not complete the flash sequence early");
+assert.equal(room18Sequence.secondaryFlashesShown, 1, "Room 18 must show the first flash in the sequence");
+room18Sequence.secondaryFlashSequenceStartedAt = performance.now() - 330;
+room18Sequence.update();
+assert.equal(room18Sequence.secondaryFlashesShown, 2, "Room 18 must advance the flash count as time elapses");
+room18Sequence.secondaryFlashSequenceStartedAt = performance.now() - room18Sequence.secondaryFlashSequenceDurationMs - 1;
+room18Sequence.update();
+assert.equal(room18Sequence.secondaryFlashSequenceDone, true, "Room 18 must complete the sequence after its full duration");
+assert.equal(room18Sequence.secondaryFlashesShown, room18Sequence.secondaryExpectedCount, "Room 18 must record the complete number of displayed flashes");
+assert.equal(integrationEvents.some(event => event.type === "ASSESSMENT_SECONDARY_SEQUENCE_COMPLETED" && event.roomId === "ROOM_18" && event.trialIndex === secondaryOnlyIndex + 1), true, "Room 18 must log secondary sequence completion");
+room18Sequence.destroy();
+
 for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   const room = new AssessmentRoom(scene, tracker, roomNumber);
   room.start({ previousRoom: `ROOM_${String(roomNumber - 1).padStart(2, "0")}` });
