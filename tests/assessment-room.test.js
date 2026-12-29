@@ -320,6 +320,15 @@ assert.equal(room9SeedA.sustainedAttentionSchedule.filter(trial => !trial.noGo).
 assert.equal(room9SeedA.sustainedAttentionSchedule[0].noGo, false, "Room 09 must start on a target trial");
 assert.ok(room9SeedA.sustainedAttentionSchedule.every((trial, index, schedule) => !(trial.noGo && index > 0 && schedule[index - 1].noGo)), "Room 09 non-target trials must not be adjacent");
 assert.deepEqual([0, 1, 2].map(option => room9SeedA.sustainedAttentionSchedule.filter(trial => !trial.noGo && trial.expectedOption === option).length), [8, 8, 8], "Room 09 target colors must stay balanced");
+const room6SeedA = new AssessmentRoom(scene, tracker, 6, { seed: "REPRO-SEED" });
+const room6SeedB = new AssessmentRoom(scene, tracker, 6, { seed: "REPRO-SEED" });
+const room6SeedC = new AssessmentRoom(scene, tracker, 6, { seed: "OTHER-SEED" });
+assert.deepEqual(room6SeedA.ambiguitySchedule, room6SeedB.ambiguitySchedule, "the same seed must reproduce Room 06 condition and cue order");
+assert.notDeepEqual(room6SeedA.ambiguitySchedule, room6SeedC.ambiguitySchedule, "a different seed must change Room 06 condition order");
+assert.deepEqual(["consistent", "conflicting", "insufficient"].map(condition => room6SeedA.ambiguitySchedule.filter(trial => trial.condition === condition).length), [4, 4, 4]);
+assert.ok(room6SeedA.ambiguitySchedule.filter(trial => trial.condition === "consistent").every(trial => trial.primaryCueIndex === trial.secondaryCueIndex));
+assert.ok(room6SeedA.ambiguitySchedule.filter(trial => trial.condition === "conflicting").every(trial => trial.primaryCueIndex !== trial.secondaryCueIndex));
+assert.ok(room6SeedA.ambiguitySchedule.filter(trial => trial.condition === "insufficient").every(trial => trial.primaryCueIndex === null && trial.secondaryCueIndex === null));
 const room7SeedA = new AssessmentRoom(scene, tracker, 7, { seed: "REPRO-SEED" });
 const room7SeedB = new AssessmentRoom(scene, tracker, 7, { seed: "REPRO-SEED" });
 const room7SeedC = new AssessmentRoom(scene, tracker, 7, { seed: "OTHER-SEED" });
