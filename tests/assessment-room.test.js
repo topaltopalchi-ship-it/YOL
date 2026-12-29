@@ -264,8 +264,8 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       continue;
     }
     if (roomNumber === 18) {
-      while (!room.secondaryFlashSequenceDone) {
-        room.nextSecondaryFlashAt = 0;
+      if (!room.secondaryFlashSequenceDone) {
+        room.secondaryFlashSequenceStartedAt = performance.now() - room.secondaryFlashSequenceDurationMs - 1;
         room.update();
       }
       if (room.dividedAttentionPhase !== "secondary_only") {
