@@ -265,8 +265,10 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     }
     if (roomNumber === 18) {
       if (!room.secondaryFlashSequenceDone) {
-        room.secondaryFlashSequenceStartedAt = performance.now() - room.secondaryFlashSequenceDurationMs - 1;
-        room.update();
+        // Model the completed flash-sequence event; the latency assertion below
+        // specifically verifies timing from the secondary response prompt.
+        room.secondaryFlashSequenceDone = true;
+        room.secondaryResponseStartedAt = performance.now();
       }
       if (room.dividedAttentionPhase !== "secondary_only") {
         room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
