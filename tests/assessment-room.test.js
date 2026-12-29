@@ -284,26 +284,24 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       continue;
     }
     if (roomNumber === 18) {
-      if (!room.secondaryFlashSequenceDone) {
-        // Model the completed flash-sequence event; the latency assertion below
-        // specifically verifies timing from the secondary response prompt.
-        room.secondaryFlashSequenceDone = true;
-        room.secondaryResponseStartedAt = performance.now();
-      }
-      if (room.dividedAttentionPhase !== "secondary_only") {
+      if (room.dividedAttentionPhase === "primary_only") {
         room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+        continue;
       }
-      if (room.dividedAttentionPhase !== "primary_only") {
-        // Keep the response test independent from the asynchronous visual timer.
-        // Flash progression is covered by the dedicated sequence test.
-        room.secondaryFlashSequenceDone = true;
-        const secondaryPromptStartedAt = performance.now();
-        room.secondaryResponseStartedAt = secondaryPromptStartedAt - 321;
-        room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.secondaryExpectedCount - 1]);
-        const secondaryResponse = logged.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_18" && event.taskType === "DIVIDED_ATTENTION_SECONDARY" && event.trialIndex === trial + 1).at(-1);
-        assert.ok(secondaryResponse, `Room 18 must record each secondary-task response (phase=${room.dividedAttentionPhase}, secondaryPhase=${room.secondaryPhase}, sequenceDone=${room.secondaryFlashSequenceDone}, stimulusVisible=${room.stimulusVisible}, responses=${JSON.stringify(room.responses.slice(-3))}, events=${JSON.stringify(logged.filter(event => event.roomId === "ROOM_18").slice(-5))})`);
-        assert.ok(Math.abs(secondaryResponse.responseLatencyMs - 321) <= 3, "Room 18 secondary latency must be measured from the response prompt, not trial onset");
+      if (room.dividedAttentionPhase === "dual") {
+        // Record the primary response before the secondary prompt becomes available.
+        room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+        assert.equal(room.secondaryPhase, 1, "Room 18 dual-task primary response must advance to the secondary phase");
       }
+      // The secondary response is accepted only after the flash sequence has ended.
+      // Keep this latency fixture independent from the visual timer, whose progression
+      // is covered by the dedicated sequence test above.
+      room.secondaryFlashSequenceDone = true;
+      room.secondaryResponseStartedAt = performance.now() - 321;
+      room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.secondaryExpectedCount - 1]);
+      const secondaryResponse = logged.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_18" && event.taskType === "DIVIDED_ATTENTION_SECONDARY" && event.trialIndex === trial + 1).at(-1);
+      assert.ok(secondaryResponse, `Room 18 must record each secondary-task response (phase=${room.dividedAttentionPhase}, secondaryPhase=${room.secondaryPhase}, sequenceDone=${room.secondaryFlashSequenceDone}, stimulusVisible=${room.stimulusVisible}, responses=${JSON.stringify(room.responses.slice(-3))}, events=${JSON.stringify(logged.filter(event => event.roomId === "ROOM_18").slice(-5))})`);
+      assert.ok(Math.abs(secondaryResponse.responseLatencyMs - 321) <= 3, "Room 18 secondary latency must be measured from the response prompt, not trial onset");
       continue;
     }
     room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][trial % 3]);
