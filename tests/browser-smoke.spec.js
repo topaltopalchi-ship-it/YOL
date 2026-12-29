@@ -339,12 +339,12 @@ test("specialist signs in with an individual server account and reads a remote r
   const jsonDownloadPromise = page.waitForEvent("download");
   await page.locator("#reportCard #exportJson").click();
   const jsonDownload = await jsonDownloadPromise;
-  expect(jsonDownload.suggestedFilename()).toMatch(/\\.json$/);
+  expect(jsonDownload.suggestedFilename()).toMatch(/\.json$/);
 
   const textDownloadPromise = page.waitForEvent("download");
   await page.locator("#reportCard #exportText").click();
   const textDownload = await textDownloadPromise;
-  expect(textDownload.suggestedFilename()).toMatch(/\\.txt$/);
+  expect(textDownload.suggestedFilename()).toMatch(/\.txt$/);
   const textStream = await textDownload.createReadStream();
   let exportedText = "";
   for await (const chunk of textStream) exportedText += chunk.toString("utf8");
