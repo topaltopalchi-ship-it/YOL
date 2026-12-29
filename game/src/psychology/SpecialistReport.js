@@ -673,7 +673,7 @@ export class SpecialistReport {
     };
 
     const specialistReportEn = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       language: "en",
       title: "YOL Specialist Assessment Report",
       purpose: "Structured description of observed task behavior for clinician review. It does not diagnose, screen, guide, or predict treatment.",
@@ -739,7 +739,7 @@ export class SpecialistReport {
     };
 
     const specialistReportFa = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       language: "fa-IR",
       title: "گزارش توصیفی ارزیابی YOL",
       scope: "ثبت و خلاصه‌سازی توصیفی عملکرد در ۲۰ اتاق ارزیابی؛ بدون تشخیص، بدون توصیهٔ درمانی و بدون پیش‌بینی درمان.",
