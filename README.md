@@ -162,7 +162,7 @@ Randomized trial orders use one seed per session. The seed is recorded as `asses
 
 ## Specialist review guide
 
-Both the English and Persian reports include a `specialistReviewGuide`. For each of the 20 rooms it lists the observed counts, withheld responses, rechecks, premature responses, mean latency and completion status, plus one follow-up question for the clinician. The guide also lists general prompts about completion, confounders, and the need for validated instruments. Every item is a prompt for follow-up only. It is not a finding, a diagnosis, or a disorder probability. The clinician dashboard shows this guide in the report view.
+Both the English and Persian reports include a `specialistReviewGuide`. For each of the 20 rooms it lists the observed counts, withheld responses, rechecks, premature responses, mean latency, data completeness and completion status, plus one follow-up question for the clinician. The room summary also has a `dataSufficiency` object that compares planned trials with recorded outcomes and reports `sufficient_for_descriptive_review`, `incomplete_trials`, `partial_outcomes`, `all_trials_recorded_not_completed`, `unknown_planned_trials`, or `not_observed`. This is a completeness check only, not evidence of task validity or clinical usability. The guide also lists general prompts about completion, confounders, and the need for validated instruments. Every item is a prompt for follow-up only. It is not a finding, a diagnosis, or a disorder probability. The clinician dashboard shows this guide in the report view.
 
 ## Privacy and interpretation
 

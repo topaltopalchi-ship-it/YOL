@@ -109,6 +109,8 @@ Implemented task prototypes:
 
 The runtime emits versioned room/trial/response events, records withheld no-go trials separately, and builds an English report with per-room counts, outcomes, latency, and completion status. The clinician page can connect to the protected API using an admin bearer token entered at login; the token remains in page memory and is not written to browser storage.
 
+Each room summary now includes `dataSufficiency`, which compares planned trials with recorded outcomes. It is kept separate from `completionStatus`: reaching the exit does not show that a room has usable data. Data sufficiency is a completeness check only, not task validity.
+
 Randomized trial schedules now come from one seed per session. The seed is recorded as `assessmentSeed` on each room's `ROOM_ENTER` event and in the report room summary, so the presented order can be reproduced during review.
 
 These are engineering prototypes, not standardized or clinically validated measures. A room's name or task type does not prove it measures a clinical construct or identifies a disorder. The shared task shell, game interface, accessibility, device effects, language, fatigue, and repeated exposure still require expert review and independent validation.

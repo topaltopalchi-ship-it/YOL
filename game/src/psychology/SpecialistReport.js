@@ -141,6 +141,36 @@ export class SpecialistReport {
         if (key) optionCounts[key] += 1;
       }
       const startedTrials = roomEvents.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED");
+      const dataSufficiency = (() => {
+        const plannedTrialCount = startedTrials.map(event => Number(event.trialCount)).find(Number.isFinite) ?? null;
+        const observedStartedTrialCount = new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size;
+        let expectedOutcomeCount = null;
+        if (Number.isFinite(plannedTrialCount)) {
+          if (roomNumber === 3) expectedOutcomeCount = plannedTrialCount * (plannedTrialCount + 3) / 2;
+          else if (roomNumber === 18) {
+            expectedOutcomeCount = startedTrials.reduce((sum, event) => sum + (event.dividedAttentionPhase === "dual" ? 2 : 1), 0);
+          } else expectedOutcomeCount = plannedTrialCount;
+        }
+        const recordedOutcomeCount = outcomes.length;
+        const missingOutcomeCount = expectedOutcomeCount === null ? null : Math.max(0, expectedOutcomeCount - recordedOutcomeCount);
+        let status = "not_observed";
+        if (roomEvents.length) {
+          if (plannedTrialCount === null || expectedOutcomeCount === null) status = "unknown_planned_trials";
+          else if (observedStartedTrialCount < plannedTrialCount) status = "incomplete_trials";
+          else if (missingOutcomeCount > 0) status = "partial_outcomes";
+          else if (!completed) status = "all_trials_recorded_not_completed";
+          else status = "sufficient_for_descriptive_review";
+        }
+        return {
+          status,
+          plannedTrialCount,
+          startedTrialCount: observedStartedTrialCount,
+          expectedOutcomeCount,
+          recordedOutcomeCount,
+          missingOutcomeCount,
+          note: "Completeness check only: planned trials compared with recorded outcomes. It does not show task validity, reliability, or clinical usability."
+        };
+      })();
       const consistencyGroups = new Map();
       for (const response of responses.filter(event => event.itemId)) {
         const group = consistencyGroups.get(response.itemId) || [];
@@ -358,6 +388,7 @@ export class SpecialistReport {
       assessmentRoomSummary[roomId] = {
         title: entry?.roomName ?? null,
         assessmentSeed: entry?.assessmentSeed ?? null,
+        dataSufficiency,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
         informationQualitySummary,
         responseLatencySummary,
@@ -422,6 +453,7 @@ export class SpecialistReport {
     const crossRoomSummary = {
       completedRoomCount: completedRooms.length,
       expectedRoomCount: 20,
+      roomsWithSufficientDataCount: Object.values(assessmentRoomSummary).filter(room => room.dataSufficiency?.status === "sufficient_for_descriptive_review").length,
       trialOutcomeCount: allAssessmentOutcomes.length,
       scoredOutcomeCount: scoredAssessmentOutcomes.length,
       correctResponses: scoredAssessmentOutcomes.filter(event => event.correct).length,
@@ -522,6 +554,20 @@ export class SpecialistReport {
         if (room.recheckCount) observations.push(fa ? `تعداد بازبینی اطلاعات: ${room.recheckCount}` : `Information rechecks: ${room.recheckCount}`);
         if (room.prematureResponseCount) observations.push(fa ? `پاسخ‌های زودهنگام: ${room.prematureResponseCount}` : `Premature responses: ${room.prematureResponseCount}`);
         if (room.meanResponseLatencyMs !== null) observations.push(fa ? `میانگین زمان پاسخ: ${room.meanResponseLatencyMs} میلی‌ثانیه` : `Mean response latency: ${room.meanResponseLatencyMs} ms`);
+        const sufficiency = room.dataSufficiency;
+        if (sufficiency?.status === "sufficient_for_descriptive_review") {
+          observations.push(fa
+            ? `کفایت داده: همه ${sufficiency.plannedTrialCount} نوبت برنامه‌ریزی‌شده آغاز و ${sufficiency.recordedOutcomeCount} پیامد ثبت شده است. این فقط بررسی کامل‌بودن داده است.`
+            : `Data completeness: all ${sufficiency.plannedTrialCount} planned trials started and ${sufficiency.recordedOutcomeCount} outcomes recorded. This is a completeness check only.`);
+        } else if (sufficiency && sufficiency.status !== "not_observed" && sufficiency.status !== "unknown_planned_trials") {
+          observations.push(fa
+            ? `کفایت داده ناقص: ${sufficiency.startedTrialCount} از ${sufficiency.plannedTrialCount} نوبت آغاز شده و ${sufficiency.recordedOutcomeCount} از ${sufficiency.expectedOutcomeCount} پیامد ثبت شده است.`
+            : `Incomplete data: ${sufficiency.startedTrialCount} of ${sufficiency.plannedTrialCount} trials started and ${sufficiency.recordedOutcomeCount} of ${sufficiency.expectedOutcomeCount} outcomes recorded.`);
+        } else if (sufficiency?.status === "unknown_planned_trials") {
+          observations.push(fa
+            ? "کفایت داده: تعداد نوبت‌های برنامه‌ریزی‌شده در رویدادها ثبت نشده است."
+            : "Data completeness: the number of planned trials is not recorded in the events.");
+        }
         observations.push(fa
           ? `وضعیت تکمیل: ${room.completionStatus === "completed" ? "تکمیل‌شده" : "ناتمام"}`
           : `Completion status: ${room.completionStatus}`);
