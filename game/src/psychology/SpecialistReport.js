@@ -170,14 +170,15 @@ export class SpecialistReport {
           outcomeKeys.add(`${trialIndex}:${detailKey}`);
         }
         const rawOutcomeEventCount = outcomes.length;
-        const recordedOutcomeCount = outcomeKeys.size + unkeyedOutcomeCount;
-        const duplicateOutcomeEventCount = Math.max(0, rawOutcomeEventCount - recordedOutcomeCount);
+        // An outcome without a valid trial key cannot satisfy an expected trial.
+        const recordedOutcomeCount = outcomeKeys.size;
+        const duplicateOutcomeEventCount = Math.max(0, rawOutcomeEventCount - recordedOutcomeCount - unkeyedOutcomeCount);
         const missingOutcomeCount = expectedOutcomeCount === null ? null : Math.max(0, expectedOutcomeCount - recordedOutcomeCount);
         let status = "not_observed";
         if (roomEvents.length) {
           if (plannedTrialCount === null || expectedOutcomeCount === null) status = "unknown_planned_trials";
           else if (observedStartedTrialCount < plannedTrialCount) status = "incomplete_trials";
-          else if (missingOutcomeCount > 0) status = "partial_outcomes";
+          else if (missingOutcomeCount > 0 || unkeyedOutcomeCount > 0) status = "partial_outcomes";
           else if (!completed) status = "all_trials_recorded_not_completed";
           else status = "sufficient_for_descriptive_review";
         }
