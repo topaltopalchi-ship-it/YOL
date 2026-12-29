@@ -563,6 +563,9 @@ const server = http.createServer(async (req, res) => {
         ? await storage.getPatient(record.playerCode || record.report?.playerCode)
         : readPatients().find(item => item.code === (record.playerCode || record.report?.playerCode));
       if (!patient || !Array.isArray(patient.assignedClinicians) || !patient.assignedClinicians.includes(actor.username)) {
+        await authService.recordAudit("SESSION_REPORT_ACCESS_DENIED", actor.username, id, req, {
+          reason: "patient_assignment_missing"
+        });
         return send(res, 404, { error: "Not found" });
       }
     }
