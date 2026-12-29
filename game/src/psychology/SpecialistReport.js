@@ -156,7 +156,22 @@ export class SpecialistReport {
             expectedOutcomeCount = startedTrials.reduce((sum, event) => sum + (event.dividedAttentionPhase === "dual" ? 2 : 1), 0);
           } else expectedOutcomeCount = plannedTrialCount;
         }
-        const recordedOutcomeCount = outcomes.length;
+        const outcomeKeys = new Set();
+        let unkeyedOutcomeCount = 0;
+        for (const [outcomeIndex, outcome] of outcomes.entries()) {
+          const trialIndex = Number(outcome.trialIndex);
+          if (!Number.isSafeInteger(trialIndex) || trialIndex < 1) {
+            unkeyedOutcomeCount += 1;
+            continue;
+          }
+          let detailKey = "single";
+          if (roomNumber === 3) detailKey = `sequence:${outcome.sequencePosition ?? "missing"}`;
+          else if (roomNumber === 18) detailKey = `task:${outcome.taskType ?? "missing"}`;
+          outcomeKeys.add(`${trialIndex}:${detailKey}`);
+        }
+        const rawOutcomeEventCount = outcomes.length;
+        const recordedOutcomeCount = outcomeKeys.size + unkeyedOutcomeCount;
+        const duplicateOutcomeEventCount = Math.max(0, rawOutcomeEventCount - recordedOutcomeCount);
         const missingOutcomeCount = expectedOutcomeCount === null ? null : Math.max(0, expectedOutcomeCount - recordedOutcomeCount);
         let status = "not_observed";
         if (roomEvents.length) {
@@ -172,6 +187,8 @@ export class SpecialistReport {
           startedTrialCount: observedStartedTrialCount,
           expectedOutcomeCount,
           recordedOutcomeCount,
+          rawOutcomeEventCount,
+          duplicateOutcomeEventCount,
           missingOutcomeCount,
           note: "Completeness check only: planned trials compared with recorded outcomes. It does not show task validity, reliability, or clinical usability."
         };
