@@ -451,6 +451,21 @@ export class SpecialistReport {
           accuracyRate: scored.length ? Math.round(scored.filter(event => event.correct).length / scored.length * 1000) / 1000 : null
         }];
       })) : null;
+      const routeCostComparisonSummary = roomNumber === 4 ? (() => {
+        const routeResponses = responses.filter(event => event.taskType === "ROUTE_COST_COMPARISON");
+        const perTrial = startedTrials.map(trial => {
+          const costs = Array.isArray(trial.routeCosts) ? trial.routeCosts : null;
+          const validCosts = costs && costs.length === 3 && costs.every(Number.isFinite) && new Set(costs).size === 3;
+          const minimumCost = validCosts ? Math.min(...costs) : null;
+          const expectedOption = validCosts ? costs.indexOf(minimumCost) : null;
+          const response = routeResponses.find(event => event.trialIndex === trial.trialIndex) ?? null;
+          const selectedOption = Number.isInteger(response?.selectedOption) ? response.selectedOption : null;
+          return { trialIndex: trial.trialIndex ?? null, routeCosts: costs, minimumCost, expectedOption, selectedOption, selectedCost: validCosts && selectedOption !== null && selectedOption >= 0 && selectedOption < 3 ? costs[selectedOption] : null, responseRecorded: Boolean(response), correct: response && typeof response.correct === "boolean" ? response.correct : null, responseLatencyMs: isValidLatency(response?.responseLatencyMs) ? Number(response.responseLatencyMs) : null };
+        });
+        const scored = routeResponses.filter(event => typeof event.correct === "boolean");
+        const latencies = routeResponses.map(event => Number(event.responseLatencyMs)).filter(isValidLatency);
+        return { trialCount: startedTrials.length, responseCount: routeResponses.length, scoredResponseCount: scored.length, lowestCostSelectionCount: scored.filter(event => event.correct === true).length, responseAccuracyRate: scored.length ? Math.round(scored.filter(event => event.correct === true).length / scored.length * 1000) / 1000 : null, meanResponseLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null, perTrial, interpretationStatus: "descriptive_prototype_only", interpretationNote: "این خروجی فقط انتخاب عددی کم‌هزینه‌ترین گزینه در مسیرهای فرضی را توصیف می‌کند؛ سنجش ناوبری فضایی، برنامه‌ریزی مکانی یا توانایی بالینی نیست." };
+      })() : null;
       const repeatedCheckingSummary = roomNumber === 5 ? (() => { const choices = responses.filter(event => event.taskType === "REPEATED_INFORMATION_CHECKING"); const scoredChoices = choices.filter(event => typeof event.correct === "boolean"); const rechecks = roomEvents.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK"); const perItem = startedTrials.map(trial => ({ itemId: trial.itemId ?? null, recheckCount: rechecks.filter(event => event.trialIndex === trial.trialIndex).length, responseRecorded: choices.some(event => event.trialIndex === trial.trialIndex) })); const answered = perItem.filter(item => item.responseRecorded); return { itemCount: new Set(startedTrials.map(event => event.itemId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, scoredResponseCount: scoredChoices.length, unknownResponseCount: choices.filter(event => event.responseType === "information_not_recalled").length, totalRecheckCount: rechecks.length, meanRechecksPerRespondedItem: answered.length ? Math.round(answered.reduce((sum, item) => sum + item.recheckCount, 0) / answered.length * 100) / 100 : null, responseAccuracyRate: scoredChoices.length ? Math.round(scoredChoices.filter(event => event.correct === true).length / scoredChoices.length * 1000) / 1000 : null, perItem, interpretationStatus: "descriptive_prototype_only", interpretationNote: "تعداد بازبینی و پاسخ به پرسش‌های اطلاعاتی توصیفی است؛ تکرار بازبینی به‌تنهایی نشانگر وسواس یا اختلال نیست و می‌تواند تحت تأثیر حافظه، توجه، فهم متن و رابط کاربری باشد." }; })() : null;
       const selfReportedContextSummary = roomNumber === 8 ? (() => {
         const labels = ["low", "moderate", "high"];
@@ -501,6 +516,7 @@ export class SpecialistReport {
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(isValidLatency)).size,
         ambiguityIntegrationSummary,
         repeatedCheckingSummary,
+        routeCostComparisonSummary,
         socialCueInterpretationSummary,
         selfReportedContextSummary,
         informationQualitySummary,
