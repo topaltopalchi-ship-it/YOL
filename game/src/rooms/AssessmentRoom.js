@@ -408,7 +408,6 @@ export class AssessmentRoom {
       : this.roomNumber === 6 ? (this.ambiguityTrial.condition === "consistent" ? this.ambiguityTrial.primaryCueIndex : 3)
       : this.roomNumber === 4 ? this.routeCosts.indexOf(Math.min(...this.routeCosts))
       : this.roomNumber === 13 ? (this.trialIndex < 9 ? 1 : 2)
-      : this.roomNumber === 10 ? this.consistencyTrial.expectedOption
       : this.roomNumber === 12 ? (this.uncertaintyTrial.informationQuality === "insufficient" ? 3 : (this.trialIndex * 2 + 1) % 3)
       : this.roomNumber === 20 ? this.integratedCheckTrial.expectedOption
       : this.roomNumber === 9 ? this.sustainedAttentionTrial.expectedOption
