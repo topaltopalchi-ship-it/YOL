@@ -429,6 +429,24 @@ assert.equal(duplicateOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficienc
 assert.equal(duplicateOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.duplicateOutcomeEventCount, 1);
 assert.equal(duplicateOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.missingOutcomeCount, 1);
 assert.equal(duplicateOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.status, "partial_outcomes");
+const multiOutcomeKeyReport = SpecialistReport.build({
+  playerCode: "PLAYER-MULTI-OUTCOME-KEYS",
+  sessionId: "multi-outcome-keys",
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_03" },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_03", trialIndex: 1, trialCount: 2 },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_03", trialIndex: 1, sequencePosition: 1, selectedOption: 0 },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_03", trialIndex: 1, sequencePosition: 2, selectedOption: 1 },
+    { type: "ROOM_ENTER", roomId: "ROOM_18" },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_18", trialIndex: 1, trialCount: 1, dividedAttentionPhase: "dual" },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_18", trialIndex: 1, dividedAttentionPhase: "dual", taskType: "DIVIDED_ATTENTION_PRIMARY" },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_18", trialIndex: 1, dividedAttentionPhase: "dual", taskType: "DIVIDED_ATTENTION_SECONDARY" }
+  ]
+});
+assert.equal(multiOutcomeKeyReport.assessmentRoomSummary.ROOM_03.dataSufficiency.recordedOutcomeCount, 2);
+assert.equal(multiOutcomeKeyReport.assessmentRoomSummary.ROOM_03.dataSufficiency.duplicateOutcomeEventCount, 0);
+assert.equal(multiOutcomeKeyReport.assessmentRoomSummary.ROOM_18.dataSufficiency.recordedOutcomeCount, 2);
+assert.equal(multiOutcomeKeyReport.assessmentRoomSummary.ROOM_18.dataSufficiency.duplicateOutcomeEventCount, 0);
 assert.equal(report.specialistReportEn.crossRoomSummary.roomsWithSufficientDataCount, 20);
 const partialEvents = logged.filter(event => event.roomId === "ROOM_05" && !["ROOM_COMPLETED", "ASSESSMENT_RESPONSE", "ASSESSMENT_NO_RESPONSE"].includes(event.type));
 const partialReport = SpecialistReport.build({ playerCode: "PLAYER-PARTIAL", sessionId: "partial-smoke", events: partialEvents.map((event, eventIndex) => ({ ...event, eventIndex, elapsedMs: eventIndex * 100 })) });
