@@ -344,6 +344,23 @@ test("specialist signs in with an individual server account and reads a remote r
   await expect(page.locator("#reportCard")).toContainText("ROOM05_CHECKING_EXPORT_INCLUDED");
   await expect(page.locator("#reportCard")).toContainText("ROOM06_AMBIGUITY_EXPORT_INCLUDED");
   await expect(page.locator("#reportCard #exportJson")).toBeVisible();
+  const printState = await page.evaluate(() => {
+    const details = [...document.querySelectorAll("#reportCard details")];
+    const initial = details.map(detail => detail.open);
+    window.__yolPrintCalled = false;
+    window.print = () => { window.__yolPrintCalled = true; };
+    return { count: details.length, initial };
+  });
+  expect(printState.count).toBeGreaterThan(0);
+  await page.locator("#reportCard #printReport").click();
+  const printAfter = await page.evaluate(() => ({
+    called: window.__yolPrintCalled,
+    open: [...document.querySelectorAll("#reportCard details")].map(detail => detail.open),
+    printClass: document.body.classList.contains("yol-print-report")
+  }));
+  expect(printAfter.called).toBe(true);
+  expect(printAfter.open).toEqual(printState.initial);
+  expect(printAfter.printClass).toBe(false);
   await expect(page.locator("#reportCard")).toContainText("نمونه اولیه؛ صرفاً توصیفی");
   const jsonDownloadPromise = page.waitForEvent("download");
   await page.locator("#reportCard #exportJson").click();
