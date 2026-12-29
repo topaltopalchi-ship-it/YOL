@@ -9,7 +9,6 @@ export class SessionManager {
     this.context = null;
     this.interruptions = [];
     this.visibilityStartedAt = null;
-    this.tracker.setEnabled(PsychGameConfig.dataCollectionEnabled);
     this.analyzer = new BehaviorAnalyzer();
     this.playerCode = this.resolvePlayerCode();
     this.sessionStart = new Date().toISOString();
