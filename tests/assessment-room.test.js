@@ -37,7 +37,15 @@ interaction.setRoom(roomTwo, 2);
 interaction.currentTarget = { userData: { objectId: "ASSESSMENT_OPTION_A" } };
 interaction.interact();
 assert.equal(roomTwo.responses.length, 1, "Room 02 assessment options must bypass legacy narrative handlers");
-assert.equal(roomTwo.taskVersion, "1.16.0");
+assert.equal(roomTwo.taskVersion, "1.28.0");
+assert.equal(roomTwo.selectiveAttentionSchedule.length, 18);
+assert.deepEqual([0, 1, 2].map(option => roomTwo.selectiveAttentionSchedule.filter(value => value === option).length), [6, 6, 6], "Room 02 must balance target colors");
+const repeatedRoomTwo = new AssessmentRoom(scene, integrationTracker, 2, { seed: roomTwo.assessmentSeed });
+assert.deepEqual(repeatedRoomTwo.selectiveAttentionSchedule, roomTwo.selectiveAttentionSchedule, "Room 02 target order must reproduce from the same seed");
+const roomTwoTrial = integrationEvents.find(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.roomId === "ROOM_02");
+assert.equal(roomTwoTrial.cueIndex, roomTwo.selectiveAttentionSchedule[0]);
+assert.equal(roomTwoTrial.distractorIndex, (roomTwoTrial.cueIndex + 1) % 3);
+assert.equal(roomTwoTrial.distractorCondition, "fixed_incongruent");
 assert.equal(roomTwo.distractorCue.visible, true, "Room 02 must show the competing side cue");
 assert.notEqual(roomTwo.cue.material.color.getHex(), roomTwo.distractorCue.material.color.getHex(), "Room 02 central and distractor cues must be different colors");
 for (let index = 0; index < 4; index += 1) {
