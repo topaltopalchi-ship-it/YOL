@@ -119,7 +119,7 @@ assert.match(ASSESSMENT_ROOM_SPECS[13].prompt, /عوض می‌شود/);
 
 const room18Sequence = new AssessmentRoom(scene, integrationTracker, 18);
 room18Sequence.start();
-const secondaryOnlyIndex = room18Sequence.dividedAttentionSchedule.findIndex(item => item.phase === "secondary_only");
+const secondaryOnlyIndex = room18Sequence.dividedAttentionSchedule.findIndex(item => item.phase === "secondary_only" && item.secondaryExpectedCount >= 2);
 assert.ok(secondaryOnlyIndex >= 0, "Room 18 must include secondary-only trials");
 room18Sequence.trialIndex = secondaryOnlyIndex;
 room18Sequence.beginTrial();
