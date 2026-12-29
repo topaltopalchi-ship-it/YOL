@@ -132,9 +132,9 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   if (roomNumber === 16) {
     assert.equal(room.taskVersion, "1.18.0");
     assert.equal(room.getTaskType(), "NEUTRAL_ROUTE_PREFERENCE");
-    for (const scenarioId of new Set(room.approachAvoidanceSchedule.map(entry => entry.scenarioId))) {
-      const formA = room.approachAvoidanceSchedule.find(entry => entry.scenarioId === scenarioId && entry.formId === "FORM_A");
-      const formB = room.approachAvoidanceSchedule.find(entry => entry.scenarioId === scenarioId && entry.formId === "FORM_B");
+    for (const scenarioId of new Set(room.neutralRoutePreferenceSchedule.map(entry => entry.scenarioId))) {
+      const formA = room.neutralRoutePreferenceSchedule.find(entry => entry.scenarioId === scenarioId && entry.formId === "FORM_A");
+      const formB = room.neutralRoutePreferenceSchedule.find(entry => entry.scenarioId === scenarioId && entry.formId === "FORM_B");
       assert.equal(formA.presentationOrder, "forward");
       assert.equal(formB.presentationOrder, "reversed");
       assert.deepEqual(formB.options, [...formA.options].reverse(), "Room 16 form B must show the same options in reverse order");
@@ -430,12 +430,12 @@ assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGo
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.scheduleIntegrity, "expected_2_to_1_go_no_go_mix");
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoCommissionErrorCount, 0);
 assert.equal(report.assessmentRoomSummary.ROOM_16.responseCount, 12);
-assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.scenarioCount, 6);
-assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.formACount, 6);
-assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.formBCount, 6);
-assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.matchedScenarioPairCount, 6);
-assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.preferenceOnly, true);
-assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.scoringStatus, "not_scored");
+assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.scenarioCount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.formACount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.formBCount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.matchedScenarioPairCount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.preferenceOnly, true);
+assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.scoringStatus, "not_scored");
 assert.equal(logged.filter(event => event.taskType === "GO_NO_GO").length, 0, "Room 01 no-go trials must keep the room task type");
 assert.equal(report.assessmentRoomSummary.ROOM_01.taskTypes.includes("GO_NO_GO"), false);
 const room16Responses = logged.filter(event => event.roomId === "ROOM_16" && event.type === "ASSESSMENT_RESPONSE");
@@ -446,8 +446,8 @@ assert.ok(room16Responses.filter(event => event.formId === "FORM_B").every(event
 const room16Pairs = new Map();
 for (const response of room16Responses) { const group = room16Pairs.get(response.scenarioId) || []; group.push(response); room16Pairs.set(response.scenarioId, group); }
 const expectedRoom16Agreement = [...room16Pairs.values()].filter(group => group.length >= 2 && group[0].selectedPreference === group[1].selectedPreference).length;
-assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.matchedPairAgreementCount, expectedRoom16Agreement);
-assert.equal(Object.values(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.optionCounts).reduce((sum, count) => sum + count, 0), 12);
+assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.matchedPairAgreementCount, expectedRoom16Agreement);
+assert.equal(Object.values(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.optionCounts).reduce((sum, count) => sum + count, 0), 12);
 assert.equal(logged.filter(event => event.roomId === "ROOM_16" && event.type === "ASSESSMENT_RESPONSE").every(event => event.correct === null && event.responseScored === false && event.scenarioId), true);
 assert.equal(new Set(logged.filter(event => event.roomId === "ROOM_16" && event.type === "ASSESSMENT_TRIAL_STARTED").map(event => event.scenarioId)).size, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_17.responseCount, 12);
