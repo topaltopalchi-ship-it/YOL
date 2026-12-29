@@ -86,7 +86,7 @@ export class AssessmentRoom {
     this.roomNumber = Number(roomNumber);
     const requestedSeed = options?.seed ?? tracker?.getSessionId?.();
     this.assessmentSeed = String(requestedSeed ?? `${Date.now()}-${Math.floor(Math.random() * 0xffffffff)}`);
-    this.taskVersion = this.roomNumber === 3 ? "1.29.0" : this.roomNumber === 2 ? "1.28.0" : this.roomNumber === 1 ? "1.27.0" : this.roomNumber === 10 ? "1.25.0" : this.roomNumber === 20 ? "1.24.0" : this.roomNumber === 7 ? "1.23.0" : this.roomNumber === 4 ? "1.22.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber === 8 ? "1.26.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 4 ? "1.30.0" : this.roomNumber === 3 ? "1.29.0" : this.roomNumber === 2 ? "1.28.0" : this.roomNumber === 1 ? "1.27.0" : this.roomNumber === 10 ? "1.25.0" : this.roomNumber === 20 ? "1.24.0" : this.roomNumber === 7 ? "1.23.0" : this.roomNumber === 4 ? "1.22.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber === 8 ? "1.26.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.random = createSeededRandom(`${this.assessmentSeed}:${this.roomId}`);
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
@@ -121,6 +121,7 @@ export class AssessmentRoom {
     this.memoryFlashOn = false;
     this.memoryNextAt = 0;
     this.checkingSchedule = this.roomNumber === 5 ? (() => { const items = CHECKING_ITEMS.map(item => ({ ...item })); for (let index = items.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(this.random() * (index + 1)); [items[index], items[swapIndex]] = [items[swapIndex], items[index]]; } return items; })() : null;
+    this.routeCostSchedule = this.roomNumber === 4 ? (() => { const trials = [[4,2,5],[3,5,2],[2,4,3],[5,3,4],[3,2,4],[4,5,2],[2,5,3],[5,2,3],[4,3,5],[3,4,2],[5,4,3],[2,3,4]]; for (let index = trials.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(this.random() * (index + 1)); [trials[index], trials[swapIndex]] = [trials[swapIndex], trials[index]]; } return trials; })() : null;
     this.checkingTrial = null;
     this.socialCueSchedule = this.roomNumber === 7 ? (() => { const scenarios = SOCIAL_CUE_SCENARIOS.map((scenarioText, index) => ({ scenarioId: `SOCIAL_CUE_${String(index + 1).padStart(2, "0")}`, scenarioText })); for (let index = scenarios.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(this.random() * (index + 1)); [scenarios[index], scenarios[swapIndex]] = [scenarios[swapIndex], scenarios[index]]; } return scenarios; })() : null;
     this.socialCueTrial = null;
@@ -440,7 +441,7 @@ export class AssessmentRoom {
     this.consistencyTrial = this.roomNumber === 10
       ? { ...CONSISTENCY_ITEMS[consistencyOrder[this.trialIndex]], repetitionIndex: this.trialIndex < 6 ? 1 : 2, formId: this.trialIndex < 6 ? "FORM_A" : "FORM_B" }
       : null;
-    this.routeCosts = this.roomNumber === 4 ? [[4,2,5],[3,5,2],[2,4,3],[5,3,4],[3,2,4],[4,5,2],[2,5,3],[5,2,3],[4,3,5],[3,4,2],[5,4,3],[2,3,4]][this.trialIndex] : null;
+    this.routeCosts = this.roomNumber === 4 ? [...this.routeCostSchedule[this.trialIndex]] : null;
     this.expectedOption = this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple" ? 1
       : preferenceOnly || this.noGo || memoryTask
       ? null
@@ -480,6 +481,7 @@ export class AssessmentRoom {
       taskVersion: this.taskVersion, taskType: this.getTaskType(), rule: this.noGo ? "NO_GO" : this.rule,
       cueIndex: Number.isInteger(cueIndex) ? cueIndex : null,
       ...(this.roomNumber === 3 ? { sequenceLength: this.memorySequence.length } : {}),
+      ...(this.roomNumber === 4 ? { routeCosts: [...this.routeCosts] } : {}),
       responseScored: !preferenceOnly && !this.noGo,
       informationQuality: this.uncertaintyTrial?.informationQuality || null,
       ambiguityCondition: this.ambiguityTrial?.condition || null,
@@ -628,6 +630,7 @@ export class AssessmentRoom {
       correct,
       responseType,
       ...(this.roomNumber === 2 ? { centralCueIndex: this.currentCueIndex, distractorIndex: this.currentDistractorIndex, distractorCondition: "fixed_incongruent" } : {}),
+      ...(this.roomNumber === 4 ? { routeCosts: [...this.routeCosts] } : {}),
       stimulusClass: this.roomNumber === 9 ? "target" : undefined,
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId, scenarioText: this.consistencyTrial.scenarioText, choiceOptions: [...this.consistencyTrial.options], selectedPreference: selectedOption, responseScored: false, preferenceOnly: true } : {}),
       ...(this.neutralRoutePreferenceTrial ? { scenarioId: this.neutralRoutePreferenceTrial.scenarioId, scenarioContext: this.neutralRoutePreferenceTrial.context, routeOptions: [...this.neutralRoutePreferenceTrial.options], formId: this.neutralRoutePreferenceTrial.formId, presentationOrder: this.neutralRoutePreferenceTrial.presentationOrder, selectedPreference: this.neutralRoutePreferenceTrial.presentationOrder === "reversed" ? 2 - selectedOption : selectedOption, responseScored: false } : {}),
