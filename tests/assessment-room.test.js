@@ -1008,17 +1008,19 @@ assert.equal(malformedNoGoWithholdingReport.assessmentRoomSummary.ROOM_15.omitte
 const invalidResponseLatencyReport = SpecialistReport.build({
   events: [
     { type: "ROOM_ENTER", roomId: "ROOM_14", roomName: "Response latency" },
-    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_14", trialIndex: 0, trialCount: 2, responseLatencyTrialType: "simple" },
-    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_14", trialIndex: 0, responseLatencyTrialType: "simple", responseLatencyMs: -12, correct: true },
-    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_14", trialIndex: 1, trialCount: 2, responseLatencyTrialType: "simple" },
-    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_14", trialIndex: 1, responseLatencyTrialType: "simple", responseLatencyMs: 240, correct: true },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_14", trialIndex: 0, trialCount: 3, responseLatencyTrialType: "simple" },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_14", trialIndex: 0, responseLatencyTrialType: "simple", responseLatencyMs: "", correct: true },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_14", trialIndex: 1, trialCount: 3, responseLatencyTrialType: "simple" },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_14", trialIndex: 1, responseLatencyTrialType: "simple", responseLatencyMs: -12, correct: true },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_14", trialIndex: 2, trialCount: 3, responseLatencyTrialType: "simple" },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_14", trialIndex: 2, responseLatencyTrialType: "simple", responseLatencyMs: 240, correct: true },
     { type: "ROOM_COMPLETED", roomId: "ROOM_14" }
   ]
 });
 assert.equal(
   invalidResponseLatencyReport.assessmentRoomSummary.ROOM_14.responseLatencySummary.simple.count,
   1,
-  "negative response latencies must be excluded from room-level timing statistics"
+  "empty and negative response latencies must be excluded from room-level timing statistics"
 );
 assert.equal(invalidResponseLatencyReport.assessmentRoomSummary.ROOM_14.meanResponseLatencyMs, 240);
 
