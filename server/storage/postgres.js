@@ -306,6 +306,31 @@ export class PostgresStorage {
     });
   }
 
+  async deleteSessionWithAudit(id, { actor, requestIp = "unknown", reason }) {
+    return this.transaction(async client => {
+      const selected = await client.query(
+        "SELECT id, player_code FROM assessment_sessions WHERE id = $1 FOR UPDATE", [id]);
+      const row = selected.rows[0];
+      if (!row) return false;
+      const playerCode = row.player_code || null;
+      const audit = async action => {
+        await client.query(
+          `INSERT INTO audit_log (id, occurred_at, action, actor, target, ip_address, details)
+           VALUES ($1, now(), $2, $3, $4, $5, $6::jsonb)`,
+          [randomUUID(), action, actor || "anonymous", id, String(requestIp).slice(0, 80),
+            JSON.stringify({ playerCode, reason })]);
+      };
+      await audit("SESSION_DELETE_REQUESTED");
+      const deleted = await client.query(
+        "DELETE FROM assessment_sessions WHERE id = $1 RETURNING id", [id]);
+      if (!deleted.rowCount) return false;
+      await audit("SESSION_DELETED");
+      await client.query(
+        "DELETE FROM audit_log WHERE id IN (SELECT id FROM audit_log ORDER BY occurred_at DESC OFFSET 10000)");
+      return true;
+    });
+  }
+
   async deleteSession(id) {
     const result = await this.pool.query("DELETE FROM assessment_sessions WHERE id = $1 RETURNING id", [id]);
     return result.rowCount > 0;
