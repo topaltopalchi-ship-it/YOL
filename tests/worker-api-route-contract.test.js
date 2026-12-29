@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const source = fs.readFileSync(new URL("../workers/yol-api/src/index.js", import.meta.url), "utf8");
+const storageSource = fs.readFileSync(new URL("../server/storage/postgres.js", import.meta.url), "utf8");
 const exactRoutes = [
   ["GET", "/api/health"],
   ["POST", "/api/auth/login"],
@@ -42,4 +43,5 @@ assert.ok(source.includes("auth.authenticate(request)"), "Protected routes must 
 assert.ok(source.includes("patient_assignments"), "Patient assignment isolation must be enforced");
 assert.ok(!source.includes("OFFSET 5000"), "Session ingestion must not silently purge older assessment records");
 assert.ok(!source.includes("OFFSET 10000"), "API operations must not silently prune audit history");
+assert.ok(!storageSource.includes("OFFSET 10000"), "PostgreSQL storage must not silently prune audit history");
 console.log("Worker route contract verified: 14 route handlers");
