@@ -201,6 +201,46 @@ export class SpecialistReport {
       }
       const repeatedConsistencyPairs = [...consistencyGroups.values()].filter(group => group.length >= 2);
       const consistentRepeatedPairs = repeatedConsistencyPairs.filter(group => group[0].selectedOption === group[1].selectedOption).length;
+      const workingMemorySequenceSummary = roomNumber === 3 ? (() => {
+        const perTrial = startedTrials.map(trial => {
+          const trialResponses = responses.filter(event => Number(event.trialIndex) === Number(trial.trialIndex) && event.responseType === "sequence_recall")
+            .sort((a, b) => Number(a.sequencePosition) - Number(b.sequencePosition));
+          const sequenceLength = Number(trial.sequenceLength);
+          const validPositions = trialResponses.filter(event => Number.isSafeInteger(Number(event.sequencePosition)) && Number(event.sequencePosition) > 0);
+          const correctCount = trialResponses.filter(event => event.correct === true).length;
+          const complete = Number.isSafeInteger(sequenceLength) && sequenceLength > 0 && validPositions.length === sequenceLength;
+          return {
+            trialIndex: trial.trialIndex ?? null,
+            sequenceLength: Number.isSafeInteger(sequenceLength) ? sequenceLength : null,
+            responseCount: trialResponses.length,
+            correctPositionCount: correctCount,
+            incorrectPositionCount: trialResponses.filter(event => event.correct === false).length,
+            missingPositionCount: Number.isSafeInteger(sequenceLength) ? Math.max(0, sequenceLength - validPositions.length) : null,
+            fullyCorrect: complete && correctCount === sequenceLength
+          };
+        });
+        const validTrials = perTrial.filter(trial => trial.sequenceLength !== null);
+        const fullyCorrect = validTrials.filter(trial => trial.fullyCorrect);
+        return {
+          sequenceTrialCount: validTrials.length,
+          sequenceResponseCount: responses.filter(event => event.responseType === "sequence_recall").length,
+          completedSequenceCount: validTrials.filter(trial => trial.missingPositionCount === 0).length,
+          fullyCorrectSequenceCount: fullyCorrect.length,
+          observedMaxFullyCorrectSequenceLength: fullyCorrect.length ? Math.max(...fullyCorrect.map(trial => trial.sequenceLength)) : null,
+          perSequenceLength: [...new Set(validTrials.map(trial => trial.sequenceLength))].sort((a, b) => a - b).map(length => {
+            const subset = validTrials.filter(trial => trial.sequenceLength === length);
+            return {
+              sequenceLength: length,
+              trialCount: subset.length,
+              fullyCorrectCount: subset.filter(trial => trial.fullyCorrect).length,
+              responseCount: subset.reduce((sum, trial) => sum + trial.responseCount, 0),
+              correctPositionCount: subset.reduce((sum, trial) => sum + trial.correctPositionCount, 0)
+            };
+          }),
+          perTrial,
+          interpretationNote: "Descriptive performance on six fixed-length, session-seeded sequence-recall trials. The observed maximum fully correct sequence length is not a standardized working-memory span and has no clinical cutoff."
+        };
+      })() : null;
       const confidenceEvents = roomEvents.filter(event => event.type === "ASSESSMENT_CONFIDENCE_RATING");
       const room13Responses = responses.filter(event => event.contingencyPhase);
       const changedRuleResponses = room13Responses.filter(event => event.contingencyPhase === "changed").sort((a, b) => a.trialIndex - b.trialIndex);
@@ -457,6 +497,7 @@ export class SpecialistReport {
         title: entry?.roomName ?? null,
         assessmentSeed: entry?.assessmentSeed ?? null,
         dataSufficiency,
+        workingMemorySequenceSummary,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(isValidLatency)).size,
         ambiguityIntegrationSummary,
         repeatedCheckingSummary,
