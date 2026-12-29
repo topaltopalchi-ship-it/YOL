@@ -412,6 +412,23 @@ const malformedTrialMetadataReport = SpecialistReport.build({
 assert.equal(malformedTrialMetadataReport.assessmentRoomSummary.ROOM_01.dataSufficiency.status, "unknown_planned_trials");
 assert.equal(malformedTrialMetadataReport.assessmentRoomSummary.ROOM_01.dataSufficiency.plannedTrialCount, null);
 assert.equal(malformedTrialMetadataReport.assessmentRoomSummary.ROOM_01.dataSufficiency.startedTrialCount, 1);
+const duplicateOutcomeReport = SpecialistReport.build({
+  playerCode: "PLAYER-DUPLICATE-OUTCOME",
+  sessionId: "duplicate-outcome",
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_01" },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_01", trialIndex: 1, trialCount: 2 },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_01", trialIndex: 2, trialCount: 2 },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_01", trialIndex: 1, selectedOption: 0, correct: true },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_01", trialIndex: 1, selectedOption: 0, correct: true },
+    { type: "ROOM_COMPLETED", roomId: "ROOM_01" }
+  ]
+});
+assert.equal(duplicateOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.rawOutcomeEventCount, 2);
+assert.equal(duplicateOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.recordedOutcomeCount, 1);
+assert.equal(duplicateOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.duplicateOutcomeEventCount, 1);
+assert.equal(duplicateOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.missingOutcomeCount, 1);
+assert.equal(duplicateOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.status, "partial_outcomes");
 assert.equal(report.specialistReportEn.crossRoomSummary.roomsWithSufficientDataCount, 20);
 const partialEvents = logged.filter(event => event.roomId === "ROOM_05" && !["ROOM_COMPLETED", "ASSESSMENT_RESPONSE", "ASSESSMENT_NO_RESPONSE"].includes(event.type));
 const partialReport = SpecialistReport.build({ playerCode: "PLAYER-PARTIAL", sessionId: "partial-smoke", events: partialEvents.map((event, eventIndex) => ({ ...event, eventIndex, elapsedMs: eventIndex * 100 })) });
