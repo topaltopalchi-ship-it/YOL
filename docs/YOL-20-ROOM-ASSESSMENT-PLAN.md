@@ -35,7 +35,7 @@ Do not store unnecessary free text or infer protected/sensitive attributes from 
 | 02 | Selective attention | Select the central target while a consistently irrelevant, non-matching side cue is present | target selection and distractor interference under one fixed incongruent condition |
 | 03 | Working memory | Briefly retain and reproduce a sequence with controlled length | span reached, order errors, latency |
 | 04 | Spatial planning and navigation | Navigate a neutral route with a small number of rule-based constraints | route efficiency, backtracking, rule violations |
-| 05 | Repeated checking behavior | Inspect a set of neutral information panels where each panel has a stable state | repeat-inspection count, interval between checks, information already viewed |
+| 05 | Repeated information checking | Review a fixed factual information card as needed, then answer a factual question about it | per-item recheck count, response accuracy, and decision latency; rechecking is not itself a symptom score |
 | 06 | Ambiguous cue integration | Compare two independent neutral cues: select their shared color when they agree and “unknown” when they conflict or are insufficient | condition-specific response accuracy and unknown selections; no confidence rating in this room |
 | 07 | Social cue interpretation | Choose among asking for clarification, a neutral interpretation, or inferring intent in brief ambiguous scenarios | unscored interpretation distribution, scenario coverage, and response time; no correct/incorrect key or clinical trait inference |
 | 08 | Self-observation and context | Structured optional report of task context, fatigue, sleep, stress, and accessibility needs | self-reported context only; never treated as objective behavior |
