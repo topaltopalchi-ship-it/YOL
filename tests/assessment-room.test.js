@@ -845,4 +845,23 @@ assert.equal(
   "negative response latencies must be excluded from room-level timing statistics"
 );
 assert.equal(invalidResponseLatencyReport.assessmentRoomSummary.ROOM_14.meanResponseLatencyMs, 240);
+
 assert.equal(invalidResponseLatencyReport.crossRoomSummary.meanResponseLatencyMs, 240);
+
+const malformedCatchWithholdingReport = SpecialistReport.build({
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_14", roomName: "Response latency" },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_14", trialIndex: 0, responseLatencyTrialType: "catch" },
+    { type: "ASSESSMENT_NO_RESPONSE", roomId: "ROOM_14", trialIndex: 0, responseLatencyTrialType: "catch", responseType: "correct_withholding", correct: true },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_14", trialIndex: 1, responseLatencyTrialType: "catch" },
+    { type: "ASSESSMENT_NO_RESPONSE", roomId: "ROOM_14", trialIndex: 1, responseLatencyTrialType: "catch", responseType: "omitted_response_timeout", correct: null },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_14", trialIndex: 2, responseLatencyTrialType: "catch" },
+    { type: "ASSESSMENT_NO_RESPONSE", roomId: "ROOM_14", trialIndex: 2, responseLatencyTrialType: "catch", responseType: "correct_withholding", correct: false },
+    { type: "ROOM_COMPLETED", roomId: "ROOM_14" }
+  ]
+});
+assert.equal(
+  malformedCatchWithholdingReport.assessmentRoomSummary.ROOM_14.responseLatencySummary.correctCatchWithholdingCount,
+  1,
+  "only explicitly correct catch-trial withholding events may count as correct"
+);
