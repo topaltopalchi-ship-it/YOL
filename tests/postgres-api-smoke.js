@@ -271,7 +271,7 @@ try {
     await pool.query("DELETE FROM assessment_sessions WHERE id = ANY($1::text[])", [[sessionId, secondSessionId]]);
     await pool.query("DELETE FROM patients WHERE code = ANY($1::text[])", [[patientCode, secondPatientCode]]);
     await pool.query("DELETE FROM auth_sessions WHERE username = ANY($1::text[])", [[adminUsername, clinicianUsername, secondClinicianUsername]]);
-    await pool.query("DELETE FROM clinicians WHERE username = ANY($1::text[])", [[adminUsername, clinicianUsername]]);
+    await pool.query("DELETE FROM clinicians WHERE username = ANY($1::text[])", [[adminUsername, clinicianUsername, secondClinicianUsername]]);
   } finally {
     await pool.end();
   }
