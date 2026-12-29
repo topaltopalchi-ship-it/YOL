@@ -709,6 +709,37 @@ assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTEN
 assert.equal(report.assessmentRoomSummary.ROOM_18.startedTrialCount, 18);
 assert.equal(report.assessmentRoomSummary.ROOM_18.responseCount, 24);
 assert.deepEqual(Object.fromEntries(["primary_only", "secondary_only", "dual"].map(phase => [phase, report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.phases[phase].trialCount])), { primary_only: 6, secondary_only: 6, dual: 6 });
+assert.deepEqual(
+  Object.fromEntries(["primary_only", "secondary_only", "dual"].map(phase => {
+    const stats = report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.phases[phase];
+    return [phase, {
+      primaryExpectedResponseCount: stats.primaryExpectedResponseCount,
+      primaryResponseCount: stats.primaryResponseCount,
+      primaryMissingResponseCount: stats.primaryMissingResponseCount,
+      secondaryExpectedResponseCount: stats.secondaryExpectedResponseCount,
+      secondaryResponseCount: stats.secondaryResponseCount,
+      secondaryMissingResponseCount: stats.secondaryMissingResponseCount
+    }];
+  })),
+  {
+    primary_only: { primaryExpectedResponseCount: 6, primaryResponseCount: 6, primaryMissingResponseCount: 0, secondaryExpectedResponseCount: 0, secondaryResponseCount: 0, secondaryMissingResponseCount: 0 },
+    secondary_only: { primaryExpectedResponseCount: 0, primaryResponseCount: 0, primaryMissingResponseCount: 0, secondaryExpectedResponseCount: 6, secondaryResponseCount: 6, secondaryMissingResponseCount: 0 },
+    dual: { primaryExpectedResponseCount: 6, primaryResponseCount: 6, primaryMissingResponseCount: 0, secondaryExpectedResponseCount: 6, secondaryResponseCount: 6, secondaryMissingResponseCount: 0 }
+  },
+  "Room 18 must distinguish expected, recorded, and missing task responses by phase"
+);
+const room18EventsWithoutOneSecondaryResponse = logged
+  .filter(event => event.roomId === "ROOM_18")
+  .filter(event => !(event.type === "ASSESSMENT_RESPONSE" && event.taskType === "DIVIDED_ATTENTION_SECONDARY" && event.dividedAttentionPhase === "secondary_only"));
+const room18MissingResponseReport = SpecialistReport.build({
+  playerCode: "PLAYER-ROOM18-MISSING",
+  sessionId: "room18-missing-response-test",
+  events: room18EventsWithoutOneSecondaryResponse
+});
+const room18MissingPhases = room18MissingResponseReport.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.phases;
+assert.equal(room18MissingPhases.secondary_only.secondaryResponseCount, 5);
+assert.equal(room18MissingPhases.secondary_only.secondaryMissingResponseCount, 1, "Room 18 must expose a missing secondary response without scoring it as incorrect");
+assert.equal(room18MissingPhases.secondary_only.secondaryAccuracyRate, 1, "Room 18 accuracy must use recorded responses only, not missing responses");
 const room18StartedTrials = logged.filter(event => event.roomId === "ROOM_18" && event.type === "ASSESSMENT_TRIAL_STARTED");
 for (const phase of ["primary_only", "secondary_only", "dual"]) {
   const phaseTrials = room18StartedTrials.filter(event => event.dividedAttentionPhase === phase);
