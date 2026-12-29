@@ -42,7 +42,7 @@ Do not store unnecessary free text or infer protected/sensitive attributes from 
 | 09 | Sustained attention | Monitor a continuous neutral stream for infrequent target events | time-on-task changes, omissions, false alarms, response variability |
 | 10 | Same-session choice consistency | Choose among three options for six hypothetical preference scenarios, each repeated once in a shuffled order | same-session matched-choice agreement and response latency; no correct/incorrect scoring and no test-retest claim |
 | 11 | Distractor resistance / flanker conditions | Complete the central-cue task across congruent, incongruent, and neutral side-cue conditions | condition-specific accuracy and latency; extends Room 02 by varying distractor congruency |
-| 12 | Tolerance of uncertainty | Choose among options with explicitly varied information completeness, including “cannot determine” | information-seeking, premature commitment, uncertainty choices |
+| 12 | Information quality and confidence observation | Choose among options with high, medium, or insufficient information, then record a confidence rating | condition-specific choices and confidence ratings; descriptive confidence calibration only, not a clinical uncertainty-tolerance score |
 | 13 | Rule-reversal adaptation | Respond to a stable color-to-option mapping, then adapt when the target mapping changes once | baseline and post-change accuracy, perseverative responses, adaptation pattern; not a measure of compulsivity |
 | 14 | Response latency and premature-response observation | Respond to neutral simple/choice cues after varied foreperiods, with catch trials where withholding is expected | simple/choice response latency, premature responses, omissions, catch-trial withholding; no affective or emotion inference |
 | 15 | Randomized go/no-go response inhibition | Respond to 20 go trials and withhold on 10 no-go trials in a seeded randomized order | go hits, go omissions, no-go commissions, correct withholding, and response latency; no stop-signal paradigm is implemented |
@@ -54,7 +54,7 @@ Do not store unnecessary free text or infer protected/sensitive attributes from 
 
 ## Mapping to specialist questions
 
-These rooms may contribute descriptive information relevant to clinical questions involving attention, memory, executive functioning, decision-making, repetitive checking, uncertainty processing, affective response, and social interpretation. They do not establish ADHD, OCD, anxiety disorders, mood disorders, psychosis, personality disorders, or any other diagnosis.
+These rooms may contribute descriptive information relevant to clinical questions involving attention, memory, executive functioning, decision-making, repeated information checking, information-quality decisions, and social interpretation. They do not establish ADHD, OCD, anxiety disorders, mood disorders, psychosis, personality disorders, or any other diagnosis.
 
 A clinician-facing report must include:
 - session integrity and room completion status;
@@ -89,7 +89,7 @@ Implemented task prototypes:
 - 01 response selection/inhibition with target-present and target-absent trials.
 - 02 selective attention with a central cue and irrelevant visual distractor.
 - 03 working-memory sequence presentation and ordered recall.
-- 04 spatial planning choices using displayed route costs.
+- 04 numeric route-cost comparison: choose the option with the lowest displayed cost; this is not spatial navigation or a validated planning measure.
 - 05 repeated information checking with explicit recheck event counts.
 - 06 ambiguous cue integration: 12 trials split across consistent, conflicting, and insufficient two-cue conditions; objective scoring applies only to the explicit cue rule.
 - 07 social-cue interpretation choices with no correct/incorrect score.
@@ -97,7 +97,7 @@ Implemented task prototypes:
 - 09 sustained-attention target-present/target-absent trials.
 - 10 repeated-stimulus decision consistency.
 - 11 distractor resistance.
-- 12 uncertainty processing with high, medium, and insufficient information conditions plus a confidence rating after each decision; distinct from Room 06 because it records confidence calibration descriptively.
+- 12 information-quality decisions with high, medium, and insufficient information conditions plus a confidence rating after each decision; distinct from Room 06 because it records confidence alongside information quality, descriptively only.
 - 13 rule-reversal adaptation: nine trials use one target mapping, followed by nine trials with the target mapping changed; this is a short reversal task, not a repetitive-checking or compulsivity measure.
 - 14 neutral simple-response and choice-response trials with varied foreperiods, catch trials, stimulus-onset timing, and premature-response logging. This is not an affective-response task.
 - 15 go/no-go response inhibition.
