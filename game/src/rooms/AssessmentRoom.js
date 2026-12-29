@@ -653,25 +653,26 @@ export class AssessmentRoom {
     const signalColors = [0xb6534d, 0xb69a5e, 0x668d70];
     const signalEmissive = [0x642c29, 0x5d4d2e, 0x2e4c3b];
     const housingMaterial = new THREE.MeshStandardMaterial({ color: 0x20272a, roughness: 0.52, metalness: 0.24 });
-    // Keep the three touch targets together in the lower foreground so all
-    // choices remain visible and reachable on narrow phone screens.
-    const responseX = [-0.68, 0, 0.68];
+    // Each signal is centered directly above its matching response pad.
+    // The compact three-column station stays inside a portrait phone viewport.
+    const responseX = [-0.82, 0, 0.82];
     responseX.forEach((x, index) => {
-      const signalX = [-1.25, 0, 1.25][index];
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 1.15, 16), housingMaterial);
-      post.position.set(signalX, 0.78, -3.45);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.78, 16), housingMaterial);
+      post.position.set(x, 0.78, -3.35);
       this.scene.add(post);
-      const housing = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.82, 0.42), housingMaterial.clone());
-      housing.position.set(signalX, 1.62, -3.45);
+      const housing = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.66, 0.34), housingMaterial.clone());
+      housing.position.set(x, 1.42, -3.35);
       this.scene.add(housing);
-      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.205, 24, 18),
+      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 18),
         new THREE.MeshStandardMaterial({ color: signalColors[index], emissive: signalEmissive[index], emissiveIntensity: 0.06, roughness: 0.28 }));
-      lens.position.set(signalX, 1.66, -3.205);
+      lens.position.set(x, 1.43, -3.15);
+      lens.name = `ROOM_01_SIGNAL_${index}`;
+      lens.userData.objectId = lens.name;
       this.scene.add(lens);
       this.radarBeacons.push(lens);
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.24, 32),
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.47, 0.2, 32),
         new THREE.MeshStandardMaterial({ color: signalColors[index], emissive: signalEmissive[index], emissiveIntensity: 0.2, roughness: 0.48 }));
-      pad.position.set(responseX[index], 0.42, -2.35);
+      pad.position.set(x, 0.32, -2.95);
       this.add(OPTION_IDS[index], pad);
     });
   }
