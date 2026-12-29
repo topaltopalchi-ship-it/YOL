@@ -406,7 +406,8 @@ export default {
         const actor = await auth.authenticate(request);
         if (!actor) return json(401, { error: "Unauthorized" }, origin);
         if (actor.role !== "admin") return json(403, { error: "Administrator access required" }, origin);
-        const reason = String(url.searchParams.get("reason") || "").trim();
+        const body = await readJson(request, 5000);
+        const reason = typeof body.reason === "string" ? body.reason.trim() : "";
         if (reason.length < 8 || reason.length > 500) {
           return json(400, { error: "A deletion reason of 8 to 500 characters is required" }, origin);
         }
