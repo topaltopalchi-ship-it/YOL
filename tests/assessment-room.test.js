@@ -62,6 +62,12 @@ for (let index = 0; index < 4; index += 1) {
   assert.ok(Math.abs(panel.position.x) <= 0.6, "Room 03 mobile response options must fit the portrait screen width");
 }
 assert.notEqual(roomThree.objects.ASSESSMENT_OPTION_A.position.y, roomThree.objects.ASSESSMENT_OPTION_C.position.y, "Room 03 mobile options must use two visible rows");
+assert.equal(roomThree.taskVersion, "1.29.0");
+assert.equal(roomThree.memorySequenceSchedule.length, 6);
+assert.deepEqual(roomThree.memorySequenceSchedule.map(sequence => sequence.length), [2, 3, 4, 5, 6, 7]);
+assert.ok(roomThree.memorySequenceSchedule.every(sequence => sequence.every((value, index) => value >= 0 && value <= 2 && (index === 0 || value !== sequence[index - 1]))), "Room 03 sequences must use valid colors without immediate repeats");
+const repeatedRoomThree = new AssessmentRoom(scene, integrationTracker, 3, { seed: roomThree.assessmentSeed });
+assert.deepEqual(repeatedRoomThree.memorySequenceSchedule, roomThree.memorySequenceSchedule, "Room 03 sequence schedule must reproduce from the same seed");
 assert.equal(roomThree.memoryPhase, "presenting", "Room 03 must begin by presenting its sequence");
 assert.equal(roomThree.memoryIndex, 0);
 roomThree.memoryNextAt = 0;
@@ -653,7 +659,11 @@ assert.equal(report.assessmentRoomSummary.ROOM_04.dataSufficiency.plannedTrialCo
 assert.equal(report.assessmentRoomSummary.ROOM_07.responseCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_08.responseCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_02.dataSufficiency.plannedTrialCount, 18);
-assert.equal(report.assessmentRoomSummary.ROOM_02.taskVersion, "1.16.0");
+assert.equal(report.assessmentRoomSummary.ROOM_02.taskVersion, "1.28.0");
+assert.equal(report.assessmentRoomSummary.ROOM_03.taskVersion, "1.29.0");
+assert.ok(report.assessmentRoomSummary.ROOM_03.workingMemorySequenceSummary);
+assert.equal(report.assessmentRoomSummary.ROOM_03.workingMemorySequenceSummary.sequenceTrialCount, 6);
+assert.match(report.assessmentRoomSummary.ROOM_03.workingMemorySequenceSummary.interpretationNote, /not a standardized working-memory span/);
 assert.equal(fs.existsSync(new URL("../game/src/rooms/Room01.js", import.meta.url)), false);
 assert.ok(fs.existsSync(new URL("../game/src/rooms/AssessmentRoom.js", import.meta.url)));
 
