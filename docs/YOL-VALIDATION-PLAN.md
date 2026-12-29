@@ -49,6 +49,6 @@ The code provides structured tasks, event logging, data-sufficiency checks, and 
 
 - Rooms 01–08 use task version 1.16.0 with larger but still short trial counts: Room 01 has 20 trials, Room 02 has 18, Room 03 has six recall trials, Rooms 04–07 have 12 each, and Room 08 has six self-report items.
 - Rooms 09–20 use 12–32 trials per room and remain short prototypes.
-- The Room 09 target sequence is fixed and not yet randomized.
+- Room 09 uses a seeded, balanced sequence (24 target trials, 8 non-target trials, shuffled target colors, no adjacent non-target trials) and Room 10 uses a seeded random initial item order and repeat order. Both orders reproduce from the recorded session seed, but each room is still a short single-block prototype.
 - Stimulus banks, wording balance, accessibility, device timing, and confounder capture are incomplete.
 - No room output is a diagnosis, a disorder probability, or a validated score.

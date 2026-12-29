@@ -157,7 +157,8 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 27);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.7.0", "1.8.0", "1.9.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.7.0", "1.8.0", "1.9.0"]);
+assert.ok(logged.filter(event => ["ROOM_09", "ROOM_10"].includes(event.roomId) && event.taskVersion).every(event => event.taskVersion === "1.17.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 assert.ok(logged.filter(event => event.type === "ROOM_ENTER").every(event => typeof event.assessmentSeed === "string" && event.assessmentSeed.length > 0), "every room enter event must record the assessment seed");
@@ -167,6 +168,23 @@ const seededRoomC = new AssessmentRoom(scene, tracker, 15, { seed: "OTHER-SEED" 
 assert.deepEqual(seededRoomA.responseInhibitionSchedule, seededRoomB.responseInhibitionSchedule, "the same seed must reproduce the same trial order");
 assert.notDeepEqual(seededRoomA.responseInhibitionSchedule, seededRoomC.responseInhibitionSchedule, "a different seed must produce a different trial order");
 assert.equal(seededRoomA.assessmentSeed, "REPRO-SEED");
+const room9SeedA = new AssessmentRoom(scene, tracker, 9, { seed: "REPRO-SEED" });
+const room9SeedB = new AssessmentRoom(scene, tracker, 9, { seed: "REPRO-SEED" });
+const room9SeedC = new AssessmentRoom(scene, tracker, 9, { seed: "OTHER-SEED" });
+assert.deepEqual(room9SeedA.sustainedAttentionSchedule, room9SeedB.sustainedAttentionSchedule, "the same seed must reproduce the Room 09 sequence");
+assert.notDeepEqual(room9SeedA.sustainedAttentionSchedule, room9SeedC.sustainedAttentionSchedule, "a different seed must produce a different Room 09 sequence");
+assert.equal(room9SeedA.sustainedAttentionSchedule.filter(trial => trial.noGo).length, 8);
+assert.equal(room9SeedA.sustainedAttentionSchedule.filter(trial => !trial.noGo).length, 24);
+assert.equal(room9SeedA.sustainedAttentionSchedule[0].noGo, false, "Room 09 must start on a target trial");
+assert.ok(room9SeedA.sustainedAttentionSchedule.every((trial, index, schedule) => !(trial.noGo && index > 0 && schedule[index - 1].noGo)), "Room 09 non-target trials must not be adjacent");
+assert.deepEqual([0, 1, 2].map(option => room9SeedA.sustainedAttentionSchedule.filter(trial => !trial.noGo && trial.expectedOption === option).length), [8, 8, 8], "Room 09 target colors must stay balanced");
+const room10SeedA = new AssessmentRoom(scene, tracker, 10, { seed: "REPRO-SEED" });
+const room10SeedB = new AssessmentRoom(scene, tracker, 10, { seed: "REPRO-SEED" });
+const room10SeedC = new AssessmentRoom(scene, tracker, 10, { seed: "OTHER-SEED" });
+assert.deepEqual(room10SeedA.consistencyOrder, room10SeedB.consistencyOrder, "the same seed must reproduce the Room 10 order");
+assert.notDeepEqual(room10SeedA.consistencyOrder, room10SeedC.consistencyOrder, "a different seed must produce a different Room 10 order");
+assert.notDeepEqual(room10SeedA.consistencyOrder.slice(0, 6), [0, 1, 2, 3, 4, 5], "Room 10 initial presentation order must not be fixed");
+assert.equal(new Set(room10SeedA.consistencyOrder).size, 6, "Room 10 must present every item twice");
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
 
 const behaviorSummary = new BehaviorAnalyzer(logged).analyze();

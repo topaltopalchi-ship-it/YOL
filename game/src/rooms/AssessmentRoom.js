@@ -46,7 +46,7 @@ export class AssessmentRoom {
     this.roomNumber = Number(roomNumber);
     const requestedSeed = options?.seed ?? tracker?.getSessionId?.();
     this.assessmentSeed = String(requestedSeed ?? `${Date.now()}-${Math.floor(Math.random() * 0xffffffff)}`);
-    this.taskVersion = this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : this.roomNumber <= 8 ? "1.16.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.random = createSeededRandom(`${this.assessmentSeed}:${this.roomId}`);
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
@@ -97,6 +97,47 @@ export class AssessmentRoom {
       const firstRule = this.random() < 0.5 ? "MATCH_CUE" : "REVERSED_MATCH";
       const secondRule = firstRule === "MATCH_CUE" ? "REVERSED_MATCH" : "MATCH_CUE";
       return Array.from({ length: 18 }, (_, index) => Math.floor(index / 3) % 2 === 0 ? firstRule : secondRule);
+    })() : null;
+    this.consistencyOrder = this.roomNumber === 10 ? (() => {
+      const shuffledItems = () => {
+        const items = [0, 1, 2, 3, 4, 5];
+        for (let index = items.length - 1; index > 0; index -= 1) {
+          const swapIndex = Math.floor(this.random() * (index + 1));
+          [items[index], items[swapIndex]] = [items[swapIndex], items[index]];
+        }
+        return items;
+      };
+      return [...shuffledItems(), ...shuffledItems()];
+    })() : null;
+    this.sustainedAttentionSchedule = this.roomNumber === 9 ? (() => {
+      const shuffle = list => {
+        for (let index = list.length - 1; index > 0; index -= 1) {
+          const swapIndex = Math.floor(this.random() * (index + 1));
+          [list[index], list[swapIndex]] = [list[swapIndex], list[index]];
+        }
+        return list;
+      };
+      const hasLongRun = options => {
+        let run = 1;
+        for (let index = 1; index < options.length; index += 1) {
+          run = options[index] === options[index - 1] ? run + 1 : 1;
+          if (run > 3) return true;
+        }
+        return false;
+      };
+      let targetOptions = null;
+      for (let attempt = 0; attempt < 100; attempt += 1) {
+        const candidate = shuffle([...Array(8).fill(0), ...Array(8).fill(1), ...Array(8).fill(2)]);
+        if (!hasLongRun(candidate)) { targetOptions = candidate; break; }
+      }
+      if (!targetOptions) targetOptions = shuffle([...Array(8).fill(0), ...Array(8).fill(1), ...Array(8).fill(2)]);
+      const gapIndices = new Set(shuffle(Array.from({ length: 23 }, (_, index) => index)).slice(0, 8));
+      const schedule = [];
+      targetOptions.forEach((expectedOption, index) => {
+        schedule.push({ noGo: false, expectedOption });
+        if (gapIndices.has(index)) schedule.push({ noGo: true, expectedOption: null });
+      });
+      return schedule;
     })() : null;
     this.responseInhibitionSchedule = this.roomNumber === 15 ? (() => {
       const trials = [...Array.from({ length: 20 }, () => ({ trialType: "go" })), ...Array.from({ length: 10 }, () => ({ trialType: "no_go" }))];
@@ -264,13 +305,14 @@ export class AssessmentRoom {
     this.approachAvoidanceTrial = this.roomNumber === 16 ? this.approachAvoidanceSchedule[this.trialIndex] : null;
     this.delayChoiceTrial = this.roomNumber === 17 ? this.delayChoiceSchedule[this.trialIndex] : null;
     this.responseInhibitionTrial = this.roomNumber === 15 ? this.responseInhibitionSchedule[this.trialIndex] : null;
+    this.sustainedAttentionTrial = this.roomNumber === 9 ? this.sustainedAttentionSchedule[this.trialIndex] : null;
     this.stimulusDelayMs = this.responseLatencyTrial?.foreperiodMs ?? 0;
     this.stimulusVisible = this.stimulusDelayMs === 0;
     this.trialStartedAt = this.stimulusVisible ? this.trialInitiatedAt : 0;
     this.stimulusOnsetLatenessMs = null;
     this.responseDeadline = 0;
     this.cue.visible = this.stimulusVisible;
-    this.noGo = (this.roomNumber === 1 && this.trialIndex % 4 === 3) || (this.roomNumber === 9 && [2, 6, 9, 15, 20, 23, 27, 30].includes(this.trialIndex)) || (this.roomNumber === 15 && this.responseInhibitionTrial?.trialType === "no_go") || (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "catch");
+    this.noGo = (this.roomNumber === 1 && this.trialIndex % 4 === 3) || (this.roomNumber === 9 && Boolean(this.sustainedAttentionTrial?.noGo)) || (this.roomNumber === 15 && this.responseInhibitionTrial?.trialType === "no_go") || (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "catch");
     this.noGoDeadline = this.noGo && this.stimulusVisible ? this.trialStartedAt + (this.roomNumber === 15 ? 1000 : 1200) : 0;
     this.responseDeadline = [1, 9, 15].includes(this.roomNumber) && !this.noGo ? this.trialStartedAt + 1800 : 0;
     this.noGoRecorded = false;
@@ -293,14 +335,7 @@ export class AssessmentRoom {
     const preferenceOnly = [7, 8, 16, 17].includes(this.roomNumber);
     const ambiguous = this.roomNumber === 6;
     const memoryTask = this.roomNumber === 3;
-    const consistencyOrder = this.consistencyOrder || (this.consistencyOrder = (() => {
-      const repeated = [3, 0, 5, 2, 1, 4];
-      for (let index = repeated.length - 1; index > 0; index -= 1) {
-        const swapIndex = Math.floor(this.random() * (index + 1));
-        [repeated[index], repeated[swapIndex]] = [repeated[swapIndex], repeated[index]];
-      }
-      return [...[0, 1, 2, 3, 4, 5], ...repeated];
-    })());
+    const consistencyOrder = this.consistencyOrder;
     this.flankerConditions = this.roomNumber === 11
       ? (this.flankerConditions || (this.flankerConditions = (() => {
         const conditions = ["congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral"];
@@ -335,7 +370,7 @@ export class AssessmentRoom {
       : this.roomNumber === 10 ? this.consistencyTrial.expectedOption
       : this.roomNumber === 12 ? (this.uncertaintyTrial.informationQuality === "insufficient" ? 3 : (this.trialIndex * 2 + 1) % 3)
       : this.roomNumber === 20 ? this.integratedCheckTrial.expectedOption
-      : this.roomNumber === 9 ? (this.trialIndex * 5 + Math.floor(this.trialIndex / 4) * 2 + 1) % 3
+      : this.roomNumber === 9 ? this.sustainedAttentionTrial.expectedOption
       : (this.trialIndex * 2 + this.roomNumber) % 3;
     const cueIndex = this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption;
     const cueColor = this.noGo ? 0x252b32 : (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple") ? 0xf2f2f2 : (ambiguous || preferenceOnly || memoryTask || this.roomNumber === 4 || (this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient")) ? 0x89919a : COLORS[cueIndex];
