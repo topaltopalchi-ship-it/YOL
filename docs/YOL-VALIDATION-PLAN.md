@@ -81,3 +81,6 @@ Rooms 01 and 15 both include response withholding, but their schedules differ (p
 
 
 - **Room 04:** The implemented task is a three-option numeric route-cost comparison, not spatial navigation or a validated planning measure. Verify that only the explicit lowest-cost rule is scored and that reports do not infer real-world planning ability.
+
+
+- **Room 10:** Verify that six hypothetical preference scenarios are each presented twice in a seed-reproducible shuffled order. Choices must remain unscored. Report only within-session matched-choice agreement and missing responses; do not describe the result as test-retest reliability, stable decision ability, or a clinical trait.
