@@ -1,15 +1,9 @@
 name: Build YOL installable APK and AAB apps
 
+# Release APK/AAB builds are intentionally manual-only. Routine code changes
+# must never create release packages as a side effect of pull-request checks.
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - "game/**"
-      - "vite.config.js"
-      - "package.json"
-      - "capacitor.config.json"
-      - ".github/workflows/yol-dual-aab.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
