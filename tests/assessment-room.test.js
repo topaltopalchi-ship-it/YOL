@@ -1005,6 +1005,12 @@ assert.equal(
 assert.equal(malformedNoGoWithholdingReport.assessmentRoomSummary.ROOM_15.withheldResponses, 1, "incorrect withholding must not inflate the correct withholding count");
 assert.equal(malformedNoGoWithholdingReport.assessmentRoomSummary.ROOM_15.omittedResponses, 2, "incorrect withholding must remain visible as an omission/malformed no-response event");
 
+const malformedWithholdingAnalysis = new BehaviorAnalyzer(malformedNoGoWithholdingReport.events).analyze();
+assert.equal(malformedWithholdingAnalysis.rooms.ROOM_15.withheldCount, 1, "BehaviorAnalyzer must count only explicitly correct withholding");
+assert.equal(malformedWithholdingAnalysis.rooms.ROOM_15.omittedCount, 2, "incorrect withholding and unscored timeout must remain omissions");
+assert.equal(malformedWithholdingAnalysis.taskPerformance.withheldCount, 1);
+assert.equal(malformedWithholdingAnalysis.taskPerformance.omittedCount, 2);
+
 const invalidResponseLatencyReport = SpecialistReport.build({
   events: [
     { type: "ROOM_ENTER", roomId: "ROOM_14", roomName: "Response latency" },
