@@ -232,7 +232,7 @@ export class SpecialistReport {
           interpretationNote: "Six trials per condition are a small prototype sample and do not establish a validated dual-task cost or clinical threshold."
         };
       })() : null;
-      const integratedReliabilitySummary = roomNumber === 20 ? (() => {
+      const integratedConsistencySummary = roomNumber === 20 ? (() => {
         const familyIds = ["attention_anchor", "rule_mapping_anchor", "distractor_anchor"];
         const families = Object.fromEntries(familyIds.map(familyId => {
           const familyResponses = responses.filter(event => event.integratedTaskFamily === familyId);
@@ -406,7 +406,7 @@ export class SpecialistReport {
         responsePatternSummary,
         cognitiveFlexibilitySummary,
         dividedAttentionSummary,
-        integratedReliabilitySummary,
+        integratedConsistencySummary,
         confidenceRatingCount: confidenceEvents.length,
         flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
           const conditionResponses = responses.filter(event => event.distractorCondition === condition);
@@ -539,7 +539,7 @@ export class SpecialistReport {
       19: ["Cognitive flexibility", "انعطاف‌پذیری شناختی",
         "Compare accuracy and switch cost on repeat-rule versus switch-rule trials, with care for small sample size.",
         "دقت و هزینه تغییر را در نوبت‌های تکرار قاعده و تغییر قاعده مقایسه کنید؛ با توجه به حجم کوچک نمونه، محتاط باشید."],
-      20: ["Integrated reliability check", "بررسی یکپارچگی",
+      20: ["Integrated same-session consistency check", "بررسی سازگاری درون‌جلسه‌ای",
         "Review response agreement across matched repeated anchors and the amount of missing data.",
         "توافق پاسخ‌ها در نشانه‌های تکراری جفت‌شده و داده‌های ناقص را بررسی کنید."]
     };
@@ -954,7 +954,7 @@ export class SpecialistReport {
           interpretationNote: "Six trials per condition are a small prototype sample and do not establish a validated dual-task cost or clinical threshold."
         };
       })() : null;
-      const integratedReliabilitySummary = roomNumber === 20 ? (() => {
+      const integratedConsistencySummary = roomNumber === 20 ? (() => {
         const familyIds = ["attention_anchor", "rule_mapping_anchor", "distractor_anchor"];
         const families = Object.fromEntries(familyIds.map(familyId => {
           const familyResponses = responses.filter(event => event.integratedTaskFamily === familyId);
@@ -1124,7 +1124,7 @@ export class SpecialistReport {
         responsePatternSummary,
         cognitiveFlexibilitySummary,
         dividedAttentionSummary,
-        integratedReliabilitySummary,
+        integratedConsistencySummary,
         confidenceRatingCount: confidenceEvents.length,
         flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
           const conditionResponses = responses.filter(event => event.distractorCondition === condition);
