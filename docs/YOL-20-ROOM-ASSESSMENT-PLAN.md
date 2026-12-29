@@ -97,7 +97,7 @@ Implemented task prototypes:
 - 09 sustained-attention target-present/target-absent trials.
 - 10 repeated-stimulus decision consistency.
 - 11 distractor resistance.
-- 12 information-quality decisions with high, medium, and insufficient information conditions plus a confidence rating after each decision; distinct from Room 06 because it records confidence alongside information quality, descriptively only.
+- 12 information-quality decisions with high, medium, and insufficient information conditions plus a confidence rating after each decision; distinct from Room 06 because it records mean confidence and task accuracy separately by information condition, without a validated confidence-calibration score.
 - 13 rule-reversal adaptation: nine trials use one target mapping, followed by nine trials with the target mapping changed; this is a short reversal task, not a repetitive-checking or compulsivity measure.
 - 14 neutral simple-response and choice-response trials with varied foreperiods, catch trials, stimulus-onset timing, and premature-response logging. This is not an affective-response task.
 - 15 go/no-go response inhibition.
