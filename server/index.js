@@ -598,28 +598,28 @@ const server = http.createServer(async (req, res) => {
     }
     const record = storage ? await storage.getSession(id) : readSessions().find(item => item.id === id);
     if (!record) return send(res, 404, { error: "Not found" });
-    const deleted = storage
-      ? await storage.deleteSessionWithAudit(id, {
-          actor: actor.username,
-          requestIp: req.socket?.remoteAddress || "unknown",
-          reason
-        })
-      : (() => {
-          const sessions = readSessions();
-          const remaining = sessions.filter(item => item.id !== id);
-          if (remaining.length === sessions.length) return false;
-          writeSessions(remaining);
-          return true;
-        })();
-    if (!deleted) return send(res, 404, { error: "Not found" });
-    if (!storage) {
+    let deleted;
+    if (storage) {
+      deleted = await storage.deleteSessionWithAudit(id, {
+        actor: actor.username,
+        requestIp: req.socket?.remoteAddress || "unknown",
+        reason
+      });
+    } else {
       await authService.recordAudit("SESSION_DELETE_REQUESTED", actor.username, id, req, {
         playerCode: record.playerCode || record.report?.playerCode, reason
       });
-      await authService.recordAudit("SESSION_DELETED", actor.username, id, req, {
-        playerCode: record.playerCode || record.report?.playerCode, reason
-      });
+      const sessions = readSessions();
+      const remaining = sessions.filter(item => item.id !== id);
+      deleted = remaining.length !== sessions.length;
+      if (deleted) {
+        writeSessions(remaining);
+        await authService.recordAudit("SESSION_DELETED", actor.username, id, req, {
+          playerCode: record.playerCode || record.report?.playerCode, reason
+        });
+      }
     }
+    if (!deleted) return send(res, 404, { error: "Not found" });
     return send(res, 200, { ok: true, id, deleted: true });
   }
 
