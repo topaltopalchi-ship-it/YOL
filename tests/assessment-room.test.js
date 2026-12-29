@@ -118,6 +118,9 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   }
   if (roomNumber === 6) {
     assert.equal(room.taskVersion, "1.19.0");
+    assert.equal(room.distractorCue.visible, room.ambiguityTrial.condition !== "insufficient");
+    if (room.ambiguityTrial.condition === "consistent") assert.equal(room.cue.material.color.getHex(), room.distractorCue.material.color.getHex());
+    if (room.ambiguityTrial.condition === "conflicting") assert.notEqual(room.cue.material.color.getHex(), room.distractorCue.material.color.getHex());
     assert.equal(room.ambiguitySchedule.filter(item => item.condition === "consistent").length, 4);
     assert.equal(room.ambiguitySchedule.filter(item => item.condition === "conflicting").length, 4);
     assert.equal(room.ambiguitySchedule.filter(item => item.condition === "insufficient").length, 4);
