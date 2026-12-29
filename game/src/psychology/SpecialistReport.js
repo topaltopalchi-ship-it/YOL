@@ -288,7 +288,7 @@ export class SpecialistReport {
         postChangeAccuracyRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.correct === true).length / changedRuleResponses.length * 1000) / 1000 : null,
         postChangeResponseSwitchRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.selectedOption !== 1).length / changedRuleResponses.length * 1000) / 1000 : null
       } : null;
-      const approachAvoidanceSummary = roomNumber === 16 ? (() => {
+      const neutralRoutePreferenceSummary = roomNumber === 16 ? (() => {
         const preferenceResponses = responses.filter(event => event.responseType === "preference_choice");
         const byScenario = new Map();
         for (const response of preferenceResponses) { const group = byScenario.get(response.scenarioId) || []; group.push(response); byScenario.set(response.scenarioId, group); }
@@ -395,7 +395,7 @@ export class SpecialistReport {
         informationQualitySummary,
         responseLatencySummary,
         responseInhibitionSummary,
-        approachAvoidanceSummary,
+        neutralRoutePreferenceSummary,
         delayChoiceSummary,
         responsePatternSummary,
         cognitiveFlexibilitySummary,
@@ -1004,7 +1004,7 @@ export class SpecialistReport {
         postChangeAccuracyRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.correct === true).length / changedRuleResponses.length * 1000) / 1000 : null,
         postChangeResponseSwitchRate: changedRuleResponses.length ? Math.round(changedRuleResponses.filter(event => event.selectedOption !== 1).length / changedRuleResponses.length * 1000) / 1000 : null
       } : null;
-      const approachAvoidanceSummary = roomNumber === 16 ? (() => {
+      const neutralRoutePreferenceSummary = roomNumber === 16 ? (() => {
         const preferenceResponses = responses.filter(event => event.responseType === "preference_choice");
         const byScenario = new Map();
         for (const response of preferenceResponses) { const group = byScenario.get(response.scenarioId) || []; group.push(response); byScenario.set(response.scenarioId, group); }
@@ -1111,7 +1111,7 @@ export class SpecialistReport {
         informationQualitySummary,
         responseLatencySummary,
         responseInhibitionSummary,
-        approachAvoidanceSummary,
+        neutralRoutePreferenceSummary,
         delayChoiceSummary,
         responsePatternSummary,
         cognitiveFlexibilitySummary,
