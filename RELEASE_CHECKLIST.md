@@ -60,7 +60,8 @@
 - [ ] API data directory is a persistent, access-controlled volume; backup and restore have been tested.
 - [x] Individual clinician identities, admin/clinician roles, account deactivation/session revocation, and access audit logs are implemented in the prototype API.
 - [ ] Per-patient assignments, granular permissions, managed database storage, and independent security review remain release blockers.
-- [ ] Retention, export, correction, and deletion procedures for behavioral data are defined and tested.
+- [x] An administrator-only session deletion endpoint is implemented in the Node API and Worker API; it requires a reason and writes audit events before and after deletion.
+- [ ] End-user self-service deletion, local-browser history deletion UI, retention schedules, export/correction workflows, and deployment-specific legal/privacy review remain outstanding.
 - [ ] Consent wording and privacy/legal requirements have been reviewed for the deployment jurisdiction.
 - [ ] Security review includes rate limiting, operational monitoring, and protection of sensitive session records.
 
