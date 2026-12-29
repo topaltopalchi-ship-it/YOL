@@ -2,6 +2,7 @@ name: Browser Smoke Tests
 on:
   push:
     branches: [main, fix/yol-agent-runner-20-rooms]
+  pull_request:
   workflow_dispatch:
 
 concurrency:
