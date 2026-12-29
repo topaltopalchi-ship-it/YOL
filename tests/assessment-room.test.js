@@ -69,7 +69,28 @@ roomThree.update();
 assert.equal(roomThree.cue.visible, false, "Room 03 must hide the final cue before recall");
 assert.equal(roomThree.memoryPhase, "recall", "Room 03 must enter recall only after the full sequence is shown");
 assert.equal(roomThree.memoryIndex, roomThree.memorySequence.length);
-roomThree.trialIndex = roomThree.trialCount;
+for (const expected of roomThree.memorySequence) {
+  roomThree.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][expected]);
+}
+while (roomThree.trialIndex < roomThree.trialCount) {
+  assert.equal(roomThree.memoryPhase, "presenting", "each Room 03 trial must present its sequence before recall");
+  const expectedSequence = [...roomThree.memorySequence];
+  for (let index = 0; index < expectedSequence.length; index += 1) {
+    roomThree.memoryNextAt = 0;
+    roomThree.update();
+    assert.equal(roomThree.cue.visible, true, "each memory item must be shown");
+    roomThree.memoryNextAt = 0;
+    roomThree.update();
+    assert.equal(roomThree.cue.visible, false, "each memory item must be hidden before the next item");
+    assert.equal(roomThree.memoryIndex, index + 1);
+  }
+  assert.equal(roomThree.memoryPhase, "recall");
+  for (const expected of expectedSequence) {
+    roomThree.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][expected]);
+  }
+}
+assert.equal(roomThree.responses.length, 27, "Room 03 must record all sequence positions across six trials");
+assert.equal(roomThree.trialIndex, roomThree.trialCount);
 roomThree.finish();
 roomThree.destroy();
 
