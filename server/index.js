@@ -549,6 +549,42 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { sessions });
   }
 
+  if (pathname.startsWith("/api/sessions/") && req.method === "DELETE") {
+    const actor = await authService.authenticate(req);
+    if (!actor) return send(res, 401, { error: "Unauthorized" });
+    if (actor.role !== "admin") return send(res, 403, { error: "Administrator access required" });
+    let id;
+    try { id = decodeURIComponent(pathname.slice("/api/sessions/".length)); }
+    catch { return send(res, 400, { error: "Invalid session ID" }); }
+    if (!id || id.includes("/")) return send(res, 400, { error: "Invalid session ID" });
+    const url = new URL(req.url, "http://localhost");
+    const reason = String(url.searchParams.get("reason") || "").trim();
+    if (reason.length < 8 || reason.length > 500) {
+      return send(res, 400, { error: "A deletion reason of 8 to 500 characters is required" });
+    }
+    const record = storage ? await storage.getSession(id) : readSessions().find(item => item.id === id);
+    if (!record) return send(res, 404, { error: "Not found" });
+    await authService.recordAudit("SESSION_DELETE_REQUESTED", actor.username, id, req, {
+      playerCode: record.playerCode || record.report?.playerCode,
+      reason
+    });
+    const deleted = storage
+      ? await storage.deleteSession(id)
+      : (() => {
+          const sessions = readSessions();
+          const remaining = sessions.filter(item => item.id !== id);
+          if (remaining.length === sessions.length) return false;
+          writeSessions(remaining);
+          return true;
+        })();
+    if (!deleted) return send(res, 404, { error: "Not found" });
+    await authService.recordAudit("SESSION_DELETED", actor.username, id, req, {
+      playerCode: record.playerCode || record.report?.playerCode,
+      reason
+    });
+    return send(res, 200, { ok: true, id, deleted: true });
+  }
+
   if (pathname.startsWith("/api/sessions/") && req.method === "GET") {
     const actor = await authService.authenticate(req);
     if (!actor) return send(res, 401, { error: "Unauthorized" });
