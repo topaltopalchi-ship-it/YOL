@@ -375,6 +375,7 @@ assert.ok(report.assessmentRoomSummary.ROOM_10.sameSessionChoiceConsistencySumma
 assert.equal(report.assessmentRoomSummary.ROOM_10.sameSessionChoiceConsistencySummary.itemCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_10.sameSessionChoiceConsistencySummary.responseCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_10.sameSessionChoiceConsistencySummary.scoringStatus, "not_scored");
+assert.equal(report.assessmentRoomSummary.ROOM_10.sameSessionChoiceConsistencySummary.perItem.length, 6);
 assert.ok(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.totalRecheckCount, 13);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.itemCount, 12);
@@ -384,6 +385,7 @@ assert.ok(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.scoringStatus, "not_scored");
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.responseCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.optionCounts.unsureOrSkip, 1);
+assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.perScenario.length, 12);
 assert.ok(report.assessmentRoomSummary.ROOM_06.ambiguityIntegrationSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityIntegrationSummary.consistent.accuracyRate, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityIntegrationSummary.conflicting.accuracyRate, 1);
