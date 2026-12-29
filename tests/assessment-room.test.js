@@ -265,6 +265,17 @@ roomOneCommissionRoom.trialIndex = 3;
 roomOneCommissionRoom.beginTrial();
 assert.equal(roomOneCommissionRoom.noGo, true, "Room 1 must schedule a no-go signal in its fourth trial");
 assert.equal(roomOneCommissionRoom.cue.visible, false, "Room 1 must hide the generic center cue so No-Go is visually dark");
+assert.deepEqual(roomOneCommissionRoom.radarBeacons.map(beacon => beacon.position.x), [-0.82, 0, 0.82], "Room 1 signals must use the compact centered phone layout");
+assert.deepEqual(
+  [roomOneCommissionRoom.objects.ASSESSMENT_OPTION_A, roomOneCommissionRoom.objects.ASSESSMENT_OPTION_B, roomOneCommissionRoom.objects.ASSESSMENT_OPTION_C].map(pad => pad.position.x),
+  [-0.82, 0, 0.82],
+  "Each Room 1 response pad must align horizontally with its matching signal"
+);
+assert.deepEqual(
+  roomOneCommissionRoom.radarBeacons.map((beacon, index) => beacon.name),
+  ["ROOM_01_SIGNAL_0", "ROOM_01_SIGNAL_1", "ROOM_01_SIGNAL_2"],
+  "Room 1 signal lenses must have stable IDs for mobile viewport verification"
+);
 roomOneCommissionRoom.choose("ASSESSMENT_OPTION_A");
 assert.equal(roomOneCommissionRoom.responses.at(-1).responseType, "commission_error_on_no_go", "Responding to a no-go signal must be logged as a commission error");
 assert.equal(roomOneCommissionRoom.responses.at(-1).correct, false);
