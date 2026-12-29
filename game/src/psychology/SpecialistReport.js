@@ -412,6 +412,33 @@ export class SpecialistReport {
         }];
       })) : null;
       const repeatedCheckingSummary = roomNumber === 5 ? (() => { const choices = responses.filter(event => event.taskType === "REPEATED_INFORMATION_CHECKING"); const scoredChoices = choices.filter(event => typeof event.correct === "boolean"); const rechecks = roomEvents.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK"); const perItem = startedTrials.map(trial => ({ itemId: trial.itemId ?? null, recheckCount: rechecks.filter(event => event.trialIndex === trial.trialIndex).length, responseRecorded: choices.some(event => event.trialIndex === trial.trialIndex) })); const answered = perItem.filter(item => item.responseRecorded); return { itemCount: new Set(startedTrials.map(event => event.itemId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, scoredResponseCount: scoredChoices.length, unknownResponseCount: choices.filter(event => event.responseType === "information_not_recalled").length, totalRecheckCount: rechecks.length, meanRechecksPerRespondedItem: answered.length ? Math.round(answered.reduce((sum, item) => sum + item.recheckCount, 0) / answered.length * 100) / 100 : null, responseAccuracyRate: scoredChoices.length ? Math.round(scoredChoices.filter(event => event.correct === true).length / scoredChoices.length * 1000) / 1000 : null, perItem, interpretationStatus: "descriptive_prototype_only", interpretationNote: "تعداد بازبینی و پاسخ به پرسش‌های اطلاعاتی توصیفی است؛ تکرار بازبینی به‌تنهایی نشانگر وسواس یا اختلال نیست و می‌تواند تحت تأثیر حافظه، توجه، فهم متن و رابط کاربری باشد." }; })() : null;
+      const selfReportedContextSummary = roomNumber === 8 ? (() => {
+        const labels = ["low", "moderate", "high"];
+        const items = SELF_REPORTED_CONTEXT_ITEMS_PLACEHOLDER;
+        const itemSummaries = items.map(item => {
+          const itemResponses = responses.filter(event => event.contextItemId === item.itemId);
+          const latest = itemResponses[itemResponses.length - 1] ?? null;
+          return {
+            itemId: item.itemId,
+            domain: item.domain,
+            questionText: item.question,
+            responseCount: itemResponses.length,
+            selectedRating: latest?.selectedRating ?? null,
+            ratingLabel: latest?.ratingLabel ?? null,
+            missingResponse: itemResponses.length === 0
+          };
+        });
+        return {
+          itemCount: items.length,
+          responseCount: responses.filter(event => event.selfReported === true).length,
+          missingResponseCount: itemSummaries.filter(item => item.missingResponse).length,
+          items: itemSummaries,
+          scoringStatus: "not_scored",
+          dataType: "participant_self_report",
+          interpretationStatus: "context_only_not_observed_performance",
+          interpretationNote: "این موارد خوداظهاری کوتاه درباره زمینه همان جلسه‌اند؛ تشخیص، سنجش مستقل شدت، یا مشاهده عینی عملکرد نیستند و باید همراه با گفت‌وگوی بالینی تفسیر شوند."
+        };
+      })() : null;
       const socialCueInterpretationSummary = roomNumber === 7 ? (() => { const choices = responses.filter(event => event.responseType === "preference_choice"); const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(isValidLatency); return { scenarioCount: new Set(startedTrials.map(event => event.scenarioId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, missingResponseCount: Math.max(0, startedTrials.length - choices.length), meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null, optionCounts: { clarification: choices.filter(event => event.selectedInterpretation === "request_clarification").length, neutralInterpretation: choices.filter(event => event.selectedInterpretation === "neutral_interpretation").length, inferIntent: choices.filter(event => event.selectedInterpretation === "infer_intent").length, unsureOrSkip: choices.filter(event => event.selectedInterpretation === "unsure_or_skip").length }, perScenario: startedTrials.map(trial => { const response = choices.find(event => event.trialIndex === trial.trialIndex); return { scenarioId: trial.scenarioId ?? null, scenarioText: trial.scenarioText ?? null, selectedInterpretation: response?.selectedInterpretation ?? null, responseLatencyMs: response?.responseLatencyMs ?? null }; }), scoringStatus: "not_scored", interpretationNote: "این انتخاب‌ها برداشت‌های شخصی از موقعیت‌های اجتماعی مبهم‌اند؛ هیچ گزینه‌ای درست یا غلط نیست. این داده‌ها به‌تنهایی نشانه اختلال، خصیصه شخصیتی یا توانایی اجتماعی نیستند." }; })() : null;
       assessmentRoomSummary[roomId] = {
         title: entry?.roomName ?? null,
@@ -421,7 +448,7 @@ export class SpecialistReport {
         ambiguityIntegrationSummary,
         repeatedCheckingSummary,
         socialCueInterpretationSummary,
-
+        selfReportedContextSummary,
         informationQualitySummary,
         responseLatencySummary,
         responseInhibitionSummary,
@@ -501,12 +528,11 @@ export class SpecialistReport {
       noResponseEventCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length,
       omittedGoResponseCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_go_response").length,
       unscoredTimeoutCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_response_timeout" && event.correct == null).length,
-      accuracyScopeNote: "Descriptive aggregate across heterogeneous tasks only; includes correctly withheld no-go responses and must not be interpreted as a standardized or clinical accuracy score.",
+      accuracyPercent: null,
+      accuracyStatus: "not_aggregated_across_heterogeneous_tasks",
+      accuracyScopeNote: "A single cross-room accuracy percentage is intentionally not calculated because the 20 rooms contain different task types, scoring rules, preference items, and withholding outcomes. Review scored outcomes within each task-specific summary instead.",
       recheckCount: events.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK").length,
       prematureResponseCount: events.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE" || event.type === "ASSESSMENT_PREMATURE_SECONDARY_RESPONSE").length,
-      accuracyPercent: scoredAssessmentOutcomes.length
-        ? Math.round(scoredAssessmentOutcomes.filter(event => event.correct).length / scoredAssessmentOutcomes.length * 1000) / 10
-        : null,
       meanResponseLatencyMs: allAssessmentLatencies.length
         ? Math.round(allAssessmentLatencies.reduce((sum, value) => sum + value, 0) / allAssessmentLatencies.length)
         : null,
