@@ -260,7 +260,14 @@ try {
 
   const audit = await request("/api/audit?limit=100", { headers: { Authorization: adminAuthorization } });
   assert.equal(audit.status, 200);
-  assert.equal((await audit.json()).entries.some(item => item.action === "SESSION_REPORT_VIEWED"), true);
+  const auditEntries = (await audit.json()).entries;
+  assert.equal(auditEntries.some(item => item.action === "SESSION_REPORT_VIEWED"), true);
+  assert.equal(auditEntries.some(item =>
+    item.action === "SESSION_REPORT_ACCESS_DENIED" &&
+    item.actor === clinicianUsername &&
+    item.target === secondSessionId &&
+    item.details?.reason === "patient_assignment_missing"
+  ), true);
 
   console.log("PostgreSQL API end-to-end test passed");
 } finally {
