@@ -75,3 +75,6 @@ Rooms 01 and 15 both include response withholding, but their schedules differ (p
 
 
 - **Room 07:** Verify that all social interpretation choices remain unscored (`correct: null` and `responseScored: false`). Report only response distribution, missing responses, scenario coverage, and latency. Do not infer social competence, suspiciousness, paranoia, personality, or a diagnosis from these choices.
+
+
+- **Room 05:** Verify that each of the 12 trials presents a stable information card, a factual question, and three explicit answer choices. Recheck events must be linked to the active item and counted per item. Correctness is a task-comprehension outcome only; recheck frequency alone must never be treated as evidence of obsessive-compulsive symptoms.
