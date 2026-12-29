@@ -146,6 +146,13 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").fil
 assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.7.0", "1.7.1", "1.8.0", "1.9.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
+assert.ok(logged.filter(event => event.type === "ROOM_ENTER").every(event => typeof event.assessmentSeed === "string" && event.assessmentSeed.length > 0), "every room enter event must record the assessment seed");
+const seededRoomA = new AssessmentRoom(scene, tracker, 15, { seed: "REPRO-SEED" });
+const seededRoomB = new AssessmentRoom(scene, tracker, 15, { seed: "REPRO-SEED" });
+const seededRoomC = new AssessmentRoom(scene, tracker, 15, { seed: "OTHER-SEED" });
+assert.deepEqual(seededRoomA.responseInhibitionSchedule, seededRoomB.responseInhibitionSchedule, "the same seed must reproduce the same trial order");
+assert.notDeepEqual(seededRoomA.responseInhibitionSchedule, seededRoomC.responseInhibitionSchedule, "a different seed must produce a different trial order");
+assert.equal(seededRoomA.assessmentSeed, "REPRO-SEED");
 assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), false);
 
 const behaviorSummary = new BehaviorAnalyzer(logged).analyze();
@@ -172,6 +179,7 @@ assert.match(report.specialistReportEn.observedBehavior, /not clinically validat
 assert.equal(report.decisionCount, 274);
 assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.7.1");
 assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.7.1");
+assert.equal(report.assessmentRoomSummary.ROOM_01.assessmentSeed, logged.find(event => event.type === "ROOM_ENTER" && event.roomId === "ROOM_01").assessmentSeed);
 assert.equal(report.assessmentRoomSummary.ROOM_01.responseCount, 9);
 assert.equal(report.assessmentRoomSummary.ROOM_09.responseCount, 24);
 assert.equal(report.assessmentRoomSummary.ROOM_09.trialOutcomes, 32);

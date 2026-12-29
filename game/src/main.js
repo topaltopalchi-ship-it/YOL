@@ -294,7 +294,7 @@ function startAssessmentRoom(roomNumber, previousRoom = null) {
   if (gameFinished || assessmentFinished || roomNumber < 1 || roomNumber > 20) return false;
   clearRoomGeometry();
   interaction.clearTargets?.();
-  activeRoom = new AssessmentRoom(scene, tracker, roomNumber);
+  activeRoom = new AssessmentRoom(scene, tracker, roomNumber, { seed: session.getAssessmentSeed() });
   activeRoom.start({ previousRoom });
   interaction.setRoom(activeRoom, roomNumber);
   audioManager.setRoom(roomNumber);

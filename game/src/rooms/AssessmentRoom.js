@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createSeededRandom } from "./SeededRandom.js";
 
 /**
  * Shared, non-therapeutic assessment task shell for all 20 rooms.
@@ -39,12 +40,15 @@ const CONSISTENCY_ITEMS = Object.freeze([
 ]);
 
 export class AssessmentRoom {
-  constructor(scene, tracker, roomNumber) {
+  constructor(scene, tracker, roomNumber, options = {}) {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
+    const requestedSeed = options?.seed ?? tracker?.getSessionId?.();
+    this.assessmentSeed = String(requestedSeed ?? `${Date.now()}-${Math.floor(Math.random() * 0xffffffff)}`);
     this.taskVersion = this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : [1, 2].includes(this.roomNumber) ? "1.7.1" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
+    this.random = createSeededRandom(`${this.assessmentSeed}:${this.roomId}`);
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
     this.objects = {};
@@ -76,7 +80,7 @@ export class AssessmentRoom {
     this.uncertaintyTrial = null;
     this.dividedAttentionSchedule = this.roomNumber === 18 ? (() => {
       const phases = [...Array(6).fill("primary_only"), ...Array(6).fill("secondary_only"), ...Array(6).fill("dual")];
-      for (let index = phases.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [phases[index], phases[swapIndex]] = [phases[swapIndex], phases[index]]; }
+      for (let index = phases.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(this.random() * (index + 1)); [phases[index], phases[swapIndex]] = [phases[swapIndex], phases[index]]; }
       return phases;
     })() : null;
     this.integratedCheckSchedule = this.roomNumber === 20 ? (() => {
@@ -86,17 +90,17 @@ export class AssessmentRoom {
         { familyId: "distractor_anchor", rule: "MATCH_CUE", options: [2, 0, 1], distractors: ["congruent", "incongruent", "neutral"] }
       ];
       const trials = families.flatMap(family => family.options.flatMap((expectedOption, index) => ["FORM_A", "FORM_B"].map(formId => ({ familyId: family.familyId, rule: family.rule, anchorItemId: `${family.familyId}_${String.fromCharCode(65 + index)}`, expectedOption, formId, distractorCondition: family.distractors[index] }))));
-      for (let index = trials.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [trials[index], trials[swapIndex]] = [trials[swapIndex], trials[index]]; }
+      for (let index = trials.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(this.random() * (index + 1)); [trials[index], trials[swapIndex]] = [trials[swapIndex], trials[index]]; }
       return trials;
     })() : null;
     this.cognitiveFlexibilitySchedule = this.roomNumber === 19 ? (() => {
-      const firstRule = Math.random() < 0.5 ? "MATCH_CUE" : "REVERSED_MATCH";
+      const firstRule = this.random() < 0.5 ? "MATCH_CUE" : "REVERSED_MATCH";
       const secondRule = firstRule === "MATCH_CUE" ? "REVERSED_MATCH" : "MATCH_CUE";
       return Array.from({ length: 18 }, (_, index) => Math.floor(index / 3) % 2 === 0 ? firstRule : secondRule);
     })() : null;
     this.responseInhibitionSchedule = this.roomNumber === 15 ? (() => {
       const trials = [...Array.from({ length: 20 }, () => ({ trialType: "go" })), ...Array.from({ length: 10 }, () => ({ trialType: "no_go" }))];
-      for (let index = trials.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [trials[index], trials[swapIndex]] = [trials[swapIndex], trials[index]]; }
+      for (let index = trials.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(this.random() * (index + 1)); [trials[index], trials[swapIndex]] = [trials[swapIndex], trials[index]]; }
       return trials;
     })() : null;
     this.approachAvoidanceSchedule = this.roomNumber === 16 ? (() => {
@@ -109,7 +113,7 @@ export class AssessmentRoom {
         { scenarioId: "ROUTE_CONTEXT_06", context: "مسیر فرضی کنار یک فضای سبز", options: ["مسیر کوتاه‌تر با شیب بیشتر", "مسیر متوسط با شیب کم", "مسیر طولانی و تقریباً هموار"] }
       ];
       const schedule = scenarios.flatMap(scenario => [{ ...scenario, formId: "FORM_A" }, { ...scenario, formId: "FORM_B" }]);
-      for (let index = schedule.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [schedule[index], schedule[swapIndex]] = [schedule[swapIndex], schedule[index]]; }
+      for (let index = schedule.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(this.random() * (index + 1)); [schedule[index], schedule[swapIndex]] = [schedule[swapIndex], schedule[index]]; }
       return schedule;
     })() : null;
     this.delayChoiceSchedule = this.roomNumber === 17 ? (() => {
@@ -127,14 +131,14 @@ export class AssessmentRoom {
         { conditionId: "DELAY_11", immediate: 40, medium: 48, delayed: 65, shortDelay: "یک ماه", longDelay: "یک سال" },
         { conditionId: "DELAY_12", immediate: 40, medium: 55, delayed: 80, shortDelay: "سه ماه", longDelay: "یک سال" }
       ];
-      for (let index = conditions.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [conditions[index], conditions[swapIndex]] = [conditions[swapIndex], conditions[index]]; }
+      for (let index = conditions.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(this.random() * (index + 1)); [conditions[index], conditions[swapIndex]] = [conditions[swapIndex], conditions[index]]; }
       return conditions;
     })() : null;
     this.responseLatencySchedule = this.roomNumber === 14 ? (() => {
       const trials = [...Array.from({ length: 8 }, () => ({ trialType: "simple" })), ...Array.from({ length: 12 }, () => ({ trialType: "choice" })), ...Array.from({ length: 4 }, () => ({ trialType: "catch" }))];
-      for (let index = trials.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [trials[index], trials[swapIndex]] = [trials[swapIndex], trials[index]]; }
+      for (let index = trials.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(this.random() * (index + 1)); [trials[index], trials[swapIndex]] = [trials[swapIndex], trials[index]]; }
       const foreperiods = Array.from({ length: 24 }, (_, index) => [700, 900, 1200, 1600][index % 4]);
-      for (let index = foreperiods.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(Math.random() * (index + 1)); [foreperiods[index], foreperiods[swapIndex]] = [foreperiods[swapIndex], foreperiods[index]]; }
+      for (let index = foreperiods.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(this.random() * (index + 1)); [foreperiods[index], foreperiods[swapIndex]] = [foreperiods[swapIndex], foreperiods[index]]; }
       return trials.map((trial, index) => ({ ...trial, foreperiodMs: foreperiods[index] }));
     })() : null;
   }
@@ -238,6 +242,7 @@ export class AssessmentRoom {
 
     this.tracker.log("ROOM_ENTER", {
       roomId: this.roomId,
+      assessmentSeed: this.assessmentSeed,
       roomName: this.spec.title,
       investigationArea: this.spec.investigationArea,
       taskType: this.getTaskType(),
@@ -288,7 +293,7 @@ export class AssessmentRoom {
     const consistencyOrder = this.consistencyOrder || (this.consistencyOrder = (() => {
       const repeated = [3, 0, 5, 2, 1, 4];
       for (let index = repeated.length - 1; index > 0; index -= 1) {
-        const swapIndex = Math.floor(Math.random() * (index + 1));
+        const swapIndex = Math.floor(this.random() * (index + 1));
         [repeated[index], repeated[swapIndex]] = [repeated[swapIndex], repeated[index]];
       }
       return [...[0, 1, 2, 3, 4, 5], ...repeated];
@@ -297,7 +302,7 @@ export class AssessmentRoom {
       ? (this.flankerConditions || (this.flankerConditions = (() => {
         const conditions = ["congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral", "congruent", "incongruent", "neutral"];
         for (let index = conditions.length - 1; index > 0; index -= 1) {
-          const swapIndex = Math.floor(Math.random() * (index + 1));
+          const swapIndex = Math.floor(this.random() * (index + 1));
           [conditions[index], conditions[swapIndex]] = [conditions[swapIndex], conditions[index]];
         }
         return conditions;
@@ -308,7 +313,7 @@ export class AssessmentRoom {
       ? (this.uncertaintyConditions || (this.uncertaintyConditions = (() => {
         const conditions = ["high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient", "high", "medium", "insufficient"];
         for (let index = conditions.length - 1; index > 0; index -= 1) {
-          const swapIndex = Math.floor(Math.random() * (index + 1));
+          const swapIndex = Math.floor(this.random() * (index + 1));
           [conditions[index], conditions[swapIndex]] = [conditions[swapIndex], conditions[index]];
         }
         return conditions;

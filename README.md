@@ -156,6 +156,10 @@ npx playwright test
 
 The CI workflow also validates the PostgreSQL schema and repository, tests all 20 rooms and the API, builds the browser application, and runs the browser smoke suite on the working branch and relevant pull requests.
 
+## Reproducible trial order
+
+Randomized trial orders use one seed per session. The seed is recorded as `assessmentSeed` on each room's `ROOM_ENTER` event and in the room summary of both reports. The same seed and room always produce the same order, so a clinician or reviewer can reproduce the presented trials. The generator is a simple seeded pseudo-random function for schedule reproducibility, not a security feature.
+
 ## Specialist review guide
 
 Both the English and Persian reports include a `specialistReviewGuide`. For each of the 20 rooms it lists the observed counts, withheld responses, rechecks, premature responses, mean latency and completion status, plus one follow-up question for the clinician. The guide also lists general prompts about completion, confounders, and the need for validated instruments. Every item is a prompt for follow-up only. It is not a finding, a diagnosis, or a disorder probability. The clinician dashboard shows this guide in the report view.

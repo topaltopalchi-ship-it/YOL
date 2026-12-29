@@ -357,6 +357,7 @@ export class SpecialistReport {
       })) : null;
       assessmentRoomSummary[roomId] = {
         title: entry?.roomName ?? null,
+        assessmentSeed: entry?.assessmentSeed ?? null,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
         informationQualitySummary,
         responseLatencySummary,

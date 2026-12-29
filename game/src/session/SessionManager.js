@@ -10,6 +10,8 @@ export class SessionManager {
     this.analyzer = new BehaviorAnalyzer();
     this.playerCode = this.resolvePlayerCode();
     this.sessionStart = new Date().toISOString();
+    // One seed per session reproduces every randomized task schedule for review.
+    this.assessmentSeed = this.tracker.getSessionId();
     // Consent is opt-in: telemetry stays disabled until the player explicitly accepts.
     this.playerConsent = false;
     this.storageKey = `psychgame_${this.playerCode}`;
@@ -52,6 +54,7 @@ export class SessionManager {
   getConsentPromise() { return Promise.resolve(this.playerConsent); }
   getPlayerCode() { return this.playerCode; }
   getSessionId() { return this.tracker.getSessionId(); }
+  getAssessmentSeed() { return this.assessmentSeed; }
   getTracker() { return this.tracker; }
 
   getAnalysis() { this.analyzer = new BehaviorAnalyzer(this.tracker.getEvents()); return this.analyzer.getReport(); }
