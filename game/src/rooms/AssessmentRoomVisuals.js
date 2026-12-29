@@ -224,12 +224,14 @@ function addSignalRoom(scene, m) {
     }
     box(scene, pole, [1.15, 0.12, 0.62], [x, 0.22, -4.45]);
   }
-  // A small stationary car gives the crossing a real-world scale cue without blocking play.
+  // Keep the crossing vehicle behind the response station. The previous
+  // foreground placement overlapped and visually hid the right response pad
+  // on portrait phone screens.
   const carBody = material(0x586b70, { roughness: 0.46, metalness: 0.28 });
   const glass = material(0x9aa8a6, { roughness: 0.24, metalness: 0.12 });
-  box(scene, carBody, [1.55, 0.48, 2.15], [0.95, 0.43, -1.05]);
-  box(scene, glass, [1.28, 0.42, 1.02], [0.95, 0.83, -1.13]);
-  for (const x of [0.28, 1.62]) for (const z of [-1.72, -0.38]) {
+  box(scene, carBody, [1.55, 0.48, 2.15], [1.9, 0.43, -6.2]);
+  box(scene, glass, [1.28, 0.42, 1.02], [1.9, 0.83, -6.28]);
+  for (const x of [1.23, 2.57]) for (const z of [-6.87, -5.53]) {
     const wheel = cylinder(scene, material(0x17191b, { roughness: 0.94 }), 0.27, 0.27, 0.16, [x, 0.28, z], 18);
     wheel.rotation.z = Math.PI / 2;
   }
