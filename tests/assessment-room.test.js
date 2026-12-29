@@ -619,6 +619,20 @@ assert.equal(
   "negative stimulus onset lateness must not be accepted as valid timing"
 );
 
+const missingStimulusTimingReport = SpecialistReport.build({
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_14", roomName: "Response latency" },
+    { type: "ASSESSMENT_STIMULUS_PRESENTED", roomId: "ROOM_14", stimulusOnsetLatenessMs: null, stimulusDelayMs: null },
+    { type: "ROOM_COMPLETED", roomId: "ROOM_14" }
+  ]
+});
+assert.equal(
+  missingStimulusTimingReport.assessmentRoomSummary.ROOM_14.responseLatencySummary.timingQuality,
+  "review_required_or_incomplete",
+  "missing stimulus timing must not be converted to zero milliseconds"
+);
+assert.equal(missingStimulusTimingReport.assessmentRoomSummary.ROOM_14.meanStimulusDelayMs, null);
+
 const invalidResponseLatencyReport = SpecialistReport.build({
   events: [
     { type: "ROOM_ENTER", roomId: "ROOM_14", roomName: "Response latency" },
