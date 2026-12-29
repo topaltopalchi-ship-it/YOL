@@ -656,6 +656,22 @@ assert.equal(room15Classification.unscoredResponses, 2);
 assert.equal(responseClassificationReport.crossRoomSummary.noResponseEventCount, 3);
 assert.equal(responseClassificationReport.crossRoomSummary.accuracyScopeNote.includes("not be interpreted as a standardized"), true);
 
+const malformedNoGoWithholdingReport = SpecialistReport.build({
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_15", roomName: "Response inhibition" },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_15", trialIndex: 0, responseInhibitionTrialType: "no_go" },
+    { type: "ASSESSMENT_NO_RESPONSE", roomId: "ROOM_15", trialIndex: 0, responseInhibitionTrialType: "no_go", responseType: "correct_withholding", correct: true },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_15", trialIndex: 1, responseInhibitionTrialType: "no_go" },
+    { type: "ASSESSMENT_NO_RESPONSE", roomId: "ROOM_15", trialIndex: 1, responseInhibitionTrialType: "no_go", responseType: "omitted_response_timeout", correct: null },
+    { type: "ROOM_COMPLETED", roomId: "ROOM_15" }
+  ]
+});
+assert.equal(
+  malformedNoGoWithholdingReport.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.correctWithholdingCount,
+  1,
+  "only explicitly correct withholding events may count as correct no-go withholding"
+);
+
 const invalidResponseLatencyReport = SpecialistReport.build({
   events: [
     { type: "ROOM_ENTER", roomId: "ROOM_14", roomName: "Response latency" },
