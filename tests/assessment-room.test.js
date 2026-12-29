@@ -35,6 +35,14 @@ interaction.setRoom(roomTwo, 2);
 interaction.currentTarget = { userData: { objectId: "ASSESSMENT_OPTION_A" } };
 interaction.interact();
 assert.equal(roomTwo.responses.length, 1, "Room 02 assessment options must bypass legacy narrative handlers");
+assert.equal(roomTwo.taskVersion, "1.7.1");
+assert.equal(roomTwo.distractorCue.visible, true, "Room 02 must show the competing side cue");
+assert.notEqual(roomTwo.cue.material.color.getHex(), roomTwo.distractorCue.material.color.getHex(), "Room 02 central and distractor cues must be different colors");
+for (let index = 0; index < 4; index += 1) {
+  const panel = roomTwo.objects[["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C", "ASSESSMENT_OPTION_UNKNOWN"][index]];
+  assert.ok(Math.abs(panel.position.x) <= 0.6, "Room 02 mobile response options must fit the portrait screen width");
+}
+assert.notEqual(roomTwo.objects.ASSESSMENT_OPTION_A.position.y, roomTwo.objects.ASSESSMENT_OPTION_C.position.y, "Room 02 mobile options must use two visible rows");
 assert.equal(integrationEvents.some(event => String(event.type).startsWith("TRAINING_")), false);
 roomTwo.trialIndex = roomTwo.trialCount;
 interaction.currentTarget = { userData: { objectId: "ASSESSMENT_CONTINUE" } };
