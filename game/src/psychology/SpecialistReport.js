@@ -232,6 +232,7 @@ export class SpecialistReport {
           interpretationNote: "Six trials per condition are a small prototype sample and do not establish a validated dual-task cost or clinical threshold."
         };
       })() : null;
+      const sameSessionChoiceConsistencySummary = roomNumber === 10 ? { itemCount: repeatedConsistencyPairs.length, responseCount: responses.filter(event => event.responseType === "preference_choice").length, matchedPairAgreementCount: consistentRepeatedPairs, matchedPairAgreementRate: repeatedConsistencyPairs.length ? Math.round(consistentRepeatedPairs / repeatedConsistencyPairs.length * 1000) / 1000 : null, scoringStatus: "not_scored", interpretationStatus: "descriptive_prototype_only", interpretationNote: "این شاخص فقط توافق یا تفاوت انتخاب‌های تکراری در یک جلسه را توصیف می‌کند. توافق درون‌جلسه‌ای، پایایی آزمون-بازآزمون یا ویژگی بالینی را اثبات نمی‌کند." } : null;
       const integratedConsistencySummary = roomNumber === 20 ? (() => {
         const familyIds = ["attention_anchor", "rule_mapping_anchor", "distractor_anchor"];
         const families = Object.fromEntries(familyIds.map(familyId => {
@@ -407,6 +408,7 @@ export class SpecialistReport {
         cognitiveFlexibilitySummary,
         dividedAttentionSummary,
         integratedConsistencySummary,
+        sameSessionChoiceConsistencySummary,
         confidenceRatingCount: confidenceEvents.length,
         flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
           const conditionResponses = responses.filter(event => event.distractorCondition === condition);
@@ -509,9 +511,9 @@ export class SpecialistReport {
       9: ["Sustained attention", "توجه پایدار",
         "Compare errors across time-on-task (early versus late trials); this is a within-session trend, not a measure of a disorder.",
         "خطاها را در طول زمان تکلیف (نوبت‌های آغازین در برابر پایانی) و هشدارهای نادرست را با ثبات توجه گزارش‌شده مقایسه کنید."],
-      10: ["Decision consistency", "ثبات تصمیم",
-        "Compare responses across repeated items; inconsistency is a task observation, not a diagnosis.",
-        "پاسخ‌ها را در موارد تکرارشونده مقایسه کنید؛ ناهمخوانی یک مشاهدهٔ تکلیف است و تشخیص محسوب نمی‌شود."],
+      10: ["Same-session choice consistency", "سازگاری انتخاب درون‌جلسه‌ای",
+        "Review agreement across repeated hypothetical preference scenarios. Agreement or disagreement is descriptive only and is not test-retest reliability or a clinical trait.",
+        "توافق پاسخ‌ها در سناریوهای ترجیحی فرضیِ تکرارشده را بررسی کنید. توافق یا تفاوت صرفاً توصیفی است و پایایی آزمون-بازآزمون یا ویژگی بالینی محسوب نمی‌شود."],
       11: ["Distractor resistance", "مقاومت به محرک مزاحم",
         "Compare accuracy and latency across congruent, incongruent, and neutral distractor trials.",
         "دقت و زمان پاسخ را در نوبت‌های با محرک مزاحم همخوان، ناهمخوان و خنثی مقایسه کنید."],
