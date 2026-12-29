@@ -1,7 +1,7 @@
 export class SpecialistReport {
   static build(sessionData) {
     const events = Array.isArray(sessionData?.events) ? sessionData.events : [];
-    const isValidLatency = (value) => value !== null && value !== undefined && Number.isFinite(Number(value)) && Number(value) >= 0;
+    const isValidLatency = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
     const byType = {};
     const rooms = {};
     const path = [];
