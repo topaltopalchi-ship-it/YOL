@@ -119,7 +119,13 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   if (roomNumber === 4) {
     assert.equal(room.cue.material.color.getHex(), 0x89919a, "Room 04 cue must be neutral and must not show the correct route color");
   }
+  if (roomNumber === 13) {
+    assert.equal(room.taskVersion, "1.18.0");
+    assert.equal(room.getTaskType(), "RULE_REVERSAL_ADAPTATION");
+  }
   if (roomNumber === 16) {
+    assert.equal(room.taskVersion, "1.18.0");
+    assert.equal(room.getTaskType(), "NEUTRAL_ROUTE_PREFERENCE");
     for (const scenarioId of new Set(room.approachAvoidanceSchedule.map(entry => entry.scenarioId))) {
       const formA = room.approachAvoidanceSchedule.find(entry => entry.scenarioId === scenarioId && entry.formId === "FORM_A");
       const formB = room.approachAvoidanceSchedule.find(entry => entry.scenarioId === scenarioId && entry.formId === "FORM_B");
@@ -211,7 +217,7 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 27);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.7.0", "1.8.0", "1.9.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.18.0", "1.7.0", "1.8.0", "1.9.0"]);
 assert.ok(logged.filter(event => ["ROOM_09", "ROOM_10"].includes(event.roomId) && event.taskVersion).every(event => event.taskVersion === "1.17.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
@@ -305,6 +311,8 @@ assert.equal(report.decisionCount, 328);
 assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.16.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.16.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.assessmentSeed, logged.find(event => event.type === "ROOM_ENTER" && event.roomId === "ROOM_01").assessmentSeed);
+assert.ok(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary);
+assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.preferenceOnly, true);
 assert.equal(report.assessmentRoomSummary.ROOM_01.dataSufficiency.status, "sufficient_for_descriptive_review");
 assert.equal(report.assessmentRoomSummary.ROOM_01.dataSufficiency.plannedTrialCount, 20);
 assert.equal(report.assessmentRoomSummary.ROOM_01.dataSufficiency.recordedOutcomeCount, 20);
@@ -374,7 +382,7 @@ assert.deepEqual(Object.fromEntries(Object.entries(report.assessmentRoomSummary.
 assert.ok(logged.filter(event => event.type === "ASSESSMENT_CONFIDENCE_RATING" && event.roomId === "ROOM_12").every(event => [1, 2, 3].includes(event.confidenceRating)));
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_12" && event.correct === true).length, 18);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_12" && event.responseType === "insufficient_information_choice").length, 6);
-assert.ok(report.assessmentRoomSummary.ROOM_13.taskTypes.includes("REPETITIVE_RESPONSE_OBSERVATION"));
+assert.ok(report.assessmentRoomSummary.ROOM_13.taskTypes.includes("RULE_REVERSAL_ADAPTATION"));
 assert.equal(report.assessmentRoomSummary.ROOM_13.responseCount, 18);
 assert.deepEqual(
   Object.fromEntries(["baseline", "changed"].map(phase => [phase, logged.filter(event => event.roomId === "ROOM_13" && event.type === "ASSESSMENT_TRIAL_STARTED" && event.contingencyPhase === phase).length])),
