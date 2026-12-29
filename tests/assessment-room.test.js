@@ -606,3 +606,15 @@ assert.equal(room9Omission.stimulusClass, "target");
 assert.equal(room9Omission.correct, false);
 assert.equal(room9Timeout.responses.length, 1);
 console.log("YOL assessment room runtime tests passed");
+
+const negativeStimulusTimingReport = SpecialistReport.build({
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_14", roomName: "Response latency" },
+    { type: "ASSESSMENT_STIMULUS_PRESENTED", roomId: "ROOM_14", stimulusOnsetLatenessMs: -5 }
+  ]
+});
+assert.equal(
+  negativeStimulusTimingReport.assessmentRoomSummary.ROOM_14.responseLatencySummary.timingQuality,
+  "review_required_or_incomplete",
+  "negative stimulus onset lateness must not be accepted as valid timing"
+);
