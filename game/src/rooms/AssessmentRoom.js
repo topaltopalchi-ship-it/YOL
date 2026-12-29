@@ -456,8 +456,8 @@ export class AssessmentRoom {
       targetFrequency: this.roomNumber === 9 ? 0.75 : null,
       ...(this.neutralRoutePreferenceTrial ? { scenarioId: this.neutralRoutePreferenceTrial.scenarioId, scenarioContext: this.neutralRoutePreferenceTrial.context, routeOptions: [...this.neutralRoutePreferenceTrial.options], formId: this.neutralRoutePreferenceTrial.formId, presentationOrder: this.neutralRoutePreferenceTrial.presentationOrder, responseScored: false, preferenceOnly: true } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {}),
-      ...(this.socialCueTrial ? { scenarioId: this.socialCueTrial.scenarioId, scenarioText: this.socialCueTrial.scenarioText, interpretationOptions: ["request_clarification", "neutral_interpretation", "infer_intent"], responseScored: false, preferenceOnly: true } : {}),
-      ...(this.checkingTrial ? { itemId: this.checkingTrial.itemId, informationText: this.checkingTrial.information, questionText: this.checkingTrial.question, answerOptions: [...this.checkingTrial.options], recheckCountAtStart: 0 } : {})
+      ...(this.socialCueTrial ? { scenarioId: this.socialCueTrial.scenarioId, scenarioText: this.socialCueTrial.scenarioText, interpretationOptions: ["request_clarification", "neutral_interpretation", "infer_intent", "unsure_or_skip"], responseScored: false, preferenceOnly: true } : {}),
+      ...(this.checkingTrial ? { itemId: this.checkingTrial.itemId, informationText: this.checkingTrial.information, questionText: this.checkingTrial.question, answerOptions: [...this.checkingTrial.options, "نامشخص"], recheckCountAtStart: 0 } : {})
     });
     if (this.distractorCue && this.roomNumber === 20 && this.integratedCheckTrial.familyId === "distractor_anchor") {
       const distractorIndex = this.integratedCheckTrial.distractorCondition === "congruent" ? cueIndex : this.integratedCheckTrial.distractorCondition === "incongruent" ? (cueIndex + 1) % 3 : null;
@@ -522,8 +522,8 @@ export class AssessmentRoom {
       else if (this.rule === "REVERSED_MATCH") hint.textContent = "قاعده تغییر کرده است: ترتیب رنگ‌ها آبی، نارنجی، سبز است؛ رنگ بعدی پس از نشانه را انتخاب کن.";
       else if (this.roomNumber === 3) hint.textContent = "دنباله رنگ‌ها را مشاهده کن؛ پس از پایان نمایش، همان ترتیب را بازسازی کن.";
       else if (this.roomNumber === 4) hint.textContent = `هزینه مسیرها: چپ ${this.routeCosts[0]}، وسط ${this.routeCosts[1]}، راست ${this.routeCosts[2]}؛ مسیر کم‌هزینه‌تر را انتخاب کن.`;
-      else if (this.roomNumber === 5) hint.textContent = `اطلاعات ثابت: ${this.checkingTrial.information} پرسش: ${this.checkingTrial.question} چپ: ${this.checkingTrial.options[0]}؛ وسط: ${this.checkingTrial.options[1]}؛ راست: ${this.checkingTrial.options[2]}. در صورت نیاز دکمه بازبینی را انتخاب کن؛ پاسخ‌ها بر اساس اطلاعات همین کارت بررسی می‌شوند.`;
-      else if (this.roomNumber === 7) hint.textContent = this.socialCueTrial.scenarioText + " چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت. هیچ پاسخ درست یا غلطی وجود ندارد.";
+      else if (this.roomNumber === 5) hint.textContent = `اطلاعات ثابت: ${this.checkingTrial.information} پرسش: ${this.checkingTrial.question} چپ: ${this.checkingTrial.options[0]}؛ وسط: ${this.checkingTrial.options[1]}؛ راست: ${this.checkingTrial.options[2]}؛ گزینه چهارم: نامشخص. در صورت نیاز دکمه بازبینی را انتخاب کن؛ پاسخ‌ها بر اساس اطلاعات همین کارت بررسی می‌شوند.`;
+      else if (this.roomNumber === 7) hint.textContent = this.socialCueTrial.scenarioText + " چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت؛ گزینه چهارم: مطمئن نیستم/پاسخ نمی‌دهم. هیچ پاسخ درست یا غلطی وجود ندارد.";
       else if (this.roomNumber === 8) hint.textContent = ["در این جلسه میزان خستگی خود را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","سطح فشار روانی احساس‌شده در حال حاضر را چگونه توصیف می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","کیفیت خواب اخیرت را چگونه ارزیابی می‌کنی؟ چپ: ضعیف؛ وسط: متوسط؛ راست: خوب.","میزان ناراحتی جسمی یا درد در این لحظه را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","سطح سر و صدا یا شلوغی محیط اطراف را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","میزان انگیزه‌ات برای ادامه این جلسه چقدر است؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد."][this.trialIndex];
       else hint.textContent = this.spec.prompt;
     }
@@ -564,12 +564,14 @@ export class AssessmentRoom {
     const responseLatencyMs = Math.max(0, Math.round(performance.now() - this.trialStartedAt));
     const preferenceOnly = [7, 8, 16, 17].includes(this.roomNumber);
     const ambiguous = this.roomNumber === 6;
-    const correct = this.noGo ? false : (preferenceOnly ? null : selectedOption === this.expectedOption);
+    const correct = this.noGo ? false : (preferenceOnly ? null : this.roomNumber === 5 && selectedOption === 3 ? null : selectedOption === this.expectedOption);
     const responseType = this.noGo
       ? "commission_error_on_no_go"
       : this.roomNumber === 6
         ? (this.ambiguityTrial.condition === "consistent" ? "consistent_cue_integration" : this.ambiguityTrial.condition === "conflicting" ? "conflicting_cues_marked_unknown" : "insufficient_cues_marked_unknown")
-      : this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient"
+       : this.roomNumber === 5 && selectedOption === 3
+        ? "information_not_recalled"
+        : this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient"
         ? "insufficient_information_choice"
         : ambiguous
           ? (selectedOption === 3 ? "uncertainty_acknowledged" : "choice_under_ambiguity")
@@ -584,7 +586,7 @@ export class AssessmentRoom {
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
       ...(this.neutralRoutePreferenceTrial ? { scenarioId: this.neutralRoutePreferenceTrial.scenarioId, scenarioContext: this.neutralRoutePreferenceTrial.context, routeOptions: [...this.neutralRoutePreferenceTrial.options], formId: this.neutralRoutePreferenceTrial.formId, presentationOrder: this.neutralRoutePreferenceTrial.presentationOrder, selectedPreference: this.neutralRoutePreferenceTrial.presentationOrder === "reversed" ? 2 - selectedOption : selectedOption, responseScored: false } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, selectedPreference: selectedOption, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {}),
-      ...(this.socialCueTrial ? { scenarioId: this.socialCueTrial.scenarioId, scenarioText: this.socialCueTrial.scenarioText, interpretationOptions: ["request_clarification", "neutral_interpretation", "infer_intent"], selectedInterpretation: ["request_clarification", "neutral_interpretation", "infer_intent"][selectedOption], responseScored: false, preferenceOnly: true } : {}),
+      ...(this.socialCueTrial ? { scenarioId: this.socialCueTrial.scenarioId, scenarioText: this.socialCueTrial.scenarioText, interpretationOptions: ["request_clarification", "neutral_interpretation", "infer_intent"], selectedInterpretation: ["request_clarification", "neutral_interpretation", "infer_intent", "unsure_or_skip"][selectedOption], responseScored: false, preferenceOnly: true } : {}),
       ...(this.checkingTrial ? { itemId: this.checkingTrial.itemId, informationText: this.checkingTrial.information, questionText: this.checkingTrial.question, recheckCount: this.recheckCount, responseScored: true } : {}),
       responseLatencyMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs } : {}),
