@@ -78,7 +78,7 @@ export default {
         ...JSON_HEADERS,
         ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
         "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Bootstrap-Token",
-        "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS"
+        "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS"
       }});
     }
 
