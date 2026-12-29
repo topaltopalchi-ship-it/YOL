@@ -674,6 +674,7 @@ assert.equal(
   "only explicitly correct withholding events may count as correct no-go withholding"
 );
 assert.equal(malformedNoGoWithholdingReport.assessmentRoomSummary.ROOM_15.withheldResponses, 1, "incorrect withholding must not inflate the correct withholding count");
+assert.equal(malformedNoGoWithholdingReport.assessmentRoomSummary.ROOM_15.omittedResponses, 2, "incorrect withholding must remain visible as an omission/malformed no-response event");
 
 const invalidResponseLatencyReport = SpecialistReport.build({
   events: [
