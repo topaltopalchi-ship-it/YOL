@@ -126,6 +126,7 @@ The local Node.js server exposes:
 - `POST /api/sessions` — stores a validated session report.
 - `GET /api/sessions?patientCode=...` — returns metadata only for one patient code.
 - `GET /api/sessions/:id` — returns a full stored session.
+- `DELETE /api/sessions/:id?reason=...` — administrator-only permanent deletion. Requires an authenticated administrator and a reason of 8–500 characters; the request and deletion are written to the audit log. This is a manual deletion operation, not an automatic retention schedule.
 - `POST /api/patients` — creates a protected patient record.
 - `GET /api/patients?search=...` — searches protected patient records by name or code.
 
