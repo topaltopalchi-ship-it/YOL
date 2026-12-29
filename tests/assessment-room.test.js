@@ -294,7 +294,7 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 27);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.13.0", "1.14.0", "1.17.0", "1.18.0", "1.19.0", "1.21.0", "1.23.0", "1.24.0", "1.25.0", "1.26.0", "1.27.0", "1.28.0", "1.29.0", "1.30.0", "1.7.0", "1.8.0", "1.9.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.17.0", "1.18.0", "1.19.0", "1.21.0", "1.23.0", "1.24.0", "1.25.0", "1.26.0", "1.27.0", "1.28.0", "1.29.0", "1.30.0", "1.7.0", "1.8.0", "1.9.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_09" && event.taskVersion).every(event => event.taskVersion === "1.17.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_10" && event.taskVersion).every(event => event.taskVersion === "1.25.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
@@ -310,6 +310,20 @@ const seededRoomC = new AssessmentRoom(scene, tracker, 15, { seed: "OTHER-SEED" 
 assert.deepEqual(seededRoomA.responseInhibitionSchedule, seededRoomB.responseInhibitionSchedule, "the same seed must reproduce the same trial order");
 assert.notDeepEqual(seededRoomA.responseInhibitionSchedule, seededRoomC.responseInhibitionSchedule, "a different seed must produce a different trial order");
 assert.equal(seededRoomA.assessmentSeed, "REPRO-SEED");
+const room18SeedA = new AssessmentRoom(scene, tracker, 18, { seed: "DIVIDED-ATTENTION-SEED" });
+const room18SeedB = new AssessmentRoom(scene, tracker, 18, { seed: "DIVIDED-ATTENTION-SEED" });
+const room18SeedC = new AssessmentRoom(scene, tracker, 18, { seed: "OTHER-DIVIDED-ATTENTION-SEED" });
+assert.deepEqual(room18SeedA.dividedAttentionSchedule, room18SeedB.dividedAttentionSchedule, "Room 18 phase and load schedule must reproduce from the seed");
+assert.notDeepEqual(room18SeedA.dividedAttentionSchedule, room18SeedC.dividedAttentionSchedule, "Room 18 schedule must vary with a different seed");
+for (const phase of ["primary_only", "secondary_only", "dual"]) {
+  const phaseTrials = room18SeedA.dividedAttentionSchedule.filter(trial => trial.phase === phase);
+  assert.equal(phaseTrials.length, 6, `Room 18 must have six ${phase} trials`);
+  if (phase === "primary_only") {
+    assert.ok(phaseTrials.every(trial => trial.secondaryExpectedCount === null), "primary-only baseline must not present secondary flashes");
+  } else {
+    assert.deepEqual(phaseTrials.map(trial => trial.secondaryExpectedCount).sort(), [1, 1, 2, 2, 3, 3], `Room 18 ${phase} load must be balanced across one, two, and three flashes`);
+  }
+}
 const room9SeedA = new AssessmentRoom(scene, tracker, 9, { seed: "REPRO-SEED" });
 const room9SeedB = new AssessmentRoom(scene, tracker, 9, { seed: "REPRO-SEED" });
 const room9SeedC = new AssessmentRoom(scene, tracker, 9, { seed: "OTHER-SEED" });
@@ -667,6 +681,13 @@ assert.ok(report.assessmentRoomSummary.ROOM_18.taskTypes.includes("DIVIDED_ATTEN
 assert.equal(report.assessmentRoomSummary.ROOM_18.startedTrialCount, 18);
 assert.equal(report.assessmentRoomSummary.ROOM_18.responseCount, 24);
 assert.deepEqual(Object.fromEntries(["primary_only", "secondary_only", "dual"].map(phase => [phase, report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.phases[phase].trialCount])), { primary_only: 6, secondary_only: 6, dual: 6 });
+const room18StartedTrials = logged.filter(event => event.roomId === "ROOM_18" && event.type === "ASSESSMENT_TRIAL_STARTED");
+for (const phase of ["primary_only", "secondary_only", "dual"]) {
+  const phaseTrials = room18StartedTrials.filter(event => event.dividedAttentionPhase === phase);
+  assert.equal(phaseTrials.length, 6);
+  if (phase === "primary_only") assert.ok(phaseTrials.every(event => event.secondaryExpectedCount === null));
+  else assert.deepEqual(phaseTrials.map(event => event.secondaryExpectedCount).sort(), [1, 1, 2, 2, 3, 3]);
+}
 assert.equal(report.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.interpretationStatus, "descriptive_prototype_only");
 assert.equal(report.assessmentRoomSummary.ROOM_19.startedTrialCount, 18);
 assert.equal(report.assessmentRoomSummary.ROOM_19.responseCount, 18);
