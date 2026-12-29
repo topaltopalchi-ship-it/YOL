@@ -373,7 +373,7 @@ export class SpecialistReport {
           stimulusPresentationCount: presented.length,
           meanStimulusOnsetLatenessMs: onsetLateness.length ? Math.round(onsetLateness.reduce((sum, value) => sum + value, 0) / onsetLateness.length) : null,
           stimulusOnsetOver100MsCount: onsetLateness.filter(value => value > 100).length,
-          timingQuality: onsetLateness.length === presented.length && onsetLateness.length > 0 && onsetLateness.every(value => value <= 100) ? "within_provisional_100ms_threshold" : "review_required_or_incomplete",
+          timingQuality: onsetLateness.length === presented.length && onsetLateness.length > 0 && onsetLateness.every(value => value >= 0 && value <= 100) ? "within_provisional_100ms_threshold" : "review_required_or_incomplete",
           timingThresholdNote: "The 100 ms flag is an engineering review threshold, not a validated clinical cutoff. Browser scheduling and input-device latency remain unmeasured."
         };
       })() : null;
@@ -1095,7 +1095,7 @@ export class SpecialistReport {
           stimulusPresentationCount: presented.length,
           meanStimulusOnsetLatenessMs: onsetLateness.length ? Math.round(onsetLateness.reduce((sum, value) => sum + value, 0) / onsetLateness.length) : null,
           stimulusOnsetOver100MsCount: onsetLateness.filter(value => value > 100).length,
-          timingQuality: onsetLateness.length === presented.length && onsetLateness.length > 0 && onsetLateness.every(value => value <= 100) ? "within_provisional_100ms_threshold" : "review_required_or_incomplete",
+          timingQuality: onsetLateness.length === presented.length && onsetLateness.length > 0 && onsetLateness.every(value => value >= 0 && value <= 100) ? "within_provisional_100ms_threshold" : "review_required_or_incomplete",
           timingThresholdNote: "The 100 ms flag is an engineering review threshold, not a validated clinical cutoff. Browser scheduling and input-device latency remain unmeasured."
         };
       })() : null;
