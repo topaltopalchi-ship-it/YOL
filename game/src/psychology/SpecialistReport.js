@@ -426,7 +426,7 @@ export class SpecialistReport {
           simple: stats(valuesFor("simple")), choice: stats(valuesFor("choice")),
           catchTrialCount: catchTrials.length,
           catchFalseAlarmCount: catchResponses.filter(event => event.correct === false).length,
-          correctCatchWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseLatencyTrialType === "catch").length,
+          correctCatchWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseLatencyTrialType === "catch" && event.responseType === "correct_withholding" && event.correct === true).length,
           omittedResponseCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_response_timeout").length,
           anticipatoryResponseCount: anticipatory.length,
           foreperiodCounts: Object.fromEntries([700, 900, 1200, 1600].map(value => [String(value), startedTrials.filter(event => event.foreperiodMs === value).length])),
