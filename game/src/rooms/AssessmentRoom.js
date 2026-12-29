@@ -433,7 +433,7 @@ export class AssessmentRoom {
         this.distractorCue.material.emissive.setHex(COLORS[distractorIndex]);
       }
     } else if (this.distractorCue && this.roomNumber === 6) {
-      const showCompetingCue = this.ambiguityTrial.condition === "conflicting";
+      const showCompetingCue = this.ambiguityTrial.condition !== "insufficient";
       this.distractorCue.visible = showCompetingCue;
       if (showCompetingCue) { const distractorIndex = this.ambiguityTrial.secondaryCueIndex; this.distractorCue.material.color.setHex(COLORS[distractorIndex]); this.distractorCue.material.emissive.setHex(COLORS[distractorIndex]); }
     } else if (this.distractorCue && this.roomNumber === 12) {
