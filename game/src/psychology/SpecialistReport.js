@@ -423,22 +423,28 @@ export class SpecialistReport {
           { itemId: "CONTEXT_MOTIVATION", domain: "motivation_to_continue", question: "میزان انگیزه‌ات برای ادامه این جلسه چقدر است؟" }
         ];
         const itemSummaries = items.map(item => {
-          const itemResponses = responses.filter(event => event.contextItemId === item.itemId);
+          const itemResponses = responses.filter(event => event.selfReported === true && event.contextItemId === item.itemId);
           const latest = itemResponses[itemResponses.length - 1] ?? null;
+          const responseCount = itemResponses.length;
           return {
             itemId: item.itemId,
             domain: item.domain,
             questionText: item.question,
-            responseCount: itemResponses.length,
+            responseCount,
             selectedRating: latest?.selectedRating ?? null,
             ratingLabel: latest?.ratingLabel ?? null,
-            missingResponse: itemResponses.length === 0
+            missingResponse: responseCount === 0,
+            duplicateResponseCount: Math.max(0, responseCount - 1),
+            responseStatus: responseCount === 0 ? "missing" : responseCount === 1 ? "answered" : "multiple_responses"
           };
         });
+        const selfReportResponseCount = responses.filter(event => event.selfReported === true && items.some(item => item.itemId === event.contextItemId)).length;
         return {
           itemCount: items.length,
-          responseCount: responses.filter(event => event.selfReported === true).length,
+          responseCount: selfReportResponseCount,
           missingResponseCount: itemSummaries.filter(item => item.missingResponse).length,
+          duplicateResponseCount: itemSummaries.reduce((sum, item) => sum + item.duplicateResponseCount, 0),
+          unrecognizedItemResponseCount: responses.filter(event => event.selfReported === true && !items.some(item => item.itemId === event.contextItemId)).length,
           items: itemSummaries,
           scoringStatus: "not_scored",
           dataType: "participant_self_report",
