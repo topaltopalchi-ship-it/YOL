@@ -36,7 +36,7 @@ Do not store unnecessary free text or infer protected/sensitive attributes from 
 | 03 | Working memory | Briefly retain and reproduce a sequence with controlled length | span reached, order errors, latency |
 | 04 | Spatial planning and navigation | Navigate a neutral route with a small number of rule-based constraints | route efficiency, backtracking, rule violations |
 | 05 | Repeated checking behavior | Inspect a set of neutral information panels where each panel has a stable state | repeat-inspection count, interval between checks, information already viewed |
-| 06 | Ambiguous information processing | Compare incomplete but non-threatening signals and choose “insufficient information” when appropriate | choice distribution, confidence if explicitly requested, switching |
+| 06 | Ambiguous cue integration | Compare two independent neutral cues: select their shared color when they agree and “unknown” when they conflict or are insufficient | condition-specific response accuracy and unknown selections; no confidence rating in this room |
 | 07 | Social cue interpretation | Interpret brief, non-stereotyped, context-balanced social scenarios | response distribution, response time, uncertainty selections |
 | 08 | Self-observation and context | Structured optional report of task context, fatigue, sleep, stress, and accessibility needs | self-reported context only; never treated as objective behavior |
 | 09 | Sustained attention | Monitor a continuous neutral stream for infrequent target events | time-on-task changes, omissions, false alarms, response variability |
@@ -91,13 +91,13 @@ Implemented task prototypes:
 - 03 working-memory sequence presentation and ordered recall.
 - 04 spatial planning choices using displayed route costs.
 - 05 repeated information checking with explicit recheck event counts.
-- 06 ambiguous information processing with an unknown response option.
+- 06 ambiguous cue integration: 12 trials split across consistent, conflicting, and insufficient two-cue conditions; objective scoring applies only to the explicit cue rule.
 - 07 social-cue interpretation choices with no correct/incorrect score.
 - 08 optional self-reported context items; kept separate from observed task performance.
 - 09 sustained-attention target-present/target-absent trials.
 - 10 repeated-stimulus decision consistency.
 - 11 distractor resistance.
-- 12 uncertainty processing with alternating complete/ambiguous cue trials.
+- 12 uncertainty processing with high, medium, and insufficient information conditions plus a confidence rating after each decision; distinct from Room 06 because it records confidence calibration descriptively.
 - 13 rule-reversal adaptation: nine trials use one target mapping, followed by nine trials with the target mapping changed; this is a short reversal task, not a repetitive-checking or compulsivity measure.
 - 14 neutral simple-response and choice-response trials with varied foreperiods, catch trials, stimulus-onset timing, and premature-response logging. This is not an affective-response task.
 - 15 go/no-go response inhibition.
