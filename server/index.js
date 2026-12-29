@@ -164,7 +164,7 @@ function send(res, status, body) {
     "Access-Control-Allow-Origin": CORS_ORIGIN,
     "Vary": "Origin",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Bootstrap-Token",
-    "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS"
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS"
   });
   res.end(JSON.stringify(body));
 }
