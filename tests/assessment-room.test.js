@@ -6,6 +6,7 @@ import { ROOM_ENVIRONMENT_THEMES } from "../game/src/rooms/AssessmentRoomVisuals
 import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 import { BehaviorAnalyzer } from "../game/src/psychology/BehaviorAnalyzer.js";
 import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";
+import { SessionManager } from "../game/src/session/SessionManager.js";
 
 const roomNumbers = Object.keys(ASSESSMENT_ROOM_SPECS).map(Number).sort((a, b) => a - b);
 assert.deepEqual(roomNumbers, Array.from({ length: 20 }, (_, index) => index + 1));
@@ -23,6 +24,12 @@ globalThis.window = {
   innerHeight: 800,
   addEventListener() {},
   dispatchEvent(event) { dispatched.push(event); }
+};
+globalThis.localStorage = {
+  values: new Map(),
+  getItem(key) { return this.values.has(key) ? this.values.get(key) : null; },
+  setItem(key, value) { this.values.set(key, String(value)); },
+  removeItem(key) { this.values.delete(key); }
 };
 
 const scene = { add() {}, remove() {} };
@@ -1057,3 +1064,16 @@ assert.equal(
   1,
   "only explicitly correct catch-trial withholding events may count as correct"
 );
+
+
+// Consent revocation must abort an active remote session transfer immediately.
+const consentSession = new SessionManager();
+consentSession.playerConsent = true;
+consentSession.tracker.setEnabled(true);
+const activeUploadController = new AbortController();
+consentSession.remoteUploadController = activeUploadController;
+consentSession.setConsent(false);
+assert.equal(activeUploadController.signal.aborted, true, "revoking consent must abort the active remote upload");
+assert.equal(consentSession.hasConsent(), false, "revoking consent must update the session consent state");
+assert.equal(consentSession.tracker.isEnabled(), false, "revoking consent must disable future behavior tracking");
+assert.equal(consentSession.remoteUploadController, activeUploadController, "the upload promise owns controller cleanup after abort");
