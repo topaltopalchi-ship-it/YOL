@@ -74,7 +74,7 @@ try {
   actor: "admin", requestIp: "127.0.0.1", reason: "Test cleanup requested"
 }), true);
   assert.equal(await storage.getSession(sessionId), null);
-  assert.equal(await storage.deleteSession(sessionId), false);
+  assert.equal(typeof storage.deleteSession, "undefined");
   const deletionAudit = await storage.listAudit(20);
   assert.equal(deletionAudit.some(item => item.action === "SESSION_DELETE_REQUESTED" && item.target === sessionId), true);
   assert.equal(deletionAudit.some(item => item.action === "SESSION_DELETED" && item.target === sessionId), true);
