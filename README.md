@@ -198,3 +198,8 @@ The specialist page supports individual server login. The first administrator us
 
 Individual clinician accounts, administrator/clinician roles, account deactivation, expiring sessions, access audit records, and administrator-controlled per-patient assignment are implemented in the prototype API. Clinicians can access only patients assigned to their account; administrators can access all patients. Fine-grained permissions within a patient file and organizational/clinic-level tenancy are not implemented. The PostgreSQL adapter has CI integration coverage, but encryption-at-rest configuration, managed backup/restore, deletion/retention operations, independent security review, and clinical/psychometric validation remain release blockers. Use test data only.
 Cloudflare deployment trigger
+
+
+## Android package builds
+
+Android APK and AAB workflows are manual-only. They must be started through GitHub Actions workflow dispatch after an explicit release request; ordinary code pushes and pull requests must not create installable Android packages.
