@@ -374,6 +374,7 @@ export class SpecialistReport {
           timingThresholdNote: "The 100 ms flag is an engineering review threshold, not a validated clinical cutoff. Browser scheduling and input-device latency remain unmeasured."
         };
       })() : null;
+      const ambiguityIntegrationSummary = roomNumber === 6 ? Object.fromEntries(["consistent", "conflicting", "insufficient"].map(condition => { const conditionTrials = startedTrials.filter(event => event.ambiguityCondition === condition); const conditionResponses = responses.filter(event => event.ambiguityCondition === condition); const scored = conditionResponses.filter(event => typeof event.correct === "boolean"); return [condition, { trialCount: conditionTrials.length, responseCount: conditionResponses.length, correctCount: scored.filter(event => event.correct).length, accuracyRate: scored.length ? Math.round(scored.filter(event => event.correct).length / scored.length * 1000) / 1000 : null }]; })) : null;
       const informationQualitySummary = roomNumber === 12 ? Object.fromEntries(["high", "medium", "insufficient"].map(quality => {
         const qualityResponses = responses.filter(event => event.informationQuality === quality);
         const qualityConfidence = confidenceEvents.filter(event => event.informationQuality === quality);
@@ -392,6 +393,7 @@ export class SpecialistReport {
         assessmentSeed: entry?.assessmentSeed ?? null,
         dataSufficiency,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
+        ambiguityIntegrationSummary,
         informationQualitySummary,
         responseLatencySummary,
         responseInhibitionSummary,
