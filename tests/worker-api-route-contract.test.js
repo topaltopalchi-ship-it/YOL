@@ -28,6 +28,9 @@ assert.ok(source.includes('url.pathname.startsWith("/api/sessions/") && request.
 assert.ok(source.includes('const body = await readJson(request, 5000)'),
   "Session deletion reason must be read from a bounded JSON request body");
 assert.ok(source.includes('body.reason'), "Session deletion reason must come from the request body");
+assert.ok(source.includes('await withTransaction(env, async client =>'), "Worker session deletion and audit must be transactional");
+assert.ok(source.includes('SELECT id, player_code FROM assessment_sessions WHERE id = $1 FOR UPDATE'), "Worker deletion must lock the target session");
+assert.ok(source.includes('Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS'), "Worker CORS must permit DELETE");
 assert.ok(source.includes('"Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS"'),
   "Worker CORS must allow DELETE requests");
 assert.ok(source.includes('SESSION_DELETE_REQUESTED') && source.includes('SESSION_DELETED'),
