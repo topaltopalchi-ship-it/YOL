@@ -31,6 +31,21 @@ export const ASSESSMENT_ROOM_SPECS = Object.freeze({
 
 const COLORS = [0x4b91c8, 0xc28b48, 0x7d9b78];
 const OPTION_IDS = ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C", "ASSESSMENT_OPTION_UNKNOWN"];
+const CHECKING_ITEMS = Object.freeze([
+  { itemId: "CHECK_01", information: "قرار ملاقات: سه‌شنبه، ساعت ۱۰:۳۰، اتاق ۴.", question: "قرار ملاقات در چه ساعتی است؟", options: ["۰۹:۳۰", "۱۰:۳۰", "۱۱:۳۰"], expectedOption: 1 },
+  { itemId: "CHECK_02", information: "تحویل بسته: پنج‌شنبه، ورودی شمالی ساختمان.", question: "بسته از کدام ورودی تحویل می‌شود؟", options: ["ورودی جنوبی", "ورودی اصلی", "ورودی شمالی"], expectedOption: 2 },
+  { itemId: "CHECK_03", information: "رزرو کتابخانه: میز شماره ۱۲، طبقه دوم.", question: "شماره میز رزروشده چیست؟", options: ["میز ۱۰", "میز ۱۲", "میز ۲۱"], expectedOption: 1 },
+  { itemId: "CHECK_04", information: "سرویس رفت‌وآمد: حرکت ساعت ۰۸:۱۵ از سکوی ۳.", question: "سرویس از کدام سکو حرکت می‌کند؟", options: ["سکوی ۲", "سکوی ۳", "سکوی ۴"], expectedOption: 1 },
+  { itemId: "CHECK_05", information: "کلاس آموزشی: سالن آفتاب، طبقه اول، صندلی ردیف B.", question: "کلاس در کدام سالن برگزار می‌شود؟", options: ["سالن آفتاب", "سالن باران", "سالن سپهر"], expectedOption: 0 },
+  { itemId: "CHECK_06", information: "فاکتور خرید: شماره ۴۸۲۷، مبلغ ۳۶ یورو.", question: "شماره فاکتور چیست؟", options: ["۴۸۲۷", "۴۸۷۲", "۴۲۸۷"], expectedOption: 0 },
+  { itemId: "CHECK_07", information: "زمان مراجعه: جمعه، ساعت ۱۴:۰۰، پذیرش طبقه همکف.", question: "زمان مراجعه چه ساعتی است؟", options: ["۱۲:۰۰", "۱۳:۰۰", "۱۴:۰۰"], expectedOption: 2 },
+  { itemId: "CHECK_08", information: "کمد امانات: شماره ۲۶، کلید آبی.", question: "شماره کمد امانات چیست؟", options: ["۲۶", "۲۸", "۶۲"], expectedOption: 0 },
+  { itemId: "CHECK_09", information: "جلسه گروهی: اتاق ۷، روز دوشنبه، ساعت ۱۱:۰۰.", question: "جلسه در کدام اتاق است؟", options: ["اتاق ۵", "اتاق ۷", "اتاق ۹"], expectedOption: 1 },
+  { itemId: "CHECK_10", information: "رسید ارسال: کد پیگیری ۷۱۵۹۳، شرکت پست مرکزی.", question: "کد پیگیری کدام است؟", options: ["۷۱۵۳۹", "۷۱۵۹۳", "۷۱۹۵۳"], expectedOption: 1 },
+  { itemId: "CHECK_11", information: "برنامه بازدید: ورودی شرقی، ساعت ۰۹:۴۵.", question: "ورودی تعیین‌شده کدام است؟", options: ["ورودی غربی", "ورودی شمالی", "ورودی شرقی"], expectedOption: 2 },
+  { itemId: "CHECK_12", information: "تحویل مدارک: باجه ۵، پیش از ساعت ۱۶:۰۰.", question: "مدارک باید به کدام باجه تحویل شود؟", options: ["باجه ۳", "باجه ۵", "باجه ۶"], expectedOption: 1 }
+]);
+
 const SOCIAL_CUE_SCENARIOS = Object.freeze([
   "موقعیت: همکار در پیام کوتاهی می‌نویسد «بعداً صحبت کنیم».",
   "موقعیت: دوستی دیر پاسخ داده و دلیل آن مشخص نیست.",
@@ -87,6 +102,8 @@ export class AssessmentRoom {
     this.memoryIndex = 0;
     this.memoryFlashOn = false;
     this.memoryNextAt = 0;
+    this.checkingSchedule = this.roomNumber === 5 ? CHECKING_ITEMS.map(item => ({ ...item })) : null;
+    this.checkingTrial = null;
     this.socialCueSchedule = this.roomNumber === 7 ? SOCIAL_CUE_SCENARIOS.map((scenarioText, index) => ({ scenarioId: `SOCIAL_CUE_${String(index + 1).padStart(2, "0")}`, scenarioText })) : null;
     this.socialCueTrial = null;
     this.rule = "MATCH_CUE";
@@ -238,7 +255,8 @@ export class AssessmentRoom {
     this.tracker.log("ASSESSMENT_INFORMATION_RECHECK", {
       roomId: this.roomId, trialIndex: this.trialIndex + 1,
       recheckCount: this.recheckCount, taskType: "REPEATED_INFORMATION_CHECKING",
-      taskVersion: this.taskVersion
+      taskVersion: this.taskVersion, itemId: this.checkingTrial?.itemId ?? null,
+      informationText: this.checkingTrial?.information ?? null, questionText: this.checkingTrial?.question ?? null
     });
   }
 
@@ -321,6 +339,7 @@ export class AssessmentRoom {
     this.uncertaintyPhase = "decision";
     this.responseLatencyTrial = this.roomNumber === 14 ? this.responseLatencySchedule[this.trialIndex] : null;
     this.ambiguityTrial = this.roomNumber === 6 ? this.ambiguitySchedule[this.trialIndex] : null;
+    this.checkingTrial = this.roomNumber === 5 ? this.checkingSchedule[this.trialIndex] : null;
     this.socialCueTrial = this.roomNumber === 7 ? this.socialCueSchedule[this.trialIndex] : null;
     this.neutralRoutePreferenceTrial = this.roomNumber === 16 ? this.neutralRoutePreferenceSchedule[this.trialIndex] : null;
     this.delayChoiceTrial = this.roomNumber === 17 ? this.delayChoiceSchedule[this.trialIndex] : null;
@@ -385,6 +404,7 @@ export class AssessmentRoom {
     this.expectedOption = this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple" ? 1
       : preferenceOnly || this.noGo || memoryTask
       ? null
+      : this.roomNumber === 5 ? this.checkingTrial.expectedOption
       : this.roomNumber === 6 ? (this.ambiguityTrial.condition === "consistent" ? this.ambiguityTrial.primaryCueIndex : 3)
       : this.roomNumber === 4 ? this.routeCosts.indexOf(Math.min(...this.routeCosts))
       : this.roomNumber === 13 ? (this.trialIndex < 9 ? 1 : 2)
@@ -394,7 +414,7 @@ export class AssessmentRoom {
       : this.roomNumber === 9 ? this.sustainedAttentionTrial.expectedOption
       : (this.trialIndex * 2 + this.roomNumber) % 3;
     const cueIndex = this.roomNumber === 6 ? this.ambiguityTrial.primaryCueIndex : this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption;
-    const cueColor = this.noGo ? 0x252b32 : (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple") ? 0xf2f2f2 : (preferenceOnly || memoryTask || this.roomNumber === 4 || (this.roomNumber === 6 && this.ambiguityTrial.condition === "insufficient") || (this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient")) ? 0x89919a : COLORS[cueIndex];
+    const cueColor = this.noGo ? 0x252b32 : (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple") ? 0xf2f2f2 : (preferenceOnly || memoryTask || [4, 5].includes(this.roomNumber) || (this.roomNumber === 6 && this.ambiguityTrial.condition === "insufficient") || (this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient")) ? 0x89919a : COLORS[cueIndex];
     this.cue.material.color.setHex(cueColor);
     if (this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only") this.cue.visible = false;
     this.cue.material.emissive.setHex(cueColor);
@@ -436,7 +456,8 @@ export class AssessmentRoom {
       targetFrequency: this.roomNumber === 9 ? 0.75 : null,
       ...(this.neutralRoutePreferenceTrial ? { scenarioId: this.neutralRoutePreferenceTrial.scenarioId, scenarioContext: this.neutralRoutePreferenceTrial.context, routeOptions: [...this.neutralRoutePreferenceTrial.options], formId: this.neutralRoutePreferenceTrial.formId, presentationOrder: this.neutralRoutePreferenceTrial.presentationOrder, responseScored: false, preferenceOnly: true } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {}),
-      ...(this.socialCueTrial ? { scenarioId: this.socialCueTrial.scenarioId, scenarioText: this.socialCueTrial.scenarioText, interpretationOptions: ["request_clarification", "neutral_interpretation", "infer_intent"], responseScored: false, preferenceOnly: true } : {})
+      ...(this.socialCueTrial ? { scenarioId: this.socialCueTrial.scenarioId, scenarioText: this.socialCueTrial.scenarioText, interpretationOptions: ["request_clarification", "neutral_interpretation", "infer_intent"], responseScored: false, preferenceOnly: true } : {}),
+      ...(this.checkingTrial ? { itemId: this.checkingTrial.itemId, informationText: this.checkingTrial.information, questionText: this.checkingTrial.question, answerOptions: [...this.checkingTrial.options], recheckCountAtStart: 0 } : {})
     });
     if (this.distractorCue && this.roomNumber === 20 && this.integratedCheckTrial.familyId === "distractor_anchor") {
       const distractorIndex = this.integratedCheckTrial.distractorCondition === "congruent" ? cueIndex : this.integratedCheckTrial.distractorCondition === "incongruent" ? (cueIndex + 1) % 3 : null;
@@ -501,6 +522,7 @@ export class AssessmentRoom {
       else if (this.rule === "REVERSED_MATCH") hint.textContent = "قاعده تغییر کرده است: ترتیب رنگ‌ها آبی، نارنجی، سبز است؛ رنگ بعدی پس از نشانه را انتخاب کن.";
       else if (this.roomNumber === 3) hint.textContent = "دنباله رنگ‌ها را مشاهده کن؛ پس از پایان نمایش، همان ترتیب را بازسازی کن.";
       else if (this.roomNumber === 4) hint.textContent = `هزینه مسیرها: چپ ${this.routeCosts[0]}، وسط ${this.routeCosts[1]}، راست ${this.routeCosts[2]}؛ مسیر کم‌هزینه‌تر را انتخاب کن.`;
+      else if (this.roomNumber === 5) hint.textContent = `اطلاعات ثابت: ${this.checkingTrial.information} پرسش: ${this.checkingTrial.question} چپ: ${this.checkingTrial.options[0]}؛ وسط: ${this.checkingTrial.options[1]}؛ راست: ${this.checkingTrial.options[2]}. در صورت نیاز دکمه بازبینی را انتخاب کن؛ پاسخ‌ها بر اساس اطلاعات همین کارت بررسی می‌شوند.`;
       else if (this.roomNumber === 7) hint.textContent = this.socialCueTrial.scenarioText + " چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت. هیچ پاسخ درست یا غلطی وجود ندارد.";
       else if (this.roomNumber === 8) hint.textContent = ["در این جلسه میزان خستگی خود را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","سطح فشار روانی احساس‌شده در حال حاضر را چگونه توصیف می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","کیفیت خواب اخیرت را چگونه ارزیابی می‌کنی؟ چپ: ضعیف؛ وسط: متوسط؛ راست: خوب.","میزان ناراحتی جسمی یا درد در این لحظه را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","سطح سر و صدا یا شلوغی محیط اطراف را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","میزان انگیزه‌ات برای ادامه این جلسه چقدر است؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد."][this.trialIndex];
       else hint.textContent = this.spec.prompt;
@@ -563,6 +585,7 @@ export class AssessmentRoom {
       ...(this.neutralRoutePreferenceTrial ? { scenarioId: this.neutralRoutePreferenceTrial.scenarioId, scenarioContext: this.neutralRoutePreferenceTrial.context, routeOptions: [...this.neutralRoutePreferenceTrial.options], formId: this.neutralRoutePreferenceTrial.formId, presentationOrder: this.neutralRoutePreferenceTrial.presentationOrder, selectedPreference: this.neutralRoutePreferenceTrial.presentationOrder === "reversed" ? 2 - selectedOption : selectedOption, responseScored: false } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, selectedPreference: selectedOption, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {}),
       ...(this.socialCueTrial ? { scenarioId: this.socialCueTrial.scenarioId, scenarioText: this.socialCueTrial.scenarioText, interpretationOptions: ["request_clarification", "neutral_interpretation", "infer_intent"], selectedInterpretation: ["request_clarification", "neutral_interpretation", "infer_intent"][selectedOption], responseScored: false, preferenceOnly: true } : {}),
+      ...(this.checkingTrial ? { itemId: this.checkingTrial.itemId, informationText: this.checkingTrial.information, questionText: this.checkingTrial.question, recheckCount: this.recheckCount, responseScored: true } : {}),
       responseLatencyMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs } : {}),
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType } : {}),
