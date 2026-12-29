@@ -23,6 +23,10 @@ assert.ok(source.includes('url.pathname.startsWith("/api/clinicians/") && reques
   "Missing PATCH /api/clinicians/:username");
 assert.ok(source.includes('url.pathname.startsWith("/api/sessions/") && request.method === "GET"'),
   "Missing GET /api/sessions/:id");
+assert.ok(source.includes('url.pathname.startsWith("/api/sessions/") && request.method === "DELETE"'),
+  "Missing DELETE /api/sessions/:id");
+assert.ok(source.includes('SESSION_DELETE_REQUESTED') && source.includes('SESSION_DELETED'),
+  "Session deletion must be audited before and after deletion");
 assert.ok(source.includes('url.pathname.startsWith("/api/patients/") && url.pathname.endsWith("/assignment") && request.method === "PATCH"'),
   "Missing PATCH /api/patients/:code/assignment");
 assert.ok(source.includes("env.AUTHOR_TOKEN"), "Session ingestion must require AUTHOR_TOKEN");
