@@ -8,7 +8,7 @@ test("clinician can create and use a local account on this device", async ({ pag
   const password = "local-test-password-123";
   await page.locator("#username").fill(username);
   await page.locator("#pin").fill(password);
-  await page.locator("#login").click();
+  await page.locator("#localLogin").click();
 
   await expect(page.locator("#app")).toBeVisible();
   await expect(page.locator("#authCard")).toBeHidden();
@@ -25,7 +25,7 @@ test("clinician can create and use a local account on this device", async ({ pag
   await expect(page.locator("#authCard")).toBeVisible();
   await page.locator("#username").fill(username);
   await page.locator("#pin").fill(password);
-  await page.locator("#login").click();
+  await page.locator("#localLogin").click();
   await expect(page.locator("#app")).toBeVisible();
   await expect(page.locator("#authCard")).toBeHidden();
 });
@@ -35,7 +35,7 @@ test("patient and session rows open when tapped", async ({ page }) => {
   await page.goto("clinician.html", { waitUntil: "networkidle" });
   await page.locator("#username").fill("specialist-test");
   await page.locator("#pin").fill("local-test-password-123");
-  await page.locator("#login").click();
+  await page.locator("#localLogin").click();
   await expect(page.locator("#app")).toBeVisible();
 
   await page.evaluate(() => {
@@ -71,7 +71,7 @@ test("specialist can import an offline YOL session file and open its report", as
   await page.goto("clinician.html", { waitUntil: "networkidle" });
   await page.locator("#username").fill("specialist-import-test");
   await page.locator("#pin").fill("local-test-password-456");
-  await page.locator("#login").click();
+  await page.locator("#localLogin").click();
   await expect(page.locator("#app")).toBeVisible();
 
   page.on("dialog", async dialog => {
