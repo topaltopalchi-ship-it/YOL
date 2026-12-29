@@ -384,6 +384,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.totalR
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.itemCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.unknownResponseCount, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scoredResponseCount, 11);
+assert.equal(report.assessmentRoomSummary.ROOM_08.taskVersion, "1.26.0");
 assert.ok(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.itemCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.responseCount, 6);
