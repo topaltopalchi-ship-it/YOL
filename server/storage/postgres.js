@@ -198,9 +198,6 @@ export class PostgresStorage {
         entry.actor || "anonymous", entry.target || null, entry.ip || "unknown",
         JSON.stringify(entry.details || {})]
     );
-    await this.pool.query(
-      "DELETE FROM audit_log WHERE id IN (SELECT id FROM audit_log ORDER BY occurred_at DESC OFFSET 10000)"
-    );
   }
 
   async listAudit(limit = 100) {
