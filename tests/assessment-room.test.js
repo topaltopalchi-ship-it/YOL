@@ -198,7 +198,11 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       }
       continue;
     }
-    if (roomNumber === 5) room.recordRecheck();
+    if (roomNumber === 5) {
+      room.recordRecheck();
+      if (trial === 0) { room.choose("ASSESSMENT_OPTION_UNKNOWN"); continue; }
+    }
+    if (roomNumber === 7 && trial === 0) { room.choose("ASSESSMENT_OPTION_UNKNOWN"); continue; }
     if (roomNumber === 20) {
       room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
       continue;
@@ -346,9 +350,12 @@ assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.
 assert.ok(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.totalRecheckCount, 13);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.itemCount, 12);
+assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.unknownResponseCount, 1);
+assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scoredResponseCount, 11);
 assert.ok(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.scoringStatus, "not_scored");
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.responseCount, 12);
+assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.optionCounts.unsureOrSkip, 1);
 assert.ok(report.assessmentRoomSummary.ROOM_06.ambiguityIntegrationSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityIntegrationSummary.consistent.accuracyRate, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityIntegrationSummary.conflicting.accuracyRate, 1);
