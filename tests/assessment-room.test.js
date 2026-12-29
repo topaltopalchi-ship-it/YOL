@@ -383,6 +383,13 @@ assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.totalR
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.itemCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.unknownResponseCount, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scoredResponseCount, 11);
+assert.ok(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary);
+assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.itemCount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.responseCount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.missingResponseCount, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.scoringStatus, "not_scored");
+assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.dataType, "participant_self_report");
+assert.deepEqual(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.items.map(item => item.domain), ["fatigue", "perceived_stress", "recent_sleep_quality", "current_physical_discomfort", "perceived_environmental_noise", "motivation_to_continue"]);
 assert.ok(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.scoringStatus, "not_scored");
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.responseCount, 12);
@@ -453,6 +460,9 @@ assert.equal(multiOutcomeKeyReport.assessmentRoomSummary.ROOM_18.dataSufficiency
 assert.equal(multiOutcomeKeyReport.assessmentRoomSummary.ROOM_18.dataSufficiency.recordedOutcomeCount, 4);
 assert.equal(multiOutcomeKeyReport.assessmentRoomSummary.ROOM_18.dataSufficiency.duplicateOutcomeEventCount, 0);
 assert.equal(report.specialistReportEn.crossRoomSummary.roomsWithSufficientDataCount, 20);
+assert.equal(report.specialistReportEn.crossRoomSummary.accuracyPercent, null);
+assert.equal(report.specialistReportEn.crossRoomSummary.accuracyStatus, "not_aggregated_across_heterogeneous_tasks");
+assert.match(report.specialistReportEn.crossRoomSummary.accuracyScopeNote, /not calculated/i);
 const partialEvents = logged.filter(event => event.roomId === "ROOM_05" && !["ROOM_COMPLETED", "ASSESSMENT_RESPONSE", "ASSESSMENT_NO_RESPONSE"].includes(event.type));
 const partialReport = SpecialistReport.build({ playerCode: "PLAYER-PARTIAL", sessionId: "partial-smoke", events: partialEvents.map((event, eventIndex) => ({ ...event, eventIndex, elapsedMs: eventIndex * 100 })) });
 assert.equal(partialReport.assessmentRoomSummary.ROOM_05.dataSufficiency.status, "partial_outcomes");
