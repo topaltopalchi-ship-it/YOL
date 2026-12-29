@@ -43,7 +43,7 @@ export class AssessmentRoom {
     this.scene = scene;
     this.tracker = tracker;
     this.roomNumber = Number(roomNumber);
-    this.taskVersion = this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : this.roomNumber === 1 ? "1.7.1" : "1.7.0";
+    this.taskVersion = this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : [1, 2].includes(this.roomNumber) ? "1.7.1" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
     if (!this.spec) throw new Error(`Unsupported assessment room: ${roomNumber}`);
@@ -215,10 +215,10 @@ export class AssessmentRoom {
     OPTION_IDS.forEach((id, index) => {
       const color = index < 3 ? COLORS[index] : 0x77818d;
       const panel = new THREE.Mesh(
-        new THREE.BoxGeometry(compactPortrait && this.roomNumber === 1 ? 1.0 : 1.25, compactPortrait && this.roomNumber === 1 ? 1.0 : 1.25, .35),
+        new THREE.BoxGeometry(compactPortrait && [1, 2].includes(this.roomNumber) ? 1.0 : 1.25, compactPortrait && [1, 2].includes(this.roomNumber) ? 1.0 : 1.25, .35),
         new THREE.MeshStandardMaterial({ color, roughness: .48, metalness: .08 })
       );
-      if (compactPortrait && this.roomNumber === 1) {
+      if (compactPortrait && [1, 2].includes(this.roomNumber)) {
         const mobilePositions = [[-.55, 2.05], [.55, 2.05], [-.55, .82], [.55, .82]];
         panel.position.set(mobilePositions[index][0], mobilePositions[index][1], 0);
       } else {
