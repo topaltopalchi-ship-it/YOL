@@ -310,6 +310,7 @@ export class SpecialistReport {
           interpretationNote: "Choices describe preferences only under the displayed hypothetical scenarios. They do not measure fear, avoidance pathology, ability, or real-world behavior; no choice is correct or incorrect."
         };
       })() : null;
+      const repeatedCheckingSummary = roomNumber === 5 ? (() => { const choices = responses.filter(event => event.taskType === "REPEATED_INFORMATION_CHECKING"); const rechecks = roomEvents.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK"); const perItem = startedTrials.map(trial => ({ itemId: trial.itemId ?? null, recheckCount: rechecks.filter(event => event.trialIndex === trial.trialIndex).length, responseRecorded: choices.some(event => event.trialIndex === trial.trialIndex) })); const answered = perItem.filter(item => item.responseRecorded); return { itemCount: new Set(startedTrials.map(event => event.itemId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, totalRecheckCount: rechecks.length, meanRechecksPerRespondedItem: answered.length ? Math.round(answered.reduce((sum, item) => sum + item.recheckCount, 0) / answered.length * 100) / 100 : null, responseAccuracyRate: choices.length ? Math.round(choices.filter(event => event.correct === true).length / choices.length * 1000) / 1000 : null, perItem, interpretationStatus: "descriptive_prototype_only", interpretationNote: "تعداد بازبینی و پاسخ به پرسش‌های اطلاعاتی توصیفی است؛ تکرار بازبینی به‌تنهایی نشانگر وسواس یا اختلال نیست و می‌تواند تحت تأثیر حافظه، توجه، فهم متن و رابط کاربری باشد." }; })() : null;
       const socialCueInterpretationSummary = roomNumber === 7 ? (() => { const choices = responses.filter(event => event.responseType === "preference_choice"); return { scenarioCount: new Set(startedTrials.map(event => event.scenarioId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, missingResponseCount: Math.max(0, startedTrials.length - choices.length), optionCounts: { clarification: choices.filter(event => event.selectedInterpretation === "request_clarification").length, neutralInterpretation: choices.filter(event => event.selectedInterpretation === "neutral_interpretation").length, inferIntent: choices.filter(event => event.selectedInterpretation === "infer_intent").length }, scoringStatus: "not_scored", interpretationNote: "این انتخاب‌ها برداشت‌های شخصی از موقعیت‌های اجتماعی مبهم‌اند؛ هیچ گزینه‌ای درست یا غلط نیست. این داده‌ها به‌تنهایی نشانه اختلال، خصیصه شخصیتی یا توانایی اجتماعی نیستند." }; })() : null;
       const delayChoiceSummary = roomNumber === 17 ? (() => {
         const choices = responses.filter(event => event.responseType === "preference_choice");
@@ -395,6 +396,7 @@ export class SpecialistReport {
         dataSufficiency,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
         ambiguityIntegrationSummary,
+        repeatedCheckingSummary,
         socialCueInterpretationSummary,
         informationQualitySummary,
         responseLatencySummary,
