@@ -138,8 +138,6 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     assert.equal(room.checkingSchedule.length, 12);
     assert.equal(room.expectedOption, room.checkingTrial.expectedOption);
     assert.equal(room.cue.material.color.getHex(), 0x89919a, "Room 05 must not reveal the correct answer through cue color");
-    room.recordRecheck();
-    assert.equal(logged.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05").at(-1).itemId, room.checkingTrial.itemId);
   }
   if (roomNumber === 7) {
     assert.equal(room.taskVersion, "1.23.0");
@@ -217,7 +215,11 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     }
     if (roomNumber === 5) {
       room.recordRecheck();
-      if (trial === 0) { room.choose("ASSESSMENT_OPTION_UNKNOWN"); continue; }
+      if (trial === 0) {
+        assert.equal(logged.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05").at(-1).itemId, room.checkingTrial.itemId);
+        room.choose("ASSESSMENT_OPTION_UNKNOWN");
+        continue;
+      }
     }
     if (roomNumber === 7 && trial === 0) { room.choose("ASSESSMENT_OPTION_UNKNOWN"); continue; }
     if (roomNumber === 20) {
@@ -377,7 +379,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_10.sameSessionChoiceConsistencySu
 assert.equal(report.assessmentRoomSummary.ROOM_10.sameSessionChoiceConsistencySummary.scoringStatus, "not_scored");
 assert.equal(report.assessmentRoomSummary.ROOM_10.sameSessionChoiceConsistencySummary.perItem.length, 6);
 assert.ok(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary);
-assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.totalRecheckCount, 13);
+assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.totalRecheckCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.itemCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.unknownResponseCount, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scoredResponseCount, 11);
