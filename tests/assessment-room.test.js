@@ -106,6 +106,7 @@ assert.match(ASSESSMENT_ROOM_SPECS[13].prompt, /عوض می‌شود/);
 for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   const room = new AssessmentRoom(scene, tracker, roomNumber);
   room.start({ previousRoom: `ROOM_${String(roomNumber - 1).padStart(2, "0")}` });
+  assert.equal(room.environmentProfile.id, ROOM_ENVIRONMENT_THEMES[roomNumber].id, `room ${roomNumber} must activate its dedicated visual environment`);
   if (roomNumber === 1) {
     const optionA = room.objects.ASSESSMENT_OPTION_A.position;
     const optionB = room.objects.ASSESSMENT_OPTION_B.position;
