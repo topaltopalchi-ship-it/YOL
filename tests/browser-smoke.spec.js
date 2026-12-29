@@ -235,7 +235,7 @@ test("clinician dashboard requires server authentication and labels local mode a
   await page.locator("#username").fill("reviewer-one");
   await page.locator("#pin").fill("short");
   await page.locator("#login").click();
-  await expect(page.locator("#authStatus")).toContainText("حداقل ۱۲ نویسه");
+  await expect(page.locator("#authStatus")).toContainText("دست‌کم ۱۲ نویسه");
   expect(loginRequests).toBe(0);
 
   await page.locator("#pin").fill("YOL-reviewer-password-2026!");
