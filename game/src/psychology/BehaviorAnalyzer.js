@@ -19,9 +19,8 @@ export class BehaviorAnalyzer {
       const outcomes = events.filter(event => event.type === "ASSESSMENT_RESPONSE" || event.type === "ASSESSMENT_NO_RESPONSE");
       const scored = outcomes.filter(event => typeof event.correct === "boolean");
       const latencies = outcomes
-        .filter(event => event.responseLatencyMs !== null && event.responseLatencyMs !== undefined)
-        .map(event => Number(event.responseLatencyMs))
-        .filter(Number.isFinite);
+        .filter(event => typeof event.responseLatencyMs === "number" && Number.isFinite(event.responseLatencyMs) && event.responseLatencyMs >= 0)
+        .map(event => event.responseLatencyMs);
       summaries[roomId] = {
         taskTypes: [...new Set(outcomes.map(event => event.taskType).filter(Boolean))],
         responseCount: responses.length,
@@ -47,9 +46,8 @@ export class BehaviorAnalyzer {
     const outcomes = this.events.filter(event => event.type === "ASSESSMENT_RESPONSE" || event.type === "ASSESSMENT_NO_RESPONSE");
     const scored = outcomes.filter(event => typeof event.correct === "boolean");
     const latencies = outcomes
-      .filter(event => event.responseLatencyMs !== null && event.responseLatencyMs !== undefined)
-      .map(event => Number(event.responseLatencyMs))
-      .filter(Number.isFinite);
+      .filter(event => typeof event.responseLatencyMs === "number" && Number.isFinite(event.responseLatencyMs) && event.responseLatencyMs >= 0)
+        .map(event => event.responseLatencyMs);
     const observedRooms = Object.keys(rooms).filter(roomId => rooms[roomId].observed);
     const completedRooms = Object.keys(rooms).filter(roomId => rooms[roomId].completed);
     return {
