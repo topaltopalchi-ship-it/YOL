@@ -116,6 +116,13 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     assert.notEqual(optionA.y, optionC.y, "Room 01 mobile options must use two visible rows");
     assert.equal(room.taskVersion, "1.16.0");
   }
+  if (roomNumber === 5) {
+    assert.equal(room.checkingSchedule.length, 12);
+    assert.equal(room.expectedOption, room.checkingTrial.expectedOption);
+    assert.equal(room.cue.material.color.getHex(), 0x89919a, "Room 05 must not reveal the correct answer through cue color");
+    room.recordRecheck();
+    assert.equal(logged.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05").at(-1).itemId, room.checkingTrial.itemId);
+  }
   if (roomNumber === 7) {
     assert.equal(room.taskVersion, "1.20.0");
     assert.equal(room.expectedOption, null, "Room 07 must not define a correct social interpretation");
@@ -335,6 +342,9 @@ assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.16.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.assessmentSeed, logged.find(event => event.type === "ROOM_ENTER" && event.roomId === "ROOM_01").assessmentSeed);
 assert.ok(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.preferenceOnly, true);
+assert.ok(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary);
+assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.totalRecheckCount, 13);
+assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.itemCount, 12);
 assert.ok(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.scoringStatus, "not_scored");
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.responseCount, 12);
