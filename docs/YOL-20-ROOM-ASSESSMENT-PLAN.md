@@ -43,10 +43,10 @@ Do not store unnecessary free text or infer protected/sensitive attributes from 
 | 10 | Decision consistency | Make choices across equivalent trials with order randomized | within-task consistency, switching, response latency |
 | 11 | Distractor resistance | Complete a primary task while irrelevant neutral cues appear | distractor response rate, task accuracy, latency cost |
 | 12 | Tolerance of uncertainty | Choose among options with explicitly varied information completeness, including “cannot determine” | information-seeking, premature commitment, uncertainty choices |
-| 13 | Repetitive response patterns | Complete a finite classification task with no reward for repeated confirmation | redundant actions, return frequency, completion time |
+| 13 | Rule-reversal adaptation | Respond to a stable color-to-option mapping, then adapt when the target mapping changes once | baseline and post-change accuracy, perseverative responses, adaptation pattern; not a measure of compulsivity |
 | 14 | Response latency and premature-response observation | Respond to neutral simple/choice cues after varied foreperiods, with catch trials where withholding is expected | simple/choice response latency, premature responses, omissions, catch-trial withholding; no affective or emotion inference |
 | 15 | Motor response inhibition | Alternate go/no-go and stop-signal style trials where technically feasible | commission errors, stop success, reaction-time distribution |
-| 16 | Approach/avoidance choice patterns | Choose routes through neutral environments with matched effort and information | route preference, delay, reversals; not exposure therapy |
+| 16 | Neutral route preference | Choose among hypothetical compound route profiles that vary across length, surface, crowding, stairs, waiting, or wayfinding | option preference and same-scenario choice agreement only; route attributes are confounded, so no isolated avoidance or approach construct is inferred |
 | 17 | Delay and reward choice | Choose between small immediate and larger delayed neutral rewards with transparent hypothetical framing | preference pattern, consistency, response latency |
 | 18 | Divided attention | Perform two simple concurrent tasks with balanced load | single/dual-task performance difference, omissions |
 | 19 | Cognitive flexibility | Switch between clearly signaled sorting or response rules | switch cost, perseveration errors, adaptation latency |
@@ -98,10 +98,10 @@ Implemented task prototypes:
 - 10 repeated-stimulus decision consistency.
 - 11 distractor resistance.
 - 12 uncertainty processing with alternating complete/ambiguous cue trials.
-- 13 repeated-response pattern observation.
+- 13 rule-reversal adaptation: nine trials use one target mapping, followed by nine trials with the target mapping changed; this is a short reversal task, not a repetitive-checking or compulsivity measure.
 - 14 neutral simple-response and choice-response trials with varied foreperiods, catch trials, stimulus-onset timing, and premature-response logging. This is not an affective-response task.
 - 15 go/no-go response inhibition.
-- 16 unscored neutral route preference.
+- 16 unscored neutral route preference across compound hypothetical route profiles; route attributes are not independently controlled, so no approach/avoidance inference is supported.
 - 17 hypothetical delay/reward preference without a real reward.
 - 18 two-part central cue and peripheral flash-count task.
 - 19 rule switching.
