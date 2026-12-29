@@ -641,9 +641,8 @@ export class SpecialistReport {
     const allAssessmentOutcomes = events.filter(event => event.type === "ASSESSMENT_RESPONSE" || event.type === "ASSESSMENT_NO_RESPONSE");
     const scoredAssessmentOutcomes = allAssessmentOutcomes.filter(event => typeof event.correct === "boolean");
     const allAssessmentLatencies = allAssessmentOutcomes
-      .filter(event => event.responseLatencyMs !== null && event.responseLatencyMs !== undefined)
-      .map(event => Number(event.responseLatencyMs))
-      .filter(isValidLatency);
+      .filter(event => isValidLatency(event.responseLatencyMs))
+      .map(event => event.responseLatencyMs);
     const crossRoomSummary = {
       completedRoomCount: completedRooms.length,
       expectedRoomCount: 20,
