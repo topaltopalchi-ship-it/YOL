@@ -438,6 +438,116 @@ export class SpecialistReport {
       taskTypes: [...new Set(allAssessmentOutcomes.map(event => event.taskType).filter(Boolean))]
     };
 
+    const reviewFocus = {
+      1: ["Response selection and inhibition", "انتخاب و بازداری پاسخ",
+        "Compare responses on no-target trials (commission errors) and premature responses with developmental history and a validated inhibition task.",
+        "پاسخ در نوبت‌های بدون هدف (خطای اقدام) و پاسخ‌های زودهنگام را با شرح‌حال رشدی و یک آزمون معتبر بازداری مقایسه کنید."],
+      2: ["Selective attention", "توجه انتخابی",
+        "Compare error types (target versus distractor choices) with distractibility reported in daily settings.",
+        "انواع خطا (انتخاب هدف در برابر انتخاب محرک مزاحم) را با حواس‌پرتی گزارش‌شده در موقعیت‌های روزمره مقایسه کنید."],
+      3: ["Working memory", "حافظه کاری",
+        "Review the sequence length reached and order errors, and compare with memory complaints and a validated working-memory measure.",
+        "بازه توالی حفظ‌شده و خطاهای ترتیب را بررسی کنید و با شکایت‌های حافظه و یک آزمون معتبر حافظه کاری مقایسه کنید."],
+      4: ["Spatial planning", "برنامه‌ریزی فضایی",
+        "Review route choices and rule violations against planning difficulties reported in daily life.",
+        "انتخاب مسیر و نقض قاعده را با دشواری‌های برنامه‌ریزی گزارش‌شده در زندگی روزمره مقایسه کنید."],
+      5: ["Repeated information checking", "بازبینی مکرر اطلاعات",
+        "Review the number of rechecks before each response and clarify in interview whether checking is frequent, distressing, or time-consuming.",
+        "تعداد بازبینی‌های پیش از هر پاسخ را ببینید و در مصاحبه روشن کنید که آیا بازبینی مکرر، آزاردهنده یا وقت‌گیر است."],
+      6: ["Ambiguous information processing", "پردازش اطلاعات مبهم",
+        "Compare how often 'unknown' was chosen for insufficient information with tolerance of uncertainty described in interview.",
+        "میزان انتخاب «نامشخص» در نوبت‌های با اطلاعات ناکافی را با تحمل عدم‌قطعیت در مصاحبه مقایسه کنید."],
+      7: ["Social cue interpretation", "تفسیر نشانه‌های اجتماعی",
+        "These responses are unscored preferences; discuss with the participant how each scenario was interpreted.",
+        "این پاسخ‌ها ترجیحی و بدون نمره‌اند؛ درباره نحوه تفسیر هر سناریو با شرکت‌کننده گفت‌وگو کنید."],
+      8: ["Self-reported context", "زمینه خوداظهاری",
+        "These items are self-report; keep them separate from observed performance and review with clinical history.",
+        "این موارد خوداظهاری‌اند؛ آن‌ها را از عملکرد مشاهده‌شده جدا نگه دارید و با تاریخچه بالینی بررسی کنید."],
+      9: ["Sustained attention", "توجه پایدار",
+        "Compare errors across time-on-task (early versus late trials) and false alarms with reported attention consistency.",
+        "خطاها را در طول زمان تکلیف (نوبت‌های آغازین در برابر پایانی) و هشدارهای نادرست را با ثبات توجه گزارش‌شده مقایسه کنید."],
+      10: ["Decision consistency", "ثبات تصمیم",
+        "Compare responses across repeated items; inconsistency alone is not diagnostic.",
+        "پاسخ‌ها را در موارد تکرارشونده مقایسه کنید؛ ناهمخوانی به‌تنهایی تشخیصی نیست."],
+      11: ["Distractor resistance", "مقاومت به محرک مزاحم",
+        "Compare accuracy and latency across congruent, incongruent, and neutral distractor trials.",
+        "دقت و زمان پاسخ را در نوبت‌های با محرک مزاحم همخوان، ناهمخوان و خنثی مقایسه کنید."],
+      12: ["Tolerance of uncertainty", "تحمل عدم‌قطعیت",
+        "Review 'unknown' choices and confidence ratings on insufficient-information trials.",
+        "انتخاب‌های «نامشخص» و درجه اطمینان را در نوبت‌های با اطلاعات ناکافی بررسی کنید."],
+      13: ["Repetitive response patterns", "الگوهای پاسخ تکراری",
+        "Review accuracy before and after the target rule changed and errors that persist with the old rule.",
+        "دقت را پیش و پس از تغییر قاعده هدف و خطاهای باقی‌مانده با قاعده قبلی بررسی کنید."],
+      14: ["Response latency", "زمان پاسخ",
+        "Review premature responses and the latency distribution; consider device and input delay.",
+        "پاسخ‌های زودهنگام و توزیع زمان پاسخ را ببینید؛ تأخیر دستگاه و روش ورود را در نظر بگیرید."],
+      15: ["Motor response inhibition", "بازداری پاسخ حرکتی",
+        "Compare go omissions and no-go commission errors; consider a validated stop-signal or go/no-go measure.",
+        "حذف‌های نوبت‌های برو و خطاهای اقدام در نوبت‌های بدون هدف را مقایسه کنید؛ یک آزمون معتبر بازداری را در نظر بگیرید."],
+      16: ["Neutral route choice", "انتخاب مسیر خنثی",
+        "Route choices are unscored preferences; discuss which features were preferred or avoided.",
+        "این انتخاب‌ها ترجیحی و بدون نمره‌اند؛ درباره ویژگی‌های ترجیح‌داده یا اجتناب‌شده گفت‌وگو کنید."],
+      17: ["Delay and reward choice", "انتخاب تأخیر و پاداش",
+        "Choices are hypothetical; compare preference for immediate options with delay tolerance in real settings.",
+        "این انتخاب‌ها فرضی‌اند؛ ترجیح گزینه فوری را با تحمل تأخیر در موقعیت‌های واقعی مقایسه کنید."],
+      18: ["Divided attention", "توجه تقسیم‌شده",
+        "Compare accuracy and latency in single-task and dual-task phases; consider practice and fatigue.",
+        "دقت و زمان پاسخ را در تکلیف تنها و هم‌زمان مقایسه کنید؛ تمرین و خستگی را در نظر بگیرید."],
+      19: ["Cognitive flexibility", "انعطاف‌پذیری شناختی",
+        "Compare accuracy and switch cost on repeat-rule versus switch-rule trials.",
+        "دقت و هزینه تغییر را در نوبت‌های تکرار قاعده و تغییر قاعده مقایسه کنید."],
+      20: ["Integrated reliability check", "بررسی یکپارچگی",
+        "Review response agreement across matched repeated anchors and the amount of missing data.",
+        "توافق پاسخ‌ها در نشانه‌های تکراری جفت‌شده و داده‌های ناقص را بررسی کنید."]
+    };
+
+    const buildReviewGuide = (language) => {
+      const fa = language === "fa";
+      const roomsGuide = expectedRooms.map((roomId, index) => {
+        const focus = reviewFocus[index + 1];
+        const room = assessmentRoomSummary[roomId];
+        const focusLabel = fa ? focus[1] : focus[0];
+        const followUpQuestion = fa ? focus[3] : focus[2];
+        if (!room || room.completionStatus === "not_observed") {
+          return { roomId, focus: focusLabel, status: "not_observed", observations: [], followUpQuestion };
+        }
+        const observations = [];
+        if (room.trialOutcomes) {
+          observations.push(fa
+            ? `در ${room.trialOutcomes} نوبت: ${room.correctResponses} پاسخ درست، ${room.incorrectResponses} پاسخ نادرست، ${room.unscoredResponses} بدون نمره.`
+            : `Across ${room.trialOutcomes} trials: ${room.correctResponses} correct, ${room.incorrectResponses} incorrect, ${room.unscoredResponses} unscored.`);
+        }
+        if (room.withheldResponses) observations.push(fa ? `پاسخ‌های ثبت‌نشده (خودداری): ${room.withheldResponses}` : `Withheld responses: ${room.withheldResponses}`);
+        if (room.recheckCount) observations.push(fa ? `تعداد بازبینی اطلاعات: ${room.recheckCount}` : `Information rechecks: ${room.recheckCount}`);
+        if (room.prematureResponseCount) observations.push(fa ? `پاسخ‌های زودهنگام: ${room.prematureResponseCount}` : `Premature responses: ${room.prematureResponseCount}`);
+        if (room.meanResponseLatencyMs !== null) observations.push(fa ? `میانگین زمان پاسخ: ${room.meanResponseLatencyMs} میلی‌ثانیه` : `Mean response latency: ${room.meanResponseLatencyMs} ms`);
+        observations.push(fa
+          ? `وضعیت تکمیل: ${room.completionStatus === "completed" ? "تکمیل‌شده" : "ناتمام"}`
+          : `Completion status: ${room.completionStatus}`);
+        return { roomId, focus: focusLabel, status: room.completionStatus, observations, followUpQuestion };
+      });
+      return {
+        status: "clinician_review_prompts_only",
+        notice: fa
+          ? "این بخش پرسش‌هایی برای پیگیری بالینی پیشنهاد می‌کند. هیچ موردی یافته، تشخیص یا احتمال اختلال نیست و باید با مصاحبه، تاریخچه و ابزارهای معتبر بررسی شود."
+          : "This section lists prompts for clinical follow-up. No item is a finding, a diagnosis, or a disorder probability. Verify each item with interview, history, and validated instruments.",
+        generalPrompts: fa
+          ? [
+            "پیش از تفسیر هر نتیجه، وضعیت تکمیل و اتاق‌های ثبت‌نشده را بررسی کنید.",
+            "دستگاه، روش ورود پاسخ، زبان، خستگی، خواب و وقفه‌ها را به‌عنوان عوامل مداخله‌گر احتمالی در نظر بگیرید.",
+            "هر مشاهده را با شرح‌حال و دست‌کم یک ابزار معتبر مستقل مقایسه کنید.",
+            "از خروجی این تکالیف به‌تنهایی برای تشخیص یا رد اختلال استفاده نکنید."
+          ]
+          : [
+            "Confirm completion status and missing rooms before interpreting any task result.",
+            "Consider device, input method, language, fatigue, sleep, and interruptions as possible confounders.",
+            "Compare each observation with history and at least one independently validated measure before any clinical conclusion.",
+            "Do not use task outputs alone to diagnose or rule out a disorder."
+          ],
+        rooms: roomsGuide
+      };
+    };
+
     const specialistReportEn = {
       schemaVersion: 2,
       language: "en",
@@ -482,6 +592,7 @@ export class SpecialistReport {
         assessment: assessmentRoomSummary[roomId] ?? null
       })),
       assessmentRooms: assessmentRoomSummary,
+      specialistReviewGuide: buildReviewGuide("en"),
       observedBehavior: "Rooms 01–20 use a shared assessment runtime with task-specific prototype activities. The recorded task labels identify the activity presented; they do not establish validated measurement of the named cognitive or psychological constructs. Counts, accuracy and latency are descriptive observations only, and the prototypes are not clinically validated instruments.",
       scopeLimitations: [
         "All 20 rooms now follow an assessment-only route; the shared runtime is an engineering prototype, not a standardized clinical battery.",
@@ -507,6 +618,7 @@ export class SpecialistReport {
       missingRooms,
       crossRoomSummary,
       assessmentRooms: assessmentRoomSummary,
+      specialistReviewGuide: buildReviewGuide("fa"),
       dataQuality,
       contextAndConfounders: {
         collectionStatus: "not_systematically_collected",
