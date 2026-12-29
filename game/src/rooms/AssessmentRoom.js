@@ -86,7 +86,7 @@ export class AssessmentRoom {
     this.roomNumber = Number(roomNumber);
     const requestedSeed = options?.seed ?? tracker?.getSessionId?.();
     this.assessmentSeed = String(requestedSeed ?? `${Date.now()}-${Math.floor(Math.random() * 0xffffffff)}`);
-    this.taskVersion = this.roomNumber === 4 ? "1.30.0" : this.roomNumber === 3 ? "1.29.0" : this.roomNumber === 2 ? "1.28.0" : this.roomNumber === 1 ? "1.27.0" : this.roomNumber === 10 ? "1.25.0" : this.roomNumber === 20 ? "1.24.0" : this.roomNumber === 7 ? "1.23.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.15.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber === 8 ? "1.26.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 4 ? "1.30.0" : this.roomNumber === 3 ? "1.29.0" : this.roomNumber === 2 ? "1.28.0" : this.roomNumber === 1 ? "1.27.0" : this.roomNumber === 10 ? "1.25.0" : this.roomNumber === 20 ? "1.24.0" : this.roomNumber === 7 ? "1.23.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.16.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber === 8 ? "1.26.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.random = createSeededRandom(`${this.assessmentSeed}:${this.roomId}`);
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
@@ -408,6 +408,7 @@ export class AssessmentRoom {
     this.secondaryFlashesShown = 0;
     this.secondaryFlashOn = false;
     this.secondaryFlashSequenceDone = this.roomNumber !== 18 || this.dividedAttentionPhase === "primary_only";
+    this.secondaryResponseStartedAt = 0;
     this.secondaryFlashSequenceStartedAt = this.roomNumber === 18 && this.dividedAttentionPhase !== "primary_only" ? this.trialInitiatedAt + 180 : 0;
     this.secondaryFlashSequenceDurationMs = (this.secondaryExpectedCount || 0) * 300;
     this.nextSecondaryFlashAt = this.secondaryFlashSequenceStartedAt;
@@ -709,11 +710,11 @@ export class AssessmentRoom {
       return;
     }
     const selectedOption = OPTION_IDS.indexOf(objectId);
-    const responseLatencyMs = Math.max(0, Math.round(performance.now() - this.trialStartedAt));
+    const primaryResponseLatencyMs = Math.max(0, Math.round(performance.now() - this.trialStartedAt));
     if (this.dividedAttentionPhase === "primary_only") {
       const correct = selectedOption === this.expectedOption;
-      this.responses.push({ trialIndex: this.trialIndex + 1, phase: "primary_only", dividedAttentionPhase: this.dividedAttentionPhase, selectedOption, expectedOption: this.expectedOption, correct, responseLatencyMs });
-      this.tracker.log("ASSESSMENT_RESPONSE", { roomId: this.roomId, investigationArea: this.spec.investigationArea, taskType: "DIVIDED_ATTENTION_PRIMARY_BASELINE", taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, dividedAttentionPhase: this.dividedAttentionPhase, selectedOption, expectedOption: this.expectedOption, correct, responseLatencyMs });
+      this.responses.push({ trialIndex: this.trialIndex + 1, phase: "primary_only", dividedAttentionPhase: this.dividedAttentionPhase, selectedOption, expectedOption: this.expectedOption, correct, responseLatencyMs: primaryResponseLatencyMs });
+      this.tracker.log("ASSESSMENT_RESPONSE", { roomId: this.roomId, investigationArea: this.spec.investigationArea, taskType: "DIVIDED_ATTENTION_PRIMARY_BASELINE", taskVersion: this.taskVersion, trialIndex: this.trialIndex + 1, dividedAttentionPhase: this.dividedAttentionPhase, selectedOption, expectedOption: this.expectedOption, correct, responseLatencyMs: primaryResponseLatencyMs });
       this.trialIndex += 1;
       if (this.trialIndex < this.trialCount) this.beginTrial(); else this.finishTrials();
       return;
@@ -726,7 +727,7 @@ export class AssessmentRoom {
         roomId: this.roomId, investigationArea: this.spec.investigationArea,
         taskType: "DIVIDED_ATTENTION_PRIMARY", taskVersion: this.taskVersion,
         trialIndex: this.trialIndex + 1, dividedAttentionPhase: this.dividedAttentionPhase, selectedOption, expectedOption: this.expectedOption,
-        correct: selectedOption === this.expectedOption, responseLatencyMs
+        correct: selectedOption === this.expectedOption, responseLatencyMs: primaryResponseLatencyMs
       });
       this.secondaryPhase = 1;
       const hint = document.getElementById("pg-hint");
@@ -742,6 +743,7 @@ export class AssessmentRoom {
     if (selectedOption > 2) return;
     const reportedCount = selectedOption + 1;
     const correct = reportedCount === this.secondaryExpectedCount;
+    const responseLatencyMs = Math.max(0, Math.round(performance.now() - this.secondaryResponseStartedAt));
     this.responses.push({ trialIndex: this.trialIndex + 1, phase: "secondary", selectedOption, expectedOption: this.secondaryExpectedCount - 1, correct, responseLatencyMs, responseType: "secondary_count_report" });
     this.tracker.log("ASSESSMENT_RESPONSE", {
       roomId: this.roomId, investigationArea: this.spec.investigationArea,
@@ -835,6 +837,7 @@ export class AssessmentRoom {
       if (this.distractorCue) this.distractorCue.visible = this.secondaryFlashOn;
       if (elapsed >= this.secondaryFlashSequenceDurationMs) {
         this.secondaryFlashSequenceDone = true;
+        this.secondaryResponseStartedAt = now;
         this.secondaryFlashOn = false;
         if (this.distractorCue) this.distractorCue.visible = false;
         this.secondaryFlashesShown = this.secondaryExpectedCount;
