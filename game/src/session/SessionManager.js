@@ -20,6 +20,7 @@ export class SessionManager {
     this.lastRemoteUpload = 0;
     this.completedUploadStarted = false;
     this.remoteUploadPromise = null;
+    this.remoteUploadController = null;
     this.tracker.onEvent = () => this.saveSession();
     window.addEventListener("pagehide", () => this.saveSession());
   }
@@ -57,8 +58,10 @@ export class SessionManager {
     if (this.playerConsent) {
       this.captureInterruptions();
       this.saveSession();
-    } else if (this.interruptionListener) {
-      document.removeEventListener("visibilitychange", this.interruptionListener);
+    } else {
+      // Stop an in-flight transfer as soon as consent is withdrawn.
+      this.remoteUploadController?.abort();
+      if (this.interruptionListener) document.removeEventListener("visibilitychange", this.interruptionListener);
       this.interruptionListener = null;
       this.visibilityStartedAt = null;
     }
@@ -176,6 +179,7 @@ export class SessionManager {
 
     this.remoteUploadPromise = (async () => {
       const controller = new AbortController();
+      this.remoteUploadController = controller;
       const timeout = setTimeout(() => controller.abort(), 15000);
       try {
         const headers = { "Content-Type": "application/json" };
@@ -189,6 +193,9 @@ export class SessionManager {
           credentials: "omit",
           signal: controller.signal
         });
+        if (!this.playerConsent) {
+          return { saved: true, uploaded: false, reason: "consent-revoked" };
+        }
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) {
           const error = new Error(payload.error || `Session upload failed (HTTP ${response.status})`);
@@ -202,11 +209,12 @@ export class SessionManager {
         return {
           saved: true,
           uploaded: false,
-          reason: error?.name === "AbortError" ? "upload-timeout" : "upload-failed",
+          reason: !this.playerConsent ? "consent-revoked" : error?.name === "AbortError" ? "upload-timeout" : "upload-failed",
           status: Number(error?.status) || null
         };
       } finally {
         clearTimeout(timeout);
+        if (this.remoteUploadController === controller) this.remoteUploadController = null;
         this.remoteUploadPromise = null;
       }
     })();
