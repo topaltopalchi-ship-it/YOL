@@ -13,7 +13,7 @@ function json(status, body, origin = "") {
   const headers = new Headers(JSON_HEADERS);
   if (origin) headers.set("Access-Control-Allow-Origin", origin);
   headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Bootstrap-Token");
-  headers.set("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
+  headers.set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
   return new Response(JSON.stringify(body), { status, headers });
 }
 
@@ -411,17 +411,29 @@ export default {
         if (reason.length < 8 || reason.length > 500) {
           return json(400, { error: "A deletion reason of 8 to 500 characters is required" }, origin);
         }
-        const result = await query(env, "SELECT id, player_code FROM assessment_sessions WHERE id = $1", [id]);
-        const row = result.rows[0];
-        if (!row) return json(404, { error: "Not found" }, origin);
-        await auth.recordAudit("SESSION_DELETE_REQUESTED", actor.username, id, request, {
-          playerCode: row.player_code, reason
+        const deleted = await withTransaction(env, async client => {
+          const selected = await client.query(
+            "SELECT id, player_code FROM assessment_sessions WHERE id = $1 FOR UPDATE", [id]);
+          const row = selected.rows[0];
+          if (!row) return false;
+          const ip = (request.headers.get("CF-Connecting-IP") || "unknown").slice(0, 80);
+          const audit = async action => {
+            await client.query(
+              `INSERT INTO audit_log (id, occurred_at, action, actor, target, ip_address, details)
+               VALUES ($1, now(), $2, $3, $4, $5, $6::jsonb)`,
+              [crypto.randomUUID(), action, actor.username, id,
+                JSON.stringify({ playerCode: row.player_code || null, reason })]);
+          };
+          await audit("SESSION_DELETE_REQUESTED");
+          const result = await client.query(
+            "DELETE FROM assessment_sessions WHERE id = $1 RETURNING id", [id]);
+          if (!result.rowCount) return false;
+          await audit("SESSION_DELETED");
+          await client.query(
+            "DELETE FROM audit_log WHERE id IN (SELECT id FROM audit_log ORDER BY occurred_at DESC OFFSET 10000)");
+          return true;
         });
-        const deleted = await query(env, "DELETE FROM assessment_sessions WHERE id = $1 RETURNING id", [id]);
-        if (!deleted.rowCount) return json(404, { error: "Not found" }, origin);
-        await auth.recordAudit("SESSION_DELETED", actor.username, id, request, {
-          playerCode: row.player_code, reason
-        });
+        if (!deleted) return json(404, { error: "Not found" }, origin);
         return json(200, { ok: true, id, deleted: true }, origin);
       } catch (error) {
         return authFailure(error, "Session deletion failed", origin);
