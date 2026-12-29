@@ -131,7 +131,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     assert.equal(logged.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05").at(-1).itemId, room.checkingTrial.itemId);
   }
   if (roomNumber === 7) {
-    assert.equal(room.taskVersion, "1.20.0");
+    assert.equal(room.taskVersion, "1.23.0");
     assert.equal(room.expectedOption, null, "Room 07 must not define a correct social interpretation");
     assert.equal(room.cue.material.color.getHex(), 0x89919a, "Room 07 must not display a correct-answer cue");
     assert.equal(room.socialCueSchedule.length, 12);
@@ -254,7 +254,7 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 27);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.20.0", "1.21.0", "1.22.0", "1.7.0", "1.8.0", "1.9.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.21.0", "1.22.0", "1.23.0", "1.7.0", "1.8.0", "1.9.0"]);
 assert.ok(logged.filter(event => ["ROOM_09", "ROOM_10"].includes(event.roomId) && event.taskVersion).every(event => event.taskVersion === "1.17.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
@@ -278,6 +278,11 @@ assert.equal(room9SeedA.sustainedAttentionSchedule.filter(trial => !trial.noGo).
 assert.equal(room9SeedA.sustainedAttentionSchedule[0].noGo, false, "Room 09 must start on a target trial");
 assert.ok(room9SeedA.sustainedAttentionSchedule.every((trial, index, schedule) => !(trial.noGo && index > 0 && schedule[index - 1].noGo)), "Room 09 non-target trials must not be adjacent");
 assert.deepEqual([0, 1, 2].map(option => room9SeedA.sustainedAttentionSchedule.filter(trial => !trial.noGo && trial.expectedOption === option).length), [8, 8, 8], "Room 09 target colors must stay balanced");
+const room7SeedA = new AssessmentRoom(scene, tracker, 7, { seed: "REPRO-SEED" });
+const room7SeedB = new AssessmentRoom(scene, tracker, 7, { seed: "REPRO-SEED" });
+const room7SeedC = new AssessmentRoom(scene, tracker, 7, { seed: "OTHER-SEED" });
+assert.deepEqual(room7SeedA.socialCueSchedule, room7SeedB.socialCueSchedule, "the same seed must reproduce Room 07 scenario order");
+assert.notDeepEqual(room7SeedA.socialCueSchedule, room7SeedC.socialCueSchedule, "a different seed must change Room 07 scenario order");
 const room10SeedA = new AssessmentRoom(scene, tracker, 10, { seed: "REPRO-SEED" });
 const room10SeedB = new AssessmentRoom(scene, tracker, 10, { seed: "REPRO-SEED" });
 const room10SeedC = new AssessmentRoom(scene, tracker, 10, { seed: "OTHER-SEED" });
