@@ -721,7 +721,7 @@ export class AssessmentRoom {
     }
     if (this.dividedAttentionPhase === "secondary_only") this.secondaryPhase = 1;
     if (this.secondaryPhase === 0) {
-      this.primaryResponse = { selectedOption, correct: selectedOption === this.expectedOption, responseLatencyMs };
+      this.primaryResponse = { selectedOption, correct: selectedOption === this.expectedOption, responseLatencyMs: primaryResponseLatencyMs };
       this.responses.push({ trialIndex: this.trialIndex + 1, phase: "primary", ...this.primaryResponse });
       this.tracker.log("ASSESSMENT_RESPONSE", {
         roomId: this.roomId, investigationArea: this.spec.investigationArea,
