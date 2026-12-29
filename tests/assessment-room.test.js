@@ -392,6 +392,11 @@ assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.mis
 assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.scoringStatus, "not_scored");
 assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.dataType, "participant_self_report");
 assert.deepEqual(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.items.map(item => item.domain), ["fatigue", "perceived_stress", "recent_sleep_quality", "current_physical_discomfort", "perceived_environmental_noise", "motivation_to_continue"]);
+assert.match(report.specialistReportFa.contextAndConfounders.room08SelfReportNote, /خوداظهاری شرکت‌کننده/);
+assert.ok(!report.specialistReportFa.contextAndConfounders.notCollected.some(item => item.includes("خستگی") || item.includes("خواب") || item.includes("استرس")), "room 08 self-reports must not be described as uncollected");
+const room08Guide = report.specialistReportFa.specialistReviewGuide.rooms.find(room => room.roomId === "ROOM_08");
+assert.ok(room08Guide.observations.some(item => item.includes("خوداظهاری زمینه‌ای")));
+assert.ok(report.specialistReportEn.specialistReviewGuide.rooms.find(room => room.roomId === "ROOM_08").observations.some(item => item.includes("Self-reported context")));
 
 const duplicateSelfReportSummary = SpecialistReport.build({
   events: [
