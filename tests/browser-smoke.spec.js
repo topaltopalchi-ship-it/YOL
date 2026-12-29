@@ -296,6 +296,7 @@ test("specialist signs in with an individual server account and reads a remote r
               title: "YOL Specialist Assessment Report", purpose: "Structured descriptive observations.",
               interpretationBoundary: "This report is not a diagnosis.", scopeLimitations: ["Prototype only."],
               observedBehavior: "Descriptive task results.", roomObservations: [],
+              crossRoomSummary: { roomsWithSufficientDataCount: 1, roomsNotObservedCount: 19, roomsIncompleteCount: 0, roomsWithUnknownTrialPlanCount: 0, roomsWithDuplicateOutcomeEventsCount: 1, duplicateOutcomeEventCount: 2 },
               assessmentRooms: {
                 ROOM_01: { investigationArea: "response_selection_inhibition", responseCount: 4, correctResponses: 3, meanResponseLatencyMs: 520, completionStatus: "completed" },
                 ROOM_05: { responseCount: 12, repeatedCheckingSummary: { textExportMarker: "ROOM05_CHECKING_EXPORT_INCLUDED" }, completionStatus: "completed" },
@@ -330,6 +331,12 @@ test("specialist signs in with an individual server account and reads a remote r
   await page.locator('[data-remote-session="REMOTE-SESSION-01"]').click();
   await expect(page.locator("#reportCard")).toBeVisible();
   await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-01");
+  await expect(page.locator("#reportCard")).toContainText("اتاق‌های دارای داده کافی برای بازبینی توصیفی");
+  await expect(page.locator("#reportCard")).toContainText("اتاق‌های مشاهده‌نشده");
+  await expect(page.locator("#reportCard")).toContainText("اتاق‌های ناتمام");
+  await expect(page.locator("#reportCard")).toContainText("اتاق‌های با تعداد نوبت نامشخص");
+  await expect(page.locator("#reportCard")).toContainText("اتاق‌های دارای رویداد تکراری");
+  await expect(page.locator("#reportCard")).toContainText("مجموع رویدادهای تکراری");
   await expect(page.locator("#reportCard")).toContainText("گزارش توصیفی ۲۰ اتاق");
   await expect(page.locator("#reportCard")).toContainText("توجه تقسیم‌شده");
   await expect(page.locator("#reportCard")).toContainText("انعطاف‌پذیری شناختی");
