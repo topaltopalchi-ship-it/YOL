@@ -114,7 +114,13 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     const optionUnknown = room.objects.ASSESSMENT_OPTION_UNKNOWN.position;
     assert.ok(Math.abs(optionA.x) <= 0.6 && Math.abs(optionB.x) <= 0.6 && Math.abs(optionC.x) <= 0.6 && Math.abs(optionUnknown.x) <= 0.6, "Room 01 mobile options must fit within the portrait screen width");
     assert.notEqual(optionA.y, optionC.y, "Room 01 mobile options must use two visible rows");
-    assert.equal(room.taskVersion, "1.16.0");
+    assert.equal(room.taskVersion, "1.27.0");
+    assert.equal(room.responseSelectionSchedule.length, 20);
+    assert.equal(room.responseSelectionSchedule.filter(trial => trial.noGo).length, 5);
+    assert.equal(room.responseSelectionSchedule.filter(trial => !trial.noGo).length, 15);
+    assert.ok(room.responseSelectionSchedule.every((trial, index, schedule) => !(trial.noGo && schedule[index - 1]?.noGo)), "Room 01 no-go trials must not be adjacent");
+    const repeatedRoom = new AssessmentRoom(scene, tracker, 1, { seed: room.assessmentSeed });
+    assert.deepEqual(repeatedRoom.responseSelectionSchedule, room.responseSelectionSchedule, "Room 01 schedule must reproduce from the same seed");
   }
   if (roomNumber === 10) {
     assert.equal(room.taskVersion, "1.25.0");
