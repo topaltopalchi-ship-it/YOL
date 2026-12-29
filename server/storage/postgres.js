@@ -306,6 +306,11 @@ export class PostgresStorage {
     });
   }
 
+  async deleteSession(id) {
+    const result = await this.pool.query("DELETE FROM assessment_sessions WHERE id = $1 RETURNING id", [id]);
+    return result.rowCount > 0;
+  }
+
   async getSession(id) {
     const result = await this.pool.query("SELECT * FROM assessment_sessions WHERE id = $1", [id]);
     return mapSession(result.rows[0]);
