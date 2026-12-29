@@ -359,6 +359,29 @@ try {
   assert.equal("events" in listedSmoke, false);
   assert.equal("analysis" in listedSmoke, false);
 
+  const clinicianDeleteDenied = await request("/api/sessions/smoke-session?reason=privacy%20request", {
+    method: "DELETE",
+    headers: { Authorization: clinicianAuthorization }
+  });
+  assert.equal(clinicianDeleteDenied.status, 403, "clinicians must not delete stored sessions");
+
+  const missingDeleteReason = await request("/api/sessions/smoke-session", {
+    method: "DELETE",
+    headers: { Authorization: adminAuthorization }
+  });
+  assert.equal(missingDeleteReason.status, 400, "session deletion must require a reason");
+
+  const deletedSession = await request("/api/sessions/smoke-session?reason=Test%20record%20cleanup", {
+    method: "DELETE",
+    headers: { Authorization: adminAuthorization }
+  });
+  assert.equal(deletedSession.status, 200);
+  assert.deepEqual(await deletedSession.json(), { ok: true, id: "smoke-session", deleted: true });
+  const deletedSessionLookup = await request("/api/sessions/smoke-session", {
+    headers: { Authorization: adminAuthorization }
+  });
+  assert.equal(deletedSessionLookup.status, 404);
+
   const seededSessions = Array.from({ length: 5000 }, (_, index) => ({
     id: "retention-" + index,
     playerCode: "PLAYER-RETENTION",
