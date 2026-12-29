@@ -148,14 +148,21 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     assert.equal(room.getTaskType(), "INTEGRATED_CONSISTENCY_CHECK");
   }
   if (roomNumber === 4) {
-    assert.equal(room.taskVersion, "1.22.0");
+    assert.equal(room.taskVersion, "1.30.0");
     assert.equal(room.getTaskType(), "ROUTE_COST_COMPARISON");
     assert.equal(room.cue.material.color.getHex(), 0x89919a);
-    assert.equal(room.routeCosts.length, 3);
+    assert.equal(room.routeCostSchedule.length, 12);
+    assert.ok(room.routeCostSchedule.every(costs => costs.length === 3 && new Set(costs).size === 3), "each route trial must have three distinct displayed costs");
+    assert.ok(room.routeCostSchedule.every(costs => costs.filter(cost => cost === Math.min(...costs)).length === 1), "each route trial must have one unambiguous lowest-cost option");
+    const sameSeedRoom = new AssessmentRoom(scene, tracker, 4, { seed: room.assessmentSeed });
+    assert.deepEqual(sameSeedRoom.routeCostSchedule, room.routeCostSchedule, "Room 04 route order must reproduce from the same seed");
   }
   if (roomNumber === 5) {
     assert.equal(room.taskVersion, "1.21.0");
     assert.equal(room.checkingSchedule.length, 12);
+    const sameSeedRoom = new AssessmentRoom(scene, tracker, 5, { seed: room.assessmentSeed });
+    assert.deepEqual(sameSeedRoom.checkingSchedule, room.checkingSchedule, "Room 05 item order must reproduce from the same seed");
+    assert.equal(new Set(room.checkingSchedule.map(item => item.itemId)).size, 12, "Room 05 must present every factual item exactly once");
     assert.equal(room.expectedOption, room.checkingTrial.expectedOption);
     assert.equal(room.cue.material.color.getHex(), 0x89919a, "Room 05 must not reveal the correct answer through cue color");
   }
@@ -287,7 +294,7 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 27);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.13.0", "1.14.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.21.0", "1.22.0", "1.23.0", "1.24.0", "1.25.0", "1.26.0", "1.27.0", "1.28.0", "1.29.0", "1.7.0", "1.8.0", "1.9.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.13.0", "1.14.0", "1.17.0", "1.18.0", "1.19.0", "1.21.0", "1.22.0", "1.23.0", "1.24.0", "1.25.0", "1.26.0", "1.27.0", "1.28.0", "1.29.0", "1.30.0", "1.7.0", "1.8.0", "1.9.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_09" && event.taskVersion).every(event => event.taskVersion === "1.17.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_10" && event.taskVersion).every(event => event.taskVersion === "1.25.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
@@ -401,6 +408,11 @@ assert.equal(report.assessmentRoomSummary.ROOM_10.sameSessionChoiceConsistencySu
 assert.equal(report.assessmentRoomSummary.ROOM_10.sameSessionChoiceConsistencySummary.perItem.length, 6);
 assert.ok(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.totalRecheckCount, 12);
+assert.equal(report.assessmentRoomSummary.ROOM_04.taskVersion, "1.30.0");
+assert.ok(report.assessmentRoomSummary.ROOM_04.routeCostComparisonSummary);
+assert.equal(report.assessmentRoomSummary.ROOM_04.routeCostComparisonSummary.trialCount, 12);
+assert.equal(report.assessmentRoomSummary.ROOM_04.routeCostComparisonSummary.responseCount, 12);
+assert.ok(report.assessmentRoomSummary.ROOM_04.routeCostComparisonSummary.perTrial.every(item => Array.isArray(item.routeCosts) && item.routeCosts.length === 3 && item.minimumCost === Math.min(...item.routeCosts)));
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.itemCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.unknownResponseCount, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_05.repeatedCheckingSummary.scoredResponseCount, 11);
@@ -586,6 +598,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.perseve
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangeAccuracyRate, 0.333);
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangeResponseSwitchRate, 0.667);
 assert.ok(logged.some(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05"));
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.roomId === "ROOM_04").every(event => Array.isArray(event.routeCosts) && event.routeCosts.length === 3), true);
 assert.equal(report.assessmentRoomSummary.ROOM_05.recheckCount, 12);
 assert.ok(report.assessmentRoomSummary.ROOM_14.taskTypes.includes("RESPONSE_LATENCY"));
 assert.equal(report.assessmentRoomSummary.ROOM_14.prematureResponseCount, 1);
