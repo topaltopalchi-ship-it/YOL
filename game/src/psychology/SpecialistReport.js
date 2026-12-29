@@ -278,7 +278,22 @@ export class SpecialistReport {
           const secondary = phaseResponses.filter(event => event.taskType === "DIVIDED_ATTENTION_SECONDARY");
           const rate = list => list.length ? Math.round(list.filter(event => event.correct === true).length / list.length * 1000) / 1000 : null;
           const mean = list => { const values = list.map(event => Number(event.responseLatencyMs)).filter(isValidLatency); return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null; };
-          return [phase, { trialCount: startedTrials.filter(event => event.dividedAttentionPhase === phase).length, primaryResponseCount: primary.length, secondaryResponseCount: secondary.length, primaryAccuracyRate: rate(primary), secondaryAccuracyRate: rate(secondary), primaryMeanLatencyMs: mean(primary), secondaryMeanLatencyMs: mean(secondary) }];
+          const trialCount = startedTrials.filter(event => event.dividedAttentionPhase === phase).length;
+          const primaryExpectedResponseCount = phase === "primary_only" || phase === "dual" ? trialCount : 0;
+          const secondaryExpectedResponseCount = phase === "secondary_only" || phase === "dual" ? trialCount : 0;
+          return [phase, {
+            trialCount,
+            primaryExpectedResponseCount,
+            primaryResponseCount: primary.length,
+            primaryMissingResponseCount: Math.max(0, primaryExpectedResponseCount - primary.length),
+            secondaryExpectedResponseCount,
+            secondaryResponseCount: secondary.length,
+            secondaryMissingResponseCount: Math.max(0, secondaryExpectedResponseCount - secondary.length),
+            primaryAccuracyRate: rate(primary),
+            secondaryAccuracyRate: rate(secondary),
+            primaryMeanLatencyMs: mean(primary),
+            secondaryMeanLatencyMs: mean(secondary)
+          }];
         }));
         const primaryBase = phaseStats.primary_only.primaryAccuracyRate;
         const primaryDual = phaseStats.dual.primaryAccuracyRate;
