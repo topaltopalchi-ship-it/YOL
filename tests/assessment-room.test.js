@@ -483,6 +483,11 @@ assert.equal(multiOutcomeKeyReport.assessmentRoomSummary.ROOM_18.dataSufficiency
 assert.equal(multiOutcomeKeyReport.assessmentRoomSummary.ROOM_18.dataSufficiency.recordedOutcomeCount, 4);
 assert.equal(multiOutcomeKeyReport.assessmentRoomSummary.ROOM_18.dataSufficiency.duplicateOutcomeEventCount, 0);
 assert.equal(report.specialistReportEn.crossRoomSummary.roomsWithSufficientDataCount, 20);
+assert.equal(report.specialistReportEn.crossRoomSummary.roomsNotObservedCount, 0);
+assert.equal(report.specialistReportEn.crossRoomSummary.roomsIncompleteCount, 0);
+assert.equal(report.specialistReportEn.crossRoomSummary.roomsWithUnknownTrialPlanCount, 0);
+assert.equal(report.specialistReportEn.crossRoomSummary.roomsWithDuplicateOutcomeEventsCount, 0);
+assert.equal(report.specialistReportEn.crossRoomSummary.duplicateOutcomeEventCount, 0);
 assert.equal(report.specialistReportEn.crossRoomSummary.accuracyPercent, null);
 assert.equal(report.specialistReportEn.crossRoomSummary.accuracyStatus, "not_aggregated_across_heterogeneous_tasks");
 assert.match(report.specialistReportEn.crossRoomSummary.accuracyScopeNote, /not calculated/i);
