@@ -331,12 +331,12 @@ test("specialist signs in with an individual server account and reads a remote r
   await page.locator('[data-remote-session="REMOTE-SESSION-01"]').click();
   await expect(page.locator("#reportCard")).toBeVisible();
   await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-01");
-  await expect(page.locator("#reportCard")).toContainText("اتاق‌های دارای داده کافی برای بازبینی توصیفی");
+  await expect(page.locator("#reportCard")).toContainText("اتاق‌های دارای داده کافی");
   await expect(page.locator("#reportCard")).toContainText("اتاق‌های مشاهده‌نشده");
   await expect(page.locator("#reportCard")).toContainText("اتاق‌های ناتمام");
-  await expect(page.locator("#reportCard")).toContainText("اتاق‌های با تعداد نوبت نامشخص");
+  await expect(page.locator("#reportCard")).toContainText("اتاق‌های با برنامه نامشخص");
   await expect(page.locator("#reportCard")).toContainText("اتاق‌های دارای رویداد تکراری");
-  await expect(page.locator("#reportCard")).toContainText("مجموع رویدادهای تکراری");
+  await expect(page.locator("#reportCard")).toContainText("کل رویدادهای تکراری");
   await expect(page.locator("#reportCard")).toContainText("گزارش توصیفی ۲۰ اتاق");
   await expect(page.locator("#reportCard")).toContainText("توجه تقسیم‌شده");
   await expect(page.locator("#reportCard")).toContainText("انعطاف‌پذیری شناختی");
