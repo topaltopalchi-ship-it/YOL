@@ -633,6 +633,29 @@ assert.equal(
 );
 assert.equal(missingStimulusTimingReport.assessmentRoomSummary.ROOM_14.meanStimulusDelayMs, null);
 
+const responseClassificationReport = SpecialistReport.build({
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_15", roomName: "Response inhibition" },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_15", correct: true, responseType: "go_hit" },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_15", correct: false, responseType: "commission_error_on_no_go" },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_15", correct: null, responseType: "unscored_preference" },
+    { type: "ASSESSMENT_NO_RESPONSE", roomId: "ROOM_15", correct: true, responseType: "correct_withholding" },
+    { type: "ASSESSMENT_NO_RESPONSE", roomId: "ROOM_15", correct: false, responseType: "omitted_go_response" },
+    { type: "ASSESSMENT_NO_RESPONSE", roomId: "ROOM_15", correct: null, responseType: "omitted_response_timeout" },
+    { type: "ROOM_COMPLETED", roomId: "ROOM_15" }
+  ]
+});
+const room15Classification = responseClassificationReport.assessmentRoomSummary.ROOM_15;
+assert.equal(room15Classification.noResponseEventCount, 3);
+assert.equal(room15Classification.withheldResponses, 1);
+assert.equal(room15Classification.omittedGoResponseCount, 1);
+assert.equal(room15Classification.unscoredTimeoutCount, 1);
+assert.equal(room15Classification.correctResponses, 2);
+assert.equal(room15Classification.incorrectResponses, 2);
+assert.equal(room15Classification.unscoredResponses, 2);
+assert.equal(responseClassificationReport.crossRoomSummary.noResponseEventCount, 3);
+assert.equal(responseClassificationReport.crossRoomSummary.accuracyScopeNote.includes("not be interpreted as a standardized"), true);
+
 const invalidResponseLatencyReport = SpecialistReport.build({
   events: [
     { type: "ROOM_ENTER", roomId: "ROOM_14", roomName: "Response latency" },
