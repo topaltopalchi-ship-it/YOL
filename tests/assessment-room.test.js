@@ -400,6 +400,18 @@ assert.equal(report.assessmentRoomSummary.ROOM_03.dataSufficiency.expectedOutcom
 assert.equal(report.assessmentRoomSummary.ROOM_03.dataSufficiency.recordedOutcomeCount, 27);
 assert.equal(report.assessmentRoomSummary.ROOM_18.dataSufficiency.expectedOutcomeCount, 24);
 assert.equal(report.assessmentRoomSummary.ROOM_18.dataSufficiency.recordedOutcomeCount, 24);
+const malformedTrialMetadataReport = SpecialistReport.build({
+  playerCode: "PLAYER-MALFORMED-TRIALS",
+  sessionId: "malformed-trial-metadata",
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_01" },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_01", trialIndex: 1, trialCount: null },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_01", trialIndex: 1.5, trialCount: 0 }
+  ]
+});
+assert.equal(malformedTrialMetadataReport.assessmentRoomSummary.ROOM_01.dataSufficiency.status, "unknown_planned_trials");
+assert.equal(malformedTrialMetadataReport.assessmentRoomSummary.ROOM_01.dataSufficiency.plannedTrialCount, null);
+assert.equal(malformedTrialMetadataReport.assessmentRoomSummary.ROOM_01.dataSufficiency.startedTrialCount, 1);
 assert.equal(report.specialistReportEn.crossRoomSummary.roomsWithSufficientDataCount, 20);
 const partialEvents = logged.filter(event => event.roomId === "ROOM_05" && !["ROOM_COMPLETED", "ASSESSMENT_RESPONSE", "ASSESSMENT_NO_RESPONSE"].includes(event.type));
 const partialReport = SpecialistReport.build({ playerCode: "PLAYER-PARTIAL", sessionId: "partial-smoke", events: partialEvents.map((event, eventIndex) => ({ ...event, eventIndex, elapsedMs: eventIndex * 100 })) });
