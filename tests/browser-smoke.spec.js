@@ -162,7 +162,7 @@ test("desktop browser smoke test", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("mobile touch UI smoke test", async ({ browser }) => {
+test("mobile Room 01 keeps every signal and response visible and completes all 12 trials", async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -182,19 +182,56 @@ test("mobile touch UI smoke test", async ({ browser }) => {
   await expect(page.locator("#pg-touch-interact")).toBeVisible();
   await expect(page.locator("#pg-title")).toContainText("Assessment 01");
 
-  const firstTrial = await page.evaluate(() => window.psychGame?.getAssessmentState?.());
-  expect(firstTrial?.roomNumber).toBe(1);
-  expect(firstTrial?.noGo).toBe(false);
-  const targetId = OPTION_IDS[firstTrial.expectedOption] || OPTION_IDS[0];
-  const screenPoint = await page.evaluate(id => window.psychGame?.getObjectScreenPosition?.(id) || null, targetId);
-  expect(screenPoint, "expected response must be positioned on the mobile screen").not.toBeNull();
-  await page.touchscreen.tap(screenPoint.x, screenPoint.y);
-  await page.waitForFunction(
-    previous => window.psychGame?.getAssessmentState?.()?.trialIndex > previous,
-    firstTrial.trialIndex,
-    { timeout: 5000 }
-  );
+  const assertAllSixTargetsFit = async (width, height) => {
+    const ids = [
+      "ROOM_01_SIGNAL_0", "ROOM_01_SIGNAL_1", "ROOM_01_SIGNAL_2",
+      "ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"
+    ];
+    const points = await page.evaluate(targetIds =>
+      targetIds.map(id => ({ id, point: window.psychGame?.getObjectScreenPosition?.(id) || null })),
+      ids
+    );
+    for (const { id, point } of points) {
+      expect(point, `${id} must be projected inside the phone viewport`).not.toBeNull();
+      expect(point.x, `${id} must not be clipped horizontally`).toBeGreaterThan(18);
+      expect(point.x, `${id} must not be clipped horizontally`).toBeLessThan(width - 18);
+      expect(point.y, `${id} must not be clipped vertically`).toBeGreaterThan(18);
+      expect(point.y, `${id} must not be clipped vertically`).toBeLessThan(height - 18);
+    }
+  };
 
+  await assertAllSixTargetsFit(390, 844);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await assertAllSixTargetsFit(360, 800);
+
+  const observedNoGoTrials = [];
+  for (let expectedTrial = 0; expectedTrial < 12; expectedTrial += 1) {
+    const state = await page.evaluate(() => window.psychGame?.getAssessmentState?.());
+    expect(state?.roomNumber).toBe(1);
+    expect(state?.trialIndex).toBe(expectedTrial);
+    const shouldBeNoGo = [3, 7, 11].includes(expectedTrial);
+    expect(state?.noGo).toBe(shouldBeNoGo);
+    if (shouldBeNoGo) {
+      observedNoGoTrials.push(expectedTrial + 1);
+    } else {
+      const targetId = OPTION_IDS[state.expectedOption];
+      const screenPoint = await page.evaluate(id => window.psychGame?.getObjectScreenPosition?.(id) || null, targetId);
+      expect(screenPoint, `${targetId} must remain tappable on trial ${expectedTrial + 1}`).not.toBeNull();
+      await page.touchscreen.tap(screenPoint.x, screenPoint.y);
+    }
+    await page.waitForFunction(
+      previous => window.psychGame?.getAssessmentState?.()?.trialIndex > previous,
+      expectedTrial,
+      { timeout: 5000 }
+    );
+  }
+
+  const finalState = await page.evaluate(() => window.psychGame?.getAssessmentState?.());
+  expect(finalState?.trialIndex).toBe(12);
+  expect(finalState?.completed).toBe(true);
+  expect(observedNoGoTrials).toEqual([4, 8, 12]);
+  expect(finalState?.responseTypes.filter(response => response.responseType === "correct_withholding").map(response => response.trialIndex)).toEqual([4, 8, 12]);
+  expect(finalState?.responseTypes).toHaveLength(12);
   expect(errors).toEqual([]);
   await context.close();
 });
