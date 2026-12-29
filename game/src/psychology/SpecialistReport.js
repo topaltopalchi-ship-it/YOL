@@ -109,16 +109,19 @@ export class SpecialistReport {
       String(event?.type || "").includes("CHOICE") || String(event?.type || "").includes("EXIT_CHECKED") || event?.type === "ASSESSMENT_RESPONSE"
     );
     const roomDurations = Object.fromEntries(Object.entries(rooms).map(([id, room]) => [id, room.durationMs]));
-    const completedRooms = Object.entries(rooms).filter(([, room]) => room.completed > 0).map(([id]) => id);
     const lastEvent = events[events.length - 1];
     const firstDecision = decisionEvents[0];
     const expectedRooms = Array.from({ length: 20 }, (_, index) => `ROOM_${String(index + 1).padStart(2, "0")}`);
-    const observedRooms = expectedRooms.filter((roomId) => rooms[roomId]);
+    const unexpectedRoomIds = Object.keys(rooms).filter((roomId) => !expectedRooms.includes(roomId)).sort();
+    const observedPath = path.filter((roomId) => expectedRooms.includes(roomId));
+    const completedRooms = expectedRooms.filter((roomId) => rooms[roomId]?.completed > 0);
+    const observedRooms = expectedRooms.filter((roomId) => Boolean(rooms[roomId]));
     const missingRooms = expectedRooms.filter((roomId) => !rooms[roomId]);
     const dataQuality = {
       expectedRooms,
       observedRooms,
       missingRooms,
+      unexpectedRoomIds,
       completeRoomCount: completedRooms.length,
       eventCount: events.length,
       hasDecisionLatency: events.some((event) => isValidLatency(event?.reactionTimeMs) || isValidLatency(event?.responseLatencyMs)),
@@ -826,7 +829,7 @@ export class SpecialistReport {
         completedRoomCount: completedRooms.length,
         expectedRoomCount: 20
       },
-      roomSequence: path,
+      roomSequence: observedPath,
       crossRoomSummary,
       completedRooms,
       missingRooms,
@@ -899,7 +902,7 @@ export class SpecialistReport {
         completedRoomCount: completedRooms.length,
         expectedRoomCount: 20
       },
-      roomSequence: path,
+      roomSequence: observedPath,
       completedRooms,
       missingRooms,
       crossRoomSummary,
@@ -953,7 +956,7 @@ export class SpecialistReport {
       decisionCount: decisionEvents.length,
       timeToFirstDecisionMs: Number.isFinite(firstDecision?.elapsedMs) ? firstDecision.elapsedMs : null,
       completedRooms,
-      path,
+      path: observedPath,
       roomDurations,
       lookSummary,
       repeatedInteractions,
