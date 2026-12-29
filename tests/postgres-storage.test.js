@@ -18,6 +18,10 @@ const admin = "test-admin-" + suffix;
 const clinician = "test-clinician-" + suffix;
 const patientCode = "PT-" + suffix.toUpperCase();
 const sessionId = "session-" + suffix;
+const rollbackSessionId = "rollback-session-" + suffix;
+const failTrigger = "ci_fail_delete_audit_" + suffix;
+const failFunction = failTrigger + "_fn";
+let failTriggerCreated = false;
 const tokenHash = createHash("sha256").update(randomUUID()).digest("hex");
 const auditActor = "postgres-test-" + suffix;
 
@@ -75,6 +79,35 @@ try {
   assert.equal(deletionAudit.some(item => item.action === "SESSION_DELETE_REQUESTED" && item.target === sessionId), true);
   assert.equal(deletionAudit.some(item => item.action === "SESSION_DELETED" && item.target === sessionId), true);
 
+  await storage.upsertSession({
+    id: rollbackSessionId, playerCode: patientCode, completed: true,
+    report: { sessionId: rollbackSessionId, playerCode: patientCode, events: [] }
+  });
+  await pool.query(`CREATE FUNCTION ${failFunction}() RETURNS trigger LANGUAGE plpgsql AS $
+    BEGIN
+      IF NEW.action = 'SESSION_DELETED' AND NEW.target = '${rollbackSessionId}' THEN
+        RAISE EXCEPTION 'intentional CI audit failure';
+      END IF;
+      RETURN NEW;
+    END $`);
+  await pool.query(`CREATE TRIGGER ${failTrigger} BEFORE INSERT ON audit_log
+    FOR EACH ROW EXECUTE FUNCTION ${failFunction}()`);
+  failTriggerCreated = true;
+  const failedDeletion = await storage.deleteSessionWithAudit(rollbackSessionId, {
+    actor: "admin", requestIp: "127.0.0.1", reason: "Rollback test failure"
+  }).then(() => null, error => error);
+  assert.ok(failedDeletion, "Expected audit failure to reject the deletion transaction");
+  assert.equal(await storage.getSession(rollbackSessionId) !== null, true,
+    "Session must remain when the second audit insert fails");
+  const rolledBackEvents = await pool.query(
+    "SELECT action FROM audit_log WHERE target = $1 AND action IN ('SESSION_DELETE_REQUESTED','SESSION_DELETED')",
+    [rollbackSessionId]);
+  assert.equal(rolledBackEvents.rowCount, 0,
+    "Both audit events must roll back when the deletion transaction fails");
+  await pool.query(`DROP TRIGGER ${failTrigger} ON audit_log`);
+  await pool.query(`DROP FUNCTION ${failFunction}()`);
+  failTriggerCreated = false;
+
   await storage.createAuthSession({
     tokenHash, username: clinician, createdAt: Date.now(),
     expiresAt: Date.now() + 60_000
@@ -99,8 +132,12 @@ try {
   console.log("PostgreSQL storage integration test passed");
 } finally {
   try {
+    if (failTriggerCreated) {
+      await pool.query(`DROP TRIGGER IF EXISTS ${failTrigger} ON audit_log`).catch(() => {});
+      await pool.query(`DROP FUNCTION IF EXISTS ${failFunction}()`).catch(() => {});
+    }
     await pool.query("DELETE FROM audit_log WHERE actor = $1", [auditActor]);
-    await pool.query("DELETE FROM assessment_sessions WHERE id = $1", [sessionId]);
+    await pool.query("DELETE FROM assessment_sessions WHERE id = ANY($1::text[])", [[sessionId, rollbackSessionId]]);
     await pool.query("DELETE FROM patients WHERE code = $1", [patientCode]);
     await pool.query("DELETE FROM auth_sessions WHERE username = ANY($1::text[])", [[admin, clinician]]);
     await pool.query("DELETE FROM clinicians WHERE username = ANY($1::text[])", [[admin, clinician]]);
