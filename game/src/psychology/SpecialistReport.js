@@ -173,7 +173,8 @@ export class SpecialistReport {
           if (roomNumber === 3) {
             const sequencePosition = Number(outcome.sequencePosition);
             const sequenceLength = Number(startedTrial.sequenceLength);
-            if (!Number.isSafeInteger(sequencePosition) || sequencePosition < 1 ||
+            if (outcome.responseType !== "sequence_recall" ||
+                !Number.isSafeInteger(sequencePosition) || sequencePosition < 1 ||
                 !Number.isSafeInteger(sequenceLength) || sequenceLength < 1 || sequencePosition > sequenceLength) {
               unkeyedOutcomeCount += 1;
               continue;
@@ -235,16 +236,28 @@ export class SpecialistReport {
           const trialResponses = responses.filter(event => Number(event.trialIndex) === Number(trial.trialIndex) && event.responseType === "sequence_recall")
             .sort((a, b) => Number(a.sequencePosition) - Number(b.sequencePosition));
           const sequenceLength = Number(trial.sequenceLength);
-          const validPositions = trialResponses.filter(event => Number.isSafeInteger(Number(event.sequencePosition)) && Number(event.sequencePosition) > 0);
-          const correctCount = trialResponses.filter(event => event.correct === true).length;
-          const complete = Number.isSafeInteger(sequenceLength) && sequenceLength > 0 && validPositions.length === sequenceLength;
+          const validPositions = trialResponses.filter(event =>
+            Number.isSafeInteger(Number(event.sequencePosition)) &&
+            Number(event.sequencePosition) >= 1 &&
+            Number.isSafeInteger(sequenceLength) &&
+            Number(event.sequencePosition) <= sequenceLength
+          );
+          const responsesByPosition = new Map();
+          for (const response of validPositions) {
+            const position = Number(response.sequencePosition);
+            if (!responsesByPosition.has(position)) responsesByPosition.set(position, response);
+          }
+          const uniquePositionResponses = [...responsesByPosition.values()];
+          const correctCount = uniquePositionResponses.filter(event => event.correct === true).length;
+          const complete = Number.isSafeInteger(sequenceLength) && sequenceLength > 0 && uniquePositionResponses.length === sequenceLength;
           return {
             trialIndex: trial.trialIndex ?? null,
             sequenceLength: Number.isSafeInteger(sequenceLength) ? sequenceLength : null,
             responseCount: trialResponses.length,
+            duplicatePositionResponseCount: validPositions.length - uniquePositionResponses.length,
             correctPositionCount: correctCount,
-            incorrectPositionCount: trialResponses.filter(event => event.correct === false).length,
-            missingPositionCount: Number.isSafeInteger(sequenceLength) ? Math.max(0, sequenceLength - validPositions.length) : null,
+            incorrectPositionCount: uniquePositionResponses.filter(event => event.correct === false).length,
+            missingPositionCount: Number.isSafeInteger(sequenceLength) ? Math.max(0, sequenceLength - uniquePositionResponses.length) : null,
             fullyCorrect: complete && correctCount === sequenceLength
           };
         });
