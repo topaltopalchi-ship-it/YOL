@@ -86,7 +86,7 @@ export class AssessmentRoom {
     this.roomNumber = Number(roomNumber);
     const requestedSeed = options?.seed ?? tracker?.getSessionId?.();
     this.assessmentSeed = String(requestedSeed ?? `${Date.now()}-${Math.floor(Math.random() * 0xffffffff)}`);
-    this.taskVersion = this.roomNumber === 1 ? "1.27.0" : this.roomNumber === 10 ? "1.25.0" : this.roomNumber === 20 ? "1.24.0" : this.roomNumber === 7 ? "1.23.0" : this.roomNumber === 4 ? "1.22.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber === 8 ? "1.26.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 2 ? "1.28.0" : this.roomNumber === 1 ? "1.27.0" : this.roomNumber === 10 ? "1.25.0" : this.roomNumber === 20 ? "1.24.0" : this.roomNumber === 7 ? "1.23.0" : this.roomNumber === 4 ? "1.22.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber === 8 ? "1.26.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.random = createSeededRandom(`${this.assessmentSeed}:${this.roomId}`);
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
@@ -165,6 +165,14 @@ export class AssessmentRoom {
         if (!hasAdjacentNoGo(trials)) return trials;
       }
       return trials;
+    })() : null;
+    this.selectiveAttentionSchedule = this.roomNumber === 2 ? (() => {
+      const targets = [...Array(6).fill(0), ...Array(6).fill(1), ...Array(6).fill(2)];
+      for (let index = targets.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(this.random() * (index + 1));
+        [targets[index], targets[swapIndex]] = [targets[swapIndex], targets[index]];
+      }
+      return targets;
     })() : null;
     this.sustainedAttentionSchedule = this.roomNumber === 9 ? (() => {
       const shuffle = list => {
@@ -434,8 +442,11 @@ export class AssessmentRoom {
       : this.roomNumber === 12 ? (this.uncertaintyTrial.informationQuality === "insufficient" ? 3 : (this.trialIndex * 2 + 1) % 3)
       : this.roomNumber === 20 ? this.integratedCheckTrial.expectedOption
       : this.roomNumber === 9 ? this.sustainedAttentionTrial.expectedOption
+      : this.roomNumber === 2 ? this.selectiveAttentionSchedule[this.trialIndex]
       : (this.trialIndex * 2 + this.roomNumber) % 3;
     const cueIndex = this.roomNumber === 6 ? this.ambiguityTrial.primaryCueIndex : this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption;
+    this.currentCueIndex = Number.isInteger(cueIndex) ? cueIndex : null;
+    this.currentDistractorIndex = this.roomNumber === 2 ? (cueIndex + 1) % 3 : null;
     const cueColor = this.noGo ? 0x252b32 : (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple") ? 0xf2f2f2 : (preferenceOnly || memoryTask || [4, 5].includes(this.roomNumber) || (this.roomNumber === 6 && this.ambiguityTrial.condition === "insufficient") || (this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient")) ? 0x89919a : COLORS[cueIndex];
     this.cue.material.color.setHex(cueColor);
     if (this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only") this.cue.visible = false;
@@ -467,8 +478,8 @@ export class AssessmentRoom {
       stimulusDelayMs: this.stimulusDelayMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, timingClock: "performance.now" } : {}),
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType, randomizedTrialIndex: this.trialIndex + 1 } : {}),
-      distractorIndex: this.roomNumber === 11 ? (this.flankerCondition === "congruent" ? cueIndex : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null) : null,
-      distractorCondition: this.flankerCondition,
+      distractorIndex: this.roomNumber === 2 ? this.currentDistractorIndex : this.roomNumber === 11 ? (this.flankerCondition === "congruent" ? cueIndex : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null) : null,
+      distractorCondition: this.roomNumber === 2 ? "fixed_incongruent" : this.flankerCondition,
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId, scenarioText: this.consistencyTrial.scenarioText, choiceOptions: [...this.consistencyTrial.options], responseScored: false, preferenceOnly: true } : {}),
       ...(this.flankerCondition ? { distractorCondition: this.flankerCondition } : {}),
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
@@ -606,6 +617,7 @@ export class AssessmentRoom {
       expectedOption: Number.isInteger(this.expectedOption) ? this.expectedOption : null,
       correct,
       responseType,
+      ...(this.roomNumber === 2 ? { centralCueIndex: this.currentCueIndex, distractorIndex: this.currentDistractorIndex, distractorCondition: "fixed_incongruent" } : {}),
       stimulusClass: this.roomNumber === 9 ? "target" : undefined,
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId, scenarioText: this.consistencyTrial.scenarioText, choiceOptions: [...this.consistencyTrial.options], selectedPreference: selectedOption, responseScored: false, preferenceOnly: true } : {}),
       ...(this.neutralRoutePreferenceTrial ? { scenarioId: this.neutralRoutePreferenceTrial.scenarioId, scenarioContext: this.neutralRoutePreferenceTrial.context, routeOptions: [...this.neutralRoutePreferenceTrial.options], formId: this.neutralRoutePreferenceTrial.formId, presentationOrder: this.neutralRoutePreferenceTrial.presentationOrder, selectedPreference: this.neutralRoutePreferenceTrial.presentationOrder === "reversed" ? 2 - selectedOption : selectedOption, responseScored: false } : {}),
