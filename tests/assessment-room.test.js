@@ -221,6 +221,8 @@ assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event
 assert.ok(logged.filter(event => ["ROOM_09", "ROOM_10"].includes(event.roomId) && event.taskVersion).every(event => event.taskVersion === "1.17.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
+assert.ok(logged.filter(event => event.roomId === "ROOM_13" && event.type === "ASSESSMENT_RESPONSE").every(event => event.taskType === "RULE_REVERSAL_ADAPTATION"));
+assert.ok(logged.filter(event => event.roomId === "ROOM_16" && event.type === "ASSESSMENT_TRIAL_STARTED").every(event => Array.isArray(event.routeOptions) && event.routeOptions.length === 3 && typeof event.scenarioContext === "string"));
 assert.ok(logged.filter(event => event.type === "ROOM_ENTER").every(event => typeof event.assessmentSeed === "string" && event.assessmentSeed.length > 0), "every room enter event must record the assessment seed");
 const seededRoomA = new AssessmentRoom(scene, tracker, 15, { seed: "REPRO-SEED" });
 const seededRoomB = new AssessmentRoom(scene, tracker, 15, { seed: "REPRO-SEED" });
