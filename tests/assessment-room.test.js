@@ -408,6 +408,20 @@ const report = SpecialistReport.build({
   events: logged.map((event, eventIndex) => ({ ...event, eventIndex, elapsedMs: eventIndex * 100 }))
 });
 assert.equal(report.dataQuality.expectedRooms.length, 20);
+const unexpectedRoomReport = SpecialistReport.build({
+  playerCode: "PLAYER-UNEXPECTED-ROOM",
+  sessionId: "unexpected-room-test",
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_21", elapsedMs: 0 },
+    { type: "ROOM_COMPLETED", roomId: "ROOM_21", elapsedMs: 500 }
+  ]
+});
+assert.deepEqual(unexpectedRoomReport.dataQuality.unexpectedRoomIds, ["ROOM_21"]);
+assert.equal(unexpectedRoomReport.dataQuality.completeRoomCount, 0);
+assert.equal(unexpectedRoomReport.crossRoomSummary.completedRoomCount, 0);
+assert.deepEqual(unexpectedRoomReport.path, []);
+assert.deepEqual(unexpectedRoomReport.specialistReportFa.roomSequence, []);
+assert.equal(unexpectedRoomReport.dataQuality.missingRooms.length, 20);
 assert.equal(report.specialistReportEn.language, "en");
 assert.equal(report.specialistReportEn.roomObservations.length, 20);
 assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 355);
