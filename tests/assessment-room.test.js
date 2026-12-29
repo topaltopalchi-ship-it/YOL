@@ -748,6 +748,26 @@ const room18MissingPhases = room18MissingResponseReport.assessmentRoomSummary.RO
 assert.equal(room18MissingPhases.secondary_only.secondaryResponseCount, 5);
 assert.equal(room18MissingPhases.secondary_only.secondaryMissingResponseCount, 1, "Room 18 must expose a missing secondary response without scoring it as incorrect");
 assert.equal(room18MissingPhases.secondary_only.secondaryAccuracyRate, 1, "Room 18 accuracy must use recorded responses only, not missing responses");
+const missingDualTrialIndex = logged.find(event => event.roomId === "ROOM_18" && event.type === "ASSESSMENT_TRIAL_STARTED" && event.dividedAttentionPhase === "dual")?.trialIndex;
+assert.ok(Number.isInteger(missingDualTrialIndex), "Room 18 missing dual-response fixture must identify a dual-task trial");
+const room18EventsWithoutDualResponses = logged.filter(event => !(
+  event.roomId === "ROOM_18" &&
+  event.type === "ASSESSMENT_RESPONSE" &&
+  event.trialIndex === missingDualTrialIndex &&
+  ["DIVIDED_ATTENTION_PRIMARY", "DIVIDED_ATTENTION_SECONDARY"].includes(event.taskType)
+));
+const room18DualMissingResponseReport = SpecialistReport.build({
+  playerCode: "PLAYER-ROOM18-DUAL-MISSING",
+  sessionId: "room18-dual-missing-response-test",
+  events: room18EventsWithoutDualResponses
+});
+const room18DualMissing = room18DualMissingResponseReport.assessmentRoomSummary.ROOM_18.dividedAttentionSummary.phases.dual;
+assert.equal(room18DualMissing.primaryResponseCount, 5);
+assert.equal(room18DualMissing.primaryMissingResponseCount, 1, "Room 18 must expose a missing primary response in a dual-task trial");
+assert.equal(room18DualMissing.secondaryResponseCount, 5);
+assert.equal(room18DualMissing.secondaryMissingResponseCount, 1, "Room 18 must expose a missing secondary response in a dual-task trial");
+assert.equal(room18DualMissing.primaryAccuracyRate, 1, "Missing primary responses must not be scored as incorrect");
+assert.equal(room18DualMissing.secondaryAccuracyRate, 1, "Missing secondary responses must not be scored as incorrect");
 const room18StartedTrials = logged.filter(event => event.roomId === "ROOM_18" && event.type === "ASSESSMENT_TRIAL_STARTED");
 for (const phase of ["primary_only", "secondary_only", "dual"]) {
   const phaseTrials = room18StartedTrials.filter(event => event.dividedAttentionPhase === phase);
