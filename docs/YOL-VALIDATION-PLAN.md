@@ -57,3 +57,9 @@ The code provides structured tasks, event logging, data-sufficiency checks, and 
 ## Room 14 scope clarification
 
 Room 14 currently implements neutral simple-response and choice-response trials with varied foreperiods and catch trials. It does not implement affective stimuli. Any future affective variant requires a separate protocol, specialist/ethics review, stimulus validation, and an independent task version; it must not be inferred from current Room 14 data.
+
+
+## Room-specific construct alignment audit
+
+- **Room 13:** The implemented task is a one-time target-mapping reversal (nine baseline trials followed by nine changed-mapping trials). It is now labeled rule-reversal adaptation. It must not be described as repetitive checking, compulsivity, or a repetitive-behavior measure. The short fixed sequence supports only descriptive post-change response observations.
+- **Room 16:** The implemented task presents six hypothetical route scenarios twice with reversed screen order. The route options combine multiple attributes (for example length, stairs, crowding, surface, waiting, and wayfinding); those attributes are not independently matched or randomized. The output is therefore neutral compound-route preference and same-scenario agreement only. It cannot isolate approach/avoidance, fear, mobility, or a clinical trait.
