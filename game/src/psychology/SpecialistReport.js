@@ -1257,7 +1257,7 @@ export class SpecialistReport {
       19: ["Cognitive flexibility", "انعطاف‌پذیری شناختی",
         "Compare accuracy and switch cost on repeat-rule versus switch-rule trials, with care for small sample size.",
         "دقت و هزینه تغییر را در نوبت‌های تکرار قاعده و تغییر قاعده مقایسه کنید؛ با توجه به حجم کوچک نمونه، محتاط باشید."],
-      20: ["Integrated reliability check", "بررسی یکپارچگی",
+      20: ["Integrated same-session consistency check", "بررسی سازگاری درون‌جلسه‌ای",
         "Review response agreement across matched repeated anchors and the amount of missing data.",
         "توافق پاسخ‌ها در نشانه‌های تکراری جفت‌شده و داده‌های ناقص را بررسی کنید."]
     };
