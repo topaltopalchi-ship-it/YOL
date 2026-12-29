@@ -86,7 +86,7 @@ export class AssessmentRoom {
     this.roomNumber = Number(roomNumber);
     const requestedSeed = options?.seed ?? tracker?.getSessionId?.();
     this.assessmentSeed = String(requestedSeed ?? `${Date.now()}-${Math.floor(Math.random() * 0xffffffff)}`);
-    this.taskVersion = this.roomNumber === 4 ? "1.30.0" : this.roomNumber === 3 ? "1.29.0" : this.roomNumber === 2 ? "1.28.0" : this.roomNumber === 1 ? "1.27.0" : this.roomNumber === 10 ? "1.25.0" : this.roomNumber === 20 ? "1.24.0" : this.roomNumber === 7 ? "1.23.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber === 8 ? "1.26.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 4 ? "1.30.0" : this.roomNumber === 3 ? "1.29.0" : this.roomNumber === 2 ? "1.28.0" : this.roomNumber === 1 ? "1.27.0" : this.roomNumber === 10 ? "1.25.0" : this.roomNumber === 20 ? "1.24.0" : this.roomNumber === 7 ? "1.23.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.15.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber === 8 ? "1.26.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.random = createSeededRandom(`${this.assessmentSeed}:${this.roomId}`);
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
@@ -134,7 +134,10 @@ export class AssessmentRoom {
     this.uncertaintyPhase = "decision";
     this.uncertaintyTrial = null;
     this.dividedAttentionSchedule = this.roomNumber === 18 ? (() => {
-      const phases = [...Array(6).fill("primary_only"), ...Array(6).fill("secondary_only"), ...Array(6).fill("dual")];
+      const phases = [
+        ...Array.from({ length: 6 }, () => ({ phase: "primary_only", secondaryExpectedCount: null })),
+        ...["secondary_only", "dual"].flatMap(phase => [1, 1, 2, 2, 3, 3].map(secondaryExpectedCount => ({ phase, secondaryExpectedCount })))
+      ];
       for (let index = phases.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(this.random() * (index + 1)); [phases[index], phases[swapIndex]] = [phases[swapIndex], phases[index]]; }
       return phases;
     })() : null;
@@ -396,10 +399,11 @@ export class AssessmentRoom {
     this.noGoDeadline = this.noGo && this.stimulusVisible ? this.trialStartedAt + (this.roomNumber === 15 ? 1000 : 1200) : 0;
     this.responseDeadline = [1, 9, 15].includes(this.roomNumber) && !this.noGo ? this.trialStartedAt + 1800 : 0;
     this.noGoRecorded = false;
-    this.dividedAttentionPhase = this.roomNumber === 18 ? this.dividedAttentionSchedule[this.trialIndex] : null;
+    const dividedAttentionTrial = this.roomNumber === 18 ? this.dividedAttentionSchedule[this.trialIndex] : null;
+    this.dividedAttentionPhase = dividedAttentionTrial?.phase ?? null;
     this.secondaryPhase = this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only" ? 1 : 0;
     this.primaryResponse = null;
-    this.secondaryExpectedCount = this.roomNumber === 18 ? (this.trialIndex % 3) + 1 : null;
+    this.secondaryExpectedCount = this.roomNumber === 18 ? dividedAttentionTrial.secondaryExpectedCount : null;
     this.secondaryFlashesRemaining = this.secondaryExpectedCount || 0;
     this.secondaryFlashesShown = 0;
     this.secondaryFlashOn = false;
@@ -496,7 +500,7 @@ export class AssessmentRoom {
       ...(this.flankerCondition ? { distractorCondition: this.flankerCondition } : {}),
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
       ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, targetMapping: this.expectedOption } : {}),
-      ...(this.roomNumber === 18 ? { dividedAttentionPhase: this.dividedAttentionPhase } : {}),
+      ...(this.roomNumber === 18 ? { dividedAttentionPhase: this.dividedAttentionPhase, secondaryExpectedCount: this.secondaryExpectedCount } : {}),
       ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1 } : {}),
       ...(this.integratedCheckTrial ? { integratedTaskFamily: this.integratedCheckTrial.familyId, anchorItemId: this.integratedCheckTrial.anchorItemId, formId: this.integratedCheckTrial.formId, distractorCondition: this.integratedCheckTrial.distractorCondition } : {}),
       targetFrequency: this.roomNumber === 9 ? 0.75 : null,
