@@ -116,6 +116,12 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     assert.notEqual(optionA.y, optionC.y, "Room 01 mobile options must use two visible rows");
     assert.equal(room.taskVersion, "1.16.0");
   }
+  if (roomNumber === 7) {
+    assert.equal(room.taskVersion, "1.20.0");
+    assert.equal(room.expectedOption, null, "Room 07 must not define a correct social interpretation");
+    assert.equal(room.cue.material.color.getHex(), 0x89919a, "Room 07 must not display a correct-answer cue");
+    assert.equal(room.socialCueSchedule.length, 12);
+  }
   if (roomNumber === 6) {
     assert.equal(room.taskVersion, "1.19.0");
     assert.equal(room.distractorCue.visible, room.ambiguityTrial.condition !== "insufficient");
@@ -230,10 +236,11 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 27);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.7.0", "1.8.0", "1.9.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.20.0", "1.7.0", "1.8.0", "1.9.0"]);
 assert.ok(logged.filter(event => ["ROOM_09", "ROOM_10"].includes(event.roomId) && event.taskVersion).every(event => event.taskVersion === "1.17.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
+assert.ok(logged.filter(event => event.roomId === "ROOM_07" && event.type === "ASSESSMENT_RESPONSE").every(event => event.correct === null && event.responseType === "preference_choice" && event.responseScored === false && typeof event.scenarioText === "string"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_13" && event.type === "ASSESSMENT_RESPONSE").every(event => event.taskType === "RULE_REVERSAL_ADAPTATION"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_16" && event.type === "ASSESSMENT_TRIAL_STARTED").every(event => Array.isArray(event.routeOptions) && event.routeOptions.length === 3 && typeof event.scenarioContext === "string"));
 assert.ok(logged.filter(event => event.type === "ROOM_ENTER").every(event => typeof event.assessmentSeed === "string" && event.assessmentSeed.length > 0), "every room enter event must record the assessment seed");
@@ -328,6 +335,9 @@ assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.16.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.assessmentSeed, logged.find(event => event.type === "ROOM_ENTER" && event.roomId === "ROOM_01").assessmentSeed);
 assert.ok(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.preferenceOnly, true);
+assert.ok(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary);
+assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.scoringStatus, "not_scored");
+assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.responseCount, 12);
 assert.ok(report.assessmentRoomSummary.ROOM_06.ambiguityIntegrationSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityIntegrationSummary.consistent.accuracyRate, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityIntegrationSummary.conflicting.accuracyRate, 1);
