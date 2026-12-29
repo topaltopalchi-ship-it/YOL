@@ -272,7 +272,12 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
         room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
       }
       if (room.dividedAttentionPhase !== "primary_only") {
+        const secondaryPromptStartedAt = performance.now();
+        room.secondaryResponseStartedAt = secondaryPromptStartedAt - 321;
         room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.secondaryExpectedCount - 1]);
+        const secondaryResponse = logged.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_18" && event.taskType === "DIVIDED_ATTENTION_SECONDARY" && event.trialIndex === trial + 1).at(-1);
+        assert.ok(secondaryResponse, "Room 18 must record each secondary-task response");
+        assert.ok(Math.abs(secondaryResponse.responseLatencyMs - 321) <= 3, "Room 18 secondary latency must be measured from the response prompt, not trial onset");
       }
       continue;
     }
