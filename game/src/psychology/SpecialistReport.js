@@ -294,9 +294,15 @@ export class SpecialistReport {
         const groups = Object.fromEntries(["repeat", "switch"].map(kind => {
           const subset = ruleResponses.filter(event => event.ruleTransitionType === kind);
           const validLatencies = subset.filter(event => isValidLatency(event.responseLatencyMs)).map(event => event.responseLatencyMs);
+          const expectedTrials = startedTrials.filter(event => event.ruleTransitionType === kind);
+          const respondedTrialIndexes = new Set(subset.map(event => Number(event.trialIndex)).filter(Number.isInteger));
+          const duplicateResponseCount = Math.max(0, subset.length - respondedTrialIndexes.size);
           return [kind, {
-            trialCount: startedTrials.filter(event => event.ruleTransitionType === kind).length,
+            trialCount: expectedTrials.length,
             responseCount: subset.length,
+            uniqueRespondedTrialCount: respondedTrialIndexes.size,
+            missingResponseCount: Math.max(0, expectedTrials.length - respondedTrialIndexes.size),
+            duplicateResponseCount,
             correctCount: subset.filter(event => event.correct === true).length,
             accuracyRate: subset.length ? Math.round(subset.filter(event => event.correct === true).length / subset.length * 1000) / 1000 : null,
             meanResponseLatencyMs: validLatencies.length ? Math.round(validLatencies.reduce((sum, value) => sum + value, 0) / validLatencies.length) : null,
@@ -367,11 +373,19 @@ export class SpecialistReport {
             pair.push(response);
             anchors.set(key, pair);
           }
-          const pairs = [...anchors.values()].filter(pair => pair.length >= 2);
+          const pairs = [...anchors.values()].filter(pair => pair.length === 2);
+          const malformedAnchorGroupCount = [...anchors.values()].filter(pair => pair.length !== 2).length;
+          const expectedTrials = startedTrials.filter(event => event.integratedTaskFamily === familyId);
+          const respondedTrialIndexes = new Set(familyResponses.map(event => Number(event.trialIndex)).filter(Number.isInteger));
+          const duplicateResponseCount = Math.max(0, familyResponses.length - respondedTrialIndexes.size);
           const agreementCount = pairs.filter(pair => pair[0].selectedOption === pair[1].selectedOption).length;
           return [familyId, {
-            trialCount: startedTrials.filter(event => event.integratedTaskFamily === familyId).length,
+            trialCount: expectedTrials.length,
             responseCount: familyResponses.length,
+            uniqueRespondedTrialCount: respondedTrialIndexes.size,
+            missingResponseCount: Math.max(0, expectedTrials.length - respondedTrialIndexes.size),
+            duplicateResponseCount,
+            malformedAnchorGroupCount,
             correctCount: familyResponses.filter(event => event.correct === true).length,
             accuracyRate: familyResponses.length ? Math.round(familyResponses.filter(event => event.correct === true).length / familyResponses.length * 1000) / 1000 : null,
             meanResponseLatencyMs: validLatencies.length ? Math.round(validLatencies.reduce((sum, value) => sum + value, 0) / validLatencies.length) : null,
@@ -387,11 +401,20 @@ export class SpecialistReport {
           pair.push(response);
           allAnchors.set(key, pair);
         }
-        const pairs = [...allAnchors.values()].filter(pair => pair.length >= 2);
+        const pairs = [...allAnchors.values()].filter(pair => pair.length === 2);
+        const malformedAnchorGroupCount = [...allAnchors.values()].filter(pair => pair.length !== 2).length;
+        const integratedResponses = responses.filter(event => event.integratedTaskFamily);
+        const integratedTrials = startedTrials.filter(event => event.integratedTaskFamily);
+        const respondedTrialIndexes = new Set(integratedResponses.map(event => Number(event.trialIndex)).filter(Number.isInteger));
+        const duplicateResponseCount = Math.max(0, integratedResponses.length - respondedTrialIndexes.size);
         const agreementCount = pairs.filter(pair => pair[0].selectedOption === pair[1].selectedOption).length;
         return {
-          trialCount: startedTrials.filter(event => event.integratedTaskFamily).length,
-          responseCount: responses.filter(event => event.integratedTaskFamily).length,
+          trialCount: integratedTrials.length,
+          responseCount: integratedResponses.length,
+          uniqueRespondedTrialCount: respondedTrialIndexes.size,
+          missingResponseCount: Math.max(0, integratedTrials.length - respondedTrialIndexes.size),
+          duplicateResponseCount,
+          malformedAnchorGroupCount,
           families,
           matchedAnchorPairCount: pairs.length,
           matchedAnchorAgreementCount: agreementCount,
