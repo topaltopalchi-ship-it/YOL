@@ -393,7 +393,8 @@ assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.sco
 assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.dataType, "participant_self_report");
 assert.deepEqual(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.items.map(item => item.domain), ["fatigue", "perceived_stress", "recent_sleep_quality", "current_physical_discomfort", "perceived_environmental_noise", "motivation_to_continue"]);
 assert.match(report.specialistReportFa.contextAndConfounders.room08SelfReportNote, /خوداظهاری شرکت‌کننده/);
-assert.ok(!report.specialistReportFa.contextAndConfounders.notCollected.some(item => item.includes("خستگی") || item.includes("خواب") || item.includes("استرس")), "room 08 self-reports must not be described as uncollected");
+assert.ok(!report.specialistReportFa.contextAndConfounders.notCollected.some(item => ["خوداظهاری", "فشار روانی احساس‌شده", "کیفیت خواب اخیر", "ناراحتی جسمی", "سر و صدای محیط", "انگیزه ادامه"].some(label => item.includes(label))), "room 08 self-reported context items must not be described as uncollected");
+assert.ok(report.specialistReportFa.contextAndConfounders.notCollected.some(item => item.includes("اندازه‌گیری عینی خواب یا خستگی")), "objective sleep/fatigue measurements must remain clearly uncollected");
 const room08Guide = report.specialistReportFa.specialistReviewGuide.rooms.find(room => room.roomId === "ROOM_08");
 assert.ok(room08Guide.observations.some(item => item.includes("خوداظهاری زمینه‌ای")));
 assert.ok(report.specialistReportEn.specialistReviewGuide.rooms.find(room => room.roomId === "ROOM_08").observations.some(item => item.includes("Self-reported context")));
