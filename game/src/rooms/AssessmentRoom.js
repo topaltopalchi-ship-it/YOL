@@ -86,7 +86,7 @@ export class AssessmentRoom {
     this.roomNumber = Number(roomNumber);
     const requestedSeed = options?.seed ?? tracker?.getSessionId?.();
     this.assessmentSeed = String(requestedSeed ?? `${Date.now()}-${Math.floor(Math.random() * 0xffffffff)}`);
-    this.taskVersion = this.roomNumber === 2 ? "1.28.0" : this.roomNumber === 1 ? "1.27.0" : this.roomNumber === 10 ? "1.25.0" : this.roomNumber === 20 ? "1.24.0" : this.roomNumber === 7 ? "1.23.0" : this.roomNumber === 4 ? "1.22.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber === 8 ? "1.26.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 3 ? "1.29.0" : this.roomNumber === 2 ? "1.28.0" : this.roomNumber === 1 ? "1.27.0" : this.roomNumber === 10 ? "1.25.0" : this.roomNumber === 20 ? "1.24.0" : this.roomNumber === 7 ? "1.23.0" : this.roomNumber === 4 ? "1.22.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber === 8 ? "1.26.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.random = createSeededRandom(`${this.assessmentSeed}:${this.roomId}`);
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
@@ -99,6 +99,15 @@ export class AssessmentRoom {
     this.responses = [];
     this.expectedOption = 0;
     this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : [11, 12, 13].includes(this.roomNumber) ? 18 : this.roomNumber === 14 ? 24 : this.roomNumber === 15 ? 30 : [18, 19, 20].includes(this.roomNumber) ? 18 : [16, 17].includes(this.roomNumber) ? 12 : this.roomNumber === 1 ? 20 : this.roomNumber === 2 ? 18 : this.roomNumber === 3 ? 6 : [4, 5, 6, 7].includes(this.roomNumber) ? 12 : 6;
+    this.memorySequenceSchedule = this.roomNumber === 3 ? Array.from({ length: this.trialCount }, (_, trialIndex) => {
+      const sequence = [];
+      const sequenceLength = trialIndex + 2;
+      for (let position = 0; position < sequenceLength; position += 1) {
+        const choices = [0, 1, 2].filter(option => option !== sequence[position - 1]);
+        sequence.push(choices[Math.floor(this.random() * choices.length)]);
+      }
+      return sequence;
+    }) : null;
     this.trialInitiatedAt = 0;
     this.stimulusDelayMs = 0;
     this.stimulusVisible = true;
@@ -452,7 +461,7 @@ export class AssessmentRoom {
     if (this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only") this.cue.visible = false;
     this.cue.material.emissive.setHex(cueColor);
     if (memoryTask) {
-      this.memorySequence = Array.from({ length: this.trialIndex + 2 }, (_, index) => (index * 2 + this.trialIndex) % 3);
+      this.memorySequence = [...this.memorySequenceSchedule[this.trialIndex]];
       this.memoryResponseIndex = 0;
       this.memoryPhase = "presenting";
       this.memoryIndex = 0;
@@ -470,6 +479,7 @@ export class AssessmentRoom {
       roomId: this.roomId, trialIndex: this.trialIndex + 1, trialCount: this.trialCount,
       taskVersion: this.taskVersion, taskType: this.getTaskType(), rule: this.noGo ? "NO_GO" : this.rule,
       cueIndex: Number.isInteger(cueIndex) ? cueIndex : null,
+      ...(this.roomNumber === 3 ? { sequenceLength: this.memorySequence.length } : {}),
       responseScored: !preferenceOnly && !this.noGo,
       informationQuality: this.uncertaintyTrial?.informationQuality || null,
       ambiguityCondition: this.ambiguityTrial?.condition || null,
