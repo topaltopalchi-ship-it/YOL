@@ -74,8 +74,6 @@ export class WorkerAuthService {
       `INSERT INTO audit_log (id, occurred_at, action, actor, target, ip_address, details)
        VALUES ($1, now(), $2, $3, $4, $5, $6::jsonb)`,
       [randomUUID(), action, actor || "anonymous", target || null, cfIp.slice(0, 80), JSON.stringify(details || {})]);
-    await query(this.env,
-      "DELETE FROM audit_log WHERE id IN (SELECT id FROM audit_log ORDER BY occurred_at DESC OFFSET 10000)");
   }
 
   async listAudit(limit = 100) {
