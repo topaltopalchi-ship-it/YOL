@@ -36,6 +36,18 @@ async function completeAssessmentRoom(page, roomNumber) {
       continue;
     }
 
+    if (roomNumber === 2) {
+      await interact(page, "ASSESSMENT_SEARCH_ITEM_" + current.searchTargetIndex);
+      continue;
+    }
+
+    if (roomNumber === 4) {
+      for (const [row, column] of current.routeSolution) {
+        await interact(page, "ASSESSMENT_ROUTE_NODE_" + row + "_" + column);
+      }
+      continue;
+    }
+
     if (roomNumber === 3) {
       if (current.memoryPhase !== "recall") {
         await page.waitForFunction(
@@ -52,9 +64,12 @@ async function completeAssessmentRoom(page, roomNumber) {
 
     if (roomNumber === 14 && !current.stimulusVisible) {
       await page.waitForFunction(
-        () => window.psychGame?.getAssessmentState?.()?.stimulusVisible === true,
-        null,
-        { timeout: 4000 }
+        previousIndex => {
+          const latest = window.psychGame?.getAssessmentState?.();
+          return latest && (latest.trialIndex > previousIndex || latest.stimulusVisible === true);
+        },
+        current.trialIndex,
+        { timeout: 8000, polling: 50 }
       );
       continue;
     }
@@ -81,8 +96,16 @@ async function completeAssessmentRoom(page, roomNumber) {
       continue;
     }
 
-    if (roomNumber === 5 && current.trialIndex === 0) {
-      await interact(page, "ASSESSMENT_RECHECK");
+    if (roomNumber === 5) {
+      for (let cardIndex = 0; cardIndex < 3; cardIndex += 1) {
+        await interact(page, "ASSESSMENT_EVIDENCE_CARD_" + cardIndex);
+      }
+      if (current.trialIndex === 0) await interact(page, "ASSESSMENT_RECHECK");
+    }
+    if (roomNumber === 6) {
+      for (let clueIndex = 0; clueIndex < 3; clueIndex += 1) {
+        await interact(page, "ASSESSMENT_AMBIGUITY_CLUE_" + clueIndex);
+      }
     }
 
     if (roomNumber === 12 && current.uncertaintyPhase === "confidence") {
@@ -139,7 +162,7 @@ test("desktop browser smoke test", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("mobile touch UI smoke test", async ({ browser }) => {
+test("mobile Room 01 keeps every signal and response visible and completes all 12 trials", async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -158,13 +181,64 @@ test("mobile touch UI smoke test", async ({ browser }) => {
   await expect(page.locator("#pg-touch-look")).toBeVisible();
   await expect(page.locator("#pg-touch-interact")).toBeVisible();
   await expect(page.locator("#pg-title")).toContainText("Assessment 01");
+
+  const assertAllSixTargetsFit = async (width, height) => {
+    const ids = [
+      "ROOM_01_SIGNAL_0", "ROOM_01_SIGNAL_1", "ROOM_01_SIGNAL_2",
+      "ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"
+    ];
+    const points = await page.evaluate(targetIds =>
+      targetIds.map(id => ({ id, point: window.psychGame?.getObjectScreenPosition?.(id) || null })),
+      ids
+    );
+    for (const { id, point } of points) {
+      expect(point, `${id} must be projected inside the phone viewport`).not.toBeNull();
+      expect(point.x, `${id} must not be clipped horizontally`).toBeGreaterThan(18);
+      expect(point.x, `${id} must not be clipped horizontally`).toBeLessThan(width - 18);
+      expect(point.y, `${id} must not be clipped vertically`).toBeGreaterThan(18);
+      expect(point.y, `${id} must not be clipped vertically`).toBeLessThan(height - 18);
+    }
+  };
+
+  await assertAllSixTargetsFit(390, 844);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await assertAllSixTargetsFit(360, 800);
+
+  const observedNoGoTrials = [];
+  for (let expectedTrial = 0; expectedTrial < 12; expectedTrial += 1) {
+    const state = await page.evaluate(() => window.psychGame?.getAssessmentState?.());
+    expect(state?.roomNumber).toBe(1);
+    expect(state?.trialIndex).toBe(expectedTrial);
+    const shouldBeNoGo = [3, 7, 11].includes(expectedTrial);
+    expect(state?.noGo).toBe(shouldBeNoGo);
+    if (shouldBeNoGo) {
+      observedNoGoTrials.push(expectedTrial + 1);
+    } else {
+      const targetId = OPTION_IDS[state.expectedOption];
+      const screenPoint = await page.evaluate(id => window.psychGame?.getObjectScreenPosition?.(id) || null, targetId);
+      expect(screenPoint, `${targetId} must remain tappable on trial ${expectedTrial + 1}`).not.toBeNull();
+      await page.touchscreen.tap(screenPoint.x, screenPoint.y);
+    }
+    await page.waitForFunction(
+      previous => window.psychGame?.getAssessmentState?.()?.trialIndex > previous,
+      expectedTrial,
+      { timeout: 5000 }
+    );
+  }
+
+  const finalState = await page.evaluate(() => window.psychGame?.getAssessmentState?.());
+  expect(finalState?.trialIndex).toBe(12);
+  expect(finalState?.completed).toBe(true);
+  expect(observedNoGoTrials).toEqual([4, 8, 12]);
+  expect(finalState?.responseTypes.filter(response => response.responseType === "correct_withholding").map(response => response.trialIndex)).toEqual([4, 8, 12]);
+  expect(finalState?.responseTypes).toHaveLength(12);
   expect(errors).toEqual([]);
   await context.close();
 });
 
 test("all twenty assessment rooms run in order and produce the final completion screen", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Full sequential assessment is run once in Chromium CI.");
-  test.setTimeout(360000);
+  test.setTimeout(720000);
   const errors = [];
   const crashes = [];
   page.on("pageerror", error => errors.push(String(error)));
@@ -203,25 +277,35 @@ test("all twenty assessment rooms run in order and produce the final completion 
 
 
 test("clinician dashboard requires server authentication and labels local mode as a prototype", async ({ page }) => {
+  let loginRequests = 0;
+  await page.route("**/api/auth/login", async route => {
+    loginRequests += 1;
+    await route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "اعتبار ورود آزمایشی رد شد" })
+    });
+  });
   await page.goto("./clinician.html", { waitUntil: "domcontentloaded" });
   await expect(page).toHaveTitle(/YOL/);
-  await expect(page.locator("body")).toContainText("حساب مستقل متخصص");
+  await expect(page.locator("body")).toContainText("حساب‌های مستقل متخصصان");
   await expect(page.locator("body")).toContainText("ساخت حساب مدیر اولیه");
   await expect(page.locator("#login")).toContainText("ورود با حساب متخصص");
   await expect(page.locator("#bootstrapAdmin")).toBeAttached();
   await expect(page.locator("#localLogin")).toBeAttached();
   await expect(page.locator("#accountAdminCard")).toBeHidden();
 
+  await page.locator("#apiUrl").fill("https://api.yol.test");
   await page.locator("#username").fill("reviewer-one");
   await page.locator("#pin").fill("short");
   await page.locator("#login").click();
-  await expect(page.locator("#authStatus")).toContainText("حداقل ۱۲ نویسه");
+  await expect(page.locator("#authStatus")).toContainText("دست‌کم ۱۲ نویسه");
   expect(loginRequests).toBe(0);
 
   await page.locator("#pin").fill("YOL-reviewer-password-2026!");
   await page.locator("#login").click();
   expect(loginRequests).toBe(1);
-  await expect(page.locator("#authStatus")).toContainText("نشانی API را وارد کنید");
+  await expect(page.locator("#authStatus")).toContainText("اعتبار ورود آزمایشی رد شد");
   await expect(page.locator("#app")).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem("yol_local_specialist_auth_v2"))).toBeNull();
 
@@ -306,8 +390,14 @@ test("specialist signs in with an individual server account and reads a remote r
   await expect(page.locator("#patientCard")).toContainText("REMOTE-SESSION-01");
   await page.locator('[data-remote-session="REMOTE-SESSION-01"]').click();
   await expect(page.locator("#reportCard")).toBeVisible();
-  await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-01");
+  await expect(page.locator("#reportCard")).toContainText("REMOTE-SESSION-۰۱");
   await expect(page.locator("#reportCard")).toContainText("گزارش توصیفی ۲۰ اتاق");
+  await expect(page.locator("#reportCard")).toContainText("گزارش فارسی ارزیابی YOL");
+  await expect(page.locator("#reportCard")).toContainText("حوزه و نوع تکلیف");
+  await expect(page.locator("#reportCard")).toContainText("میانگین زمان پاسخ");
+  expect(await page.locator("#reportCard").getAttribute("dir")).toBe("rtl");
+  expect(await page.locator("#reportCard").evaluate(element => getComputedStyle(element).direction)).toBe("rtl");
+  await expect(page.locator("#reportCard")).not.toContainText("English report scope");
   await expect(page.locator("#reportCard")).toContainText("توجه تقسیم‌شده");
   await expect(page.locator("#reportCard")).toContainText("انعطاف‌پذیری شناختی");
   await expect(page.locator("#reportCard")).toContainText("بررسی یکپارچگی");

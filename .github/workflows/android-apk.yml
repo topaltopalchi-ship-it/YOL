@@ -2,7 +2,7 @@ name: Build YOL Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/yol-android-room-gameplay-redesign]
     paths:
       - "game/**"
       - "vite.config.js"
@@ -11,7 +11,7 @@ on:
       - ".github/workflows/android-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -123,6 +123,11 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/android/yol-release.jks
 
       - name: Build signed release APK
         if: env.HAS_SIGNING_KEY == 'true'
@@ -138,6 +143,9 @@ jobs:
       - name: Remove temporary keystore
         if: always()
         run: rm -f android/yol-release.jks
+
+      - name: Prepare Room 1 test APK for GitHub Release
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk YOL-Room1-Test.apk
 
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
@@ -155,3 +163,15 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish Room 1 test release
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Publish YOL Room 1 test release')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: yol-room1-test-2026-12-28
+          name: YOL – Room 1 Test
+          body: |
+            Test build for Room 1 (چراغ تصمیم).
+            This is a preliminary test APK; Room 1 still requires validation on the user's Android device.
+          prerelease: true
+          files: YOL-Room1-Test.apk

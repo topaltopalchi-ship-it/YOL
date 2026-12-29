@@ -22,6 +22,40 @@ export class BehaviorAnalyzer {
         .filter(event => event.responseLatencyMs !== null && event.responseLatencyMs !== undefined)
         .map(event => Number(event.responseLatencyMs))
         .filter(Number.isFinite);
+      const sortedLatencies = [...latencies].sort((left, right) => left - right);
+      const medianResponseLatencyMs = sortedLatencies.length
+        ? (sortedLatencies.length % 2
+          ? sortedLatencies[Math.floor(sortedLatencies.length / 2)]
+          : Math.round((sortedLatencies[sortedLatencies.length / 2 - 1] + sortedLatencies[sortedLatencies.length / 2]) / 2))
+        : null;
+      const latencyMean = latencies.length ? latencies.reduce((sum, value) => sum + value, 0) / latencies.length : null;
+      const latencyStandardDeviationMs = latencyMean === null ? null
+        : Math.round(Math.sqrt(latencies.reduce((sum, value) => sum + ((value - latencyMean) ** 2), 0) / latencies.length));
+      const firstHalf = latencies.slice(0, Math.ceil(latencies.length / 2));
+      const secondHalf = latencies.slice(Math.ceil(latencies.length / 2));
+      const meanOf = values => values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null;
+      const scoredCount = scored.length;
+      const responseChoices = responses.filter(event => Number.isInteger(event.selectedOption));
+      const choiceChangeCount = responseChoices.slice(1).filter((event, index) => event.selectedOption !== responseChoices[index].selectedOption).length;
+      const repeatedItems = new Map();
+      for (const response of responses.filter(event => event.itemId)) {
+        const pair = repeatedItems.get(response.itemId) || [];
+        pair.push(response);
+        repeatedItems.set(response.itemId, pair);
+      }
+      const repeatedPairs = [...repeatedItems.values()].filter(pair => pair.length >= 2);
+      const repeatedAgreementCount = repeatedPairs.filter(pair => pair[0].selectedOption === pair[1].selectedOption).length;
+      const prematureResponseCount = events.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE" || event.type === "ASSESSMENT_PREMATURE_SECONDARY_RESPONSE").length;
+      const omissionCount = events.filter(event =>
+        ["omitted_go_response", "omitted_response_timeout"].includes(event.responseType)
+      ).length;
+      const correctWithholdingCount = events.filter(event =>
+        event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.correct === true
+      ).length;
+      const commissionErrorCount = responses.filter(event =>
+        event.responseType === "commission_error_on_no_go" ||
+        (event.correct === false && event.rule === "NO_GO")
+      ).length;
       summaries[roomId] = {
         taskTypes: [...new Set(outcomes.map(event => event.taskType).filter(Boolean))],
         responseCount: responses.length,
@@ -31,9 +65,24 @@ export class BehaviorAnalyzer {
         unscoredCount: outcomes.filter(event => event.correct === null || event.correct === undefined).length,
         withheldCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length,
         recheckCount: events.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK").length,
-        meanResponseLatencyMs: latencies.length
-          ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length)
-          : null,
+        meanResponseLatencyMs: meanOf(latencies),
+        behavioralSignals: {
+          accuracyRate: scoredCount ? Math.round(scored.filter(event => event.correct).length / scoredCount * 1000) / 1000 : null,
+          medianResponseLatencyMs,
+          latencyStandardDeviationMs,
+          earlyMeanResponseLatencyMs: meanOf(firstHalf),
+          lateMeanResponseLatencyMs: meanOf(secondHalf),
+          lateMinusEarlyLatencyMs: firstHalf.length && secondHalf.length ? meanOf(secondHalf) - meanOf(firstHalf) : null,
+          omissionCount,
+          correctWithholdingCount,
+          commissionErrorCount,
+          prematureResponseCount,
+          choiceChangeCount,
+          uniqueChoiceCount: new Set(responseChoices.map(event => event.selectedOption)).size,
+          repeatedItemPairCount: repeatedPairs.length,
+          repeatedItemAgreementRate: repeatedPairs.length ? Math.round(repeatedAgreementCount / repeatedPairs.length * 1000) / 1000 : null,
+          interpretationBoundary: "شاخص‌های توصیفی همین جلسه‌اند؛ تغییر زمان پاسخ یا انتخاب به‌تنهایی معنای تشخیصی ندارد."
+        },
         completed: events.some(event => event.type === "ROOM_COMPLETED"),
         observed: events.length > 0
       };

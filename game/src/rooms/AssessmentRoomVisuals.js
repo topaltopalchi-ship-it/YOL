@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 export const ROOM_ENVIRONMENT_THEMES = Object.freeze({
   1: { id: "signal-control", floor: 0x20242a, wall: 0x252a31, accent: 0xc34c48, cue: 0xe15b52, options: [0xd84d45, 0x6d9d70, 0x78899c, 0x89929d], shape: "cylinder" },
@@ -65,35 +66,176 @@ function torus(scene, mat, radius, tube, position, rotation = [0, 0, 0]) {
   return mesh(scene, new THREE.TorusGeometry(radius, tube, 8, 32), mat, position, rotation);
 }
 
+function tagVisual(object, layer) {
+  object.userData.visualLayer = layer;
+  return object;
+}
+
+function architecturalBox(scene, mat, size, position, layer, rotation = [0, 0, 0]) {
+  return tagVisual(box(scene, mat, size, position, rotation), layer);
+}
+
+function architecturalLight(scene, color, intensity, distance, position) {
+  const light = new THREE.PointLight(color, intensity, distance, 2);
+  light.position.set(...position);
+  light.userData.visualLayer = "accent-light";
+  scene.add(light);
+  return light;
+}
+
 function addBaseArchitecture(scene, theme) {
-  const floor = material(theme.floor, { roughness: 0.98 });
-  const wall = material(theme.wall, { roughness: 0.94 });
-  const trim = material(theme.accent, { roughness: 0.55, metalness: 0.28 });
-  box(scene, floor, [18, 0.2, 14], [0, -0.1, 0]);
-  box(scene, material(theme.accent, { roughness: 0.98 }), [10, 0.035, 8], [0, 0.02, -0.15]);
-  box(scene, wall, [18, 4.2, 0.28], [0, 2, -7]);
-  box(scene, wall, [0.28, 4.2, 14], [-9, 2, 0]);
-  box(scene, wall, [0.28, 4.2, 14], [9, 2, 0]);
-  box(scene, wall, [18, 4.2, 0.28], [0, 2, 7]);
-  for (const x of [-8.65, 8.65]) {
-    box(scene, trim, [0.08, 3.7, 0.12], [x, 2, -0.1]);
-    box(scene, trim, [0.08, 3.7, 0.12], [x, 2, -5.8]);
+  const floor = material(theme.floor, { roughness: 0.94 });
+  const wall = material(theme.wall, { roughness: 0.88 });
+  const trim = material(theme.accent, { roughness: 0.34, metalness: 0.62, emissive: theme.accent, emissiveIntensity: 0.075 });
+  const darkTrim = material(0x111923, { roughness: 0.38, metalness: 0.66 });
+  const glow = material(theme.accent, { roughness: 0.28, metalness: 0.2, emissive: theme.accent, emissiveIntensity: 0.62 });
+  const floorTint = material(theme.accent, { roughness: 0.9, metalness: 0.08, transparent: true, opacity: 0.1 });
+  const floorLine = material(0x83919a, { roughness: 0.7, metalness: 0.24, transparent: true, opacity: 0.2 });
+
+  architecturalBox(scene, floor, [18, 0.2, 14], [0, -0.1, 0], "floor-base");
+  // A subtle translucent inlay replaces the old solid accent-colored floor slab.
+  architecturalBox(scene, floorTint, [10.8, 0.018, 8.8], [0, 0.011, -0.15], "floor-inlay");
+
+  architecturalBox(scene, wall, [18, 4.2, 0.28], [0, 2, -7], "wall-shell");
+  architecturalBox(scene, wall, [0.28, 4.2, 14], [-9, 2, 0], "wall-shell");
+  architecturalBox(scene, wall, [0.28, 4.2, 14], [9, 2, 0], "wall-shell");
+  architecturalBox(scene, wall, [18, 4.2, 0.28], [0, 2, 7], "wall-shell");
+
+  // Deep metallic corner pilasters and continuous light channels.
+  for (const x of [-8.55, 8.55]) {
+    architecturalBox(scene, darkTrim, [0.24, 3.85, 0.34], [x, 2, -0.1], "wall-pilaster");
+    architecturalBox(scene, trim, [0.055, 3.65, 0.38], [x, 2, -0.1], "wall-pilaster");
+    for (const z of [-5.8, 5.8]) {
+      architecturalBox(scene, darkTrim, [0.3, 3.85, 0.3], [x, 2, z], "wall-pilaster");
+      architecturalBox(scene, glow, [0.07, 3.35, 0.34], [x, 2, z], "wall-light-channel");
+    }
   }
-  for (const z of [-6.6, 6.6]) box(scene, trim, [17.2, 0.1, 0.12], [0, 0.12, z]);
-  const atmosphere = new THREE.PointLight(theme.accent, 10, 18, 2);
-  atmosphere.position.set(0, 3.2, -2.8);
+
+  // Three framed feature panels on the rear wall, with a dark inset and fine illuminated edges.
+  for (const x of [-4.8, 4.8]) {
+    architecturalBox(scene, darkTrim, [2.75, 2.48, 0.11], [x, 2.05, -6.79], "wall-panel");
+    for (const dx of [-1.29, 1.29]) {
+      architecturalBox(scene, trim, [0.045, 2.2, 0.045], [x + dx, 2.05, -6.71], "wall-panel-frame");
+    }
+    for (const y of [0.96, 3.14]) {
+      architecturalBox(scene, trim, [2.62, 0.045, 0.045], [x, y, -6.71], "wall-panel-frame");
+    }
+  }
+
+  // Side-wall display bays add depth without putting objects in the interaction area.
+  for (const side of [-1, 1]) {
+    const z = 0;
+    architecturalBox(scene, darkTrim, [0.11, 2.35, 2.18], [side * 8.78, 2.02, z], "wall-panel");
+    const faceX = side * 8.69;
+    for (const dz of [-1.02, 1.02]) {
+      architecturalBox(scene, trim, [0.045, 2.12, 0.045], [faceX, 2.02, z + dz], "wall-panel-frame");
+    }
+    for (const y of [0.98, 3.06]) {
+      architecturalBox(scene, trim, [0.045, 0.045, 2.08], [faceX, y, z], "wall-panel-frame");
+    }
+  }
+
+  // Architectural ceiling rails and a restrained floating light sculpture.
+  for (const z of [-6.55, 6.55]) {
+    architecturalBox(scene, darkTrim, [17.2, 0.09, 0.2], [0, 4.0, z], "ceiling-rail");
+    architecturalBox(scene, glow, [15.8, 0.025, 0.045], [0, 3.94, z + (z < 0 ? 0.12 : -0.12)], "ceiling-light");
+  }
+  for (const x of [-8.55, 8.55]) {
+    architecturalBox(scene, darkTrim, [0.2, 0.09, 12.9], [x, 4.0, 0], "ceiling-rail");
+  }
+  const ceilingRing = material(theme.accent, { roughness: 0.3, metalness: 0.68, emissive: theme.accent, emissiveIntensity: 0.2 });
+  [1.35, 1.78].forEach((radius, index) => {
+    const ring = torus(scene, ceilingRing, radius, index ? 0.022 : 0.035, [0, 3.82, -5.35], [Math.PI / 2, 0, 0]);
+    tagVisual(ring, "ceiling-sculpture");
+    ring.receiveShadow = false;
+  });
+  for (const x of [-5.6, 5.6]) {
+    const downlight = sphere(scene, glow, 0.11, [x, 3.78, -5.95]);
+    tagVisual(downlight, "ceiling-light");
+    downlight.castShadow = false;
+  }
+
+  // Fine floor joints and perimeter inlays create a more crafted, less empty floor.
+  for (const x of [-7.8, 7.8]) {
+    architecturalBox(scene, trim, [0.035, 0.018, 11.6], [x, 0.018, 0], "floor-inlay");
+    architecturalBox(scene, darkTrim, [0.12, 0.02, 11.8], [x + (x < 0 ? 0.09 : -0.09), 0.012, 0], "floor-inlay");
+  }
+  for (const x of [-5, 5]) {
+    architecturalBox(scene, floorLine, [0.014, 0.012, 10.2], [x, 0.012, 0], "floor-joint");
+  }
+  for (const z of [-5.7, 5.7]) {
+    architecturalBox(scene, trim, [15.6, 0.018, 0.035], [0, 0.02, z], "floor-inlay");
+  }
+  for (const z of [-4, 4]) {
+    architecturalBox(scene, floorLine, [12.4, 0.012, 0.014], [0, 0.012, z], "floor-joint");
+  }
+  const floorRing = material(theme.accent, { roughness: 0.34, metalness: 0.62, emissive: theme.accent, emissiveIntensity: 0.16 });
+  [1.35, 1.62].forEach((radius, index) => {
+    const ring = torus(scene, floorRing, radius, index ? 0.018 : 0.028, [0, 0.035, -0.15], [Math.PI / 2, 0, 0]);
+    tagVisual(ring, "floor-medallion");
+    ring.receiveShadow = false;
+  });
+
+  // Soft colored side fill improves material separation while keeping the central play area clear.
+  architecturalLight(scene, theme.accent, 2.6, 10, [-7.1, 3.05, 0]);
+  architecturalLight(scene, theme.accent, 2.6, 10, [7.1, 3.05, 0]);
+  const atmosphere = new THREE.PointLight(theme.accent, 10, 20, 2);
+  atmosphere.position.set(0, 3.25, -2.8);
+  atmosphere.userData.visualLayer = "ambient-light";
   scene.add(atmosphere);
+  const fill = new THREE.PointLight(0xc8d7e8, 4.5, 15, 2);
+  fill.position.set(0, 2.9, 4.5);
+  fill.userData.visualLayer = "ambient-light";
+  scene.add(fill);
   return { floor, wall, trim };
 }
 
 function addSignalRoom(scene, m) {
-  for (const x of [-7.2, 7.2]) {
-    cylinder(scene, m.trim, 0.09, 0.13, 2.8, [x, 1.4, -4.4]);
-    for (let i = 0; i < 3; i += 1) {
-      const lamp = sphere(scene, material([0xd9574f, 0xd8b45d, 0x6fa17c][i], { emissive: [0x9e241e, 0x8b6a22, 0x285c39][i], emissiveIntensity: 0.4 }), 0.22, [x, 2.25 - i * 0.55, -4.22]);
-    }
+  const signalLamps = [];
+  // A recognizable miniature street crossing: asphalt, curbs, lane guides and zebra crossing.
+  const asphalt = material(0x252a2d, { roughness: 0.98 });
+  const curb = material(0x777a76, { roughness: 0.9 });
+  const roadMark = material(0xd7d4c8, { roughness: 0.86 });
+  box(scene, asphalt, [5.8, 0.045, 12.2], [0, 0.055, 0.1]);
+  for (const x of [-3.05, 3.05]) {
+    box(scene, curb, [0.22, 0.18, 12.4], [x, 0.12, 0.1]);
+    box(scene, roadMark, [0.055, 0.018, 11.6], [x * 0.82, 0.091, 0.1]);
   }
-  for (let i = -4; i <= 4; i += 1) box(scene, m.trim, [0.09, 0.015, 1.1], [i * 0.8, 0.035, 3.1]);
+  for (let z = -4.7; z <= 4.5; z += 1.9) {
+    box(scene, roadMark, [0.12, 0.018, 0.92], [0, 0.092, z]);
+  }
+  for (let i = -4; i <= 4; i += 1) {
+    box(scene, roadMark, [0.48, 0.025, 1.45], [i * 0.63, 0.105, 3.15]);
+  }
+  // Two full traffic-light assemblies with deep hoods and three distinct lenses.
+  const pole = material(0x343a3d, { roughness: 0.48, metalness: 0.52 });
+  const housing = material(0x171d20, { roughness: 0.42, metalness: 0.28 });
+  const lensColors = [0xb6534d, 0xb69a5e, 0x668d70];
+  const lensGlow = [0x642c29, 0x5d4d2e, 0x2e4c3b];
+  for (const x of [-4.05, 4.05]) {
+    cylinder(scene, pole, 0.095, 0.14, 3.55, [x, 1.82, -4.55], 20);
+    box(scene, housing, [0.72, 1.92, 0.52], [x, 2.72, -4.45]);
+    for (let i = 0; i < 3; i += 1) {
+      const y = 3.28 - i * 0.56;
+      const hood = cylinder(scene, housing, 0.2, 0.2, 0.14, [x, y, -4.12], 24);
+      hood.rotation.x = Math.PI / 2;
+      const lamp = sphere(scene, material(lensColors[i], { emissive: lensGlow[i], emissiveIntensity: 0.025, roughness: 0.28 }), 0.155, [x, y, -4.08]);
+      signalLamps.push(lamp);
+    }
+    box(scene, pole, [1.15, 0.12, 0.62], [x, 0.22, -4.45]);
+  }
+  // Keep the crossing vehicle behind the response station. The previous
+  // foreground placement overlapped and visually hid the right response pad
+  // on portrait phone screens.
+  const carBody = material(0x586b70, { roughness: 0.46, metalness: 0.28 });
+  const glass = material(0x9aa8a6, { roughness: 0.24, metalness: 0.12 });
+  box(scene, carBody, [1.55, 0.48, 2.15], [1.9, 0.43, -6.2]);
+  box(scene, glass, [1.28, 0.42, 1.02], [1.9, 0.83, -6.28]);
+  for (const x of [1.23, 2.57]) for (const z of [-6.87, -5.53]) {
+    const wheel = cylinder(scene, material(0x17191b, { roughness: 0.94 }), 0.27, 0.27, 0.16, [x, 0.28, z], 18);
+    wheel.rotation.z = Math.PI / 2;
+  }
+  return { signalLamps };
 }
 
 function addLibrary(scene, m) {
@@ -300,19 +442,19 @@ export function createAssessmentRoomEnvironment(scene, roomNumber) {
   const theme = ROOM_ENVIRONMENT_THEMES[Number(roomNumber)];
   if (!theme) throw new Error(`Unsupported assessment room environment: ${roomNumber}`);
   const materials = addBaseArchitecture(scene, theme);
-  BUILDERS[Number(roomNumber)](scene, { ...materials, ...theme });
-  return theme;
+  const roomVisuals = BUILDERS[Number(roomNumber)](scene, { ...materials, ...theme }) || {};
+  return { ...theme, ...roomVisuals };
 }
 
 function createShape(shape, size) {
-  if (shape === "cylinder") return new THREE.CylinderGeometry(size * 0.72, size * 0.72, size * 1.35, 18);
-  if (shape === "torus") return new THREE.TorusGeometry(size * 0.72, size * 0.2, 10, 24);
+  if (shape === "cylinder") return new THREE.CylinderGeometry(size * 0.72, size * 0.72, size * 1.35, 32);
+  if (shape === "torus") return new THREE.TorusGeometry(size * 0.72, size * 0.2, 16, 48);
   if (shape === "tetrahedron") return new THREE.TetrahedronGeometry(size);
   if (shape === "octahedron") return new THREE.OctahedronGeometry(size);
   if (shape === "dodecahedron") return new THREE.DodecahedronGeometry(size);
-  if (shape === "cone") return new THREE.ConeGeometry(size * 0.72, size * 1.4, 5);
-  if (shape === "sphere") return new THREE.IcosahedronGeometry(size, 1);
-  return new THREE.BoxGeometry(size * 1.45, size * 1.45, size * 0.5);
+  if (shape === "cone") return new THREE.ConeGeometry(size * 0.72, size * 1.4, 24);
+  if (shape === "sphere") return new THREE.SphereGeometry(size, 32, 24);
+  return new RoundedBoxGeometry(size * 1.45, size * 1.45, size * 0.5, 3, size * 0.08);
 }
 
 export function createAssessmentCueGeometry(roomNumber, size = 0.48) {
