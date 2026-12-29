@@ -763,6 +763,17 @@ assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.catchTr
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.correctCatchWithholdingCount, 4);
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.anticipatoryResponseCount, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.stimulusPresentationCount, 24);
+const catchTrialForPrematureTest = logged.find(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.roomId === "ROOM_14" && event.responseLatencyTrialType === "catch");
+const catchPrematureReport = SpecialistReport.build({
+  playerCode: "PLAYER-CATCH-PREMATURE",
+  sessionId: "catch-premature-test",
+  events: [
+    ...logged,
+    { type: "ASSESSMENT_PREMATURE_RESPONSE", roomId: "ROOM_14", trialIndex: catchTrialForPrematureTest.trialIndex, responseLatencyTrialType: "catch", foreperiodMs: catchTrialForPrematureTest.foreperiodMs }
+  ]
+});
+assert.equal(catchPrematureReport.assessmentRoomSummary.ROOM_14.responseLatencySummary.catchFalseAlarmCount, 1);
+assert.equal(catchPrematureReport.assessmentRoomSummary.ROOM_14.responseLatencySummary.correctCatchWithholdingCount, 3);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goTrialCount, 20);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoTrialCount, 10);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goHitCount, 20);
