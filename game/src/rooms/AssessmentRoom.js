@@ -46,7 +46,7 @@ export class AssessmentRoom {
     this.roomNumber = Number(roomNumber);
     const requestedSeed = options?.seed ?? tracker?.getSessionId?.();
     this.assessmentSeed = String(requestedSeed ?? `${Date.now()}-${Math.floor(Math.random() * 0xffffffff)}`);
-    this.taskVersion = this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : [1, 2].includes(this.roomNumber) ? "1.7.1" : "1.7.0";
+    this.taskVersion = this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : this.roomNumber === 16 ? "1.11.0" : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : [12, 13].includes(this.roomNumber) ? "1.8.0" : this.roomNumber <= 8 ? "1.16.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.random = createSeededRandom(`${this.assessmentSeed}:${this.roomId}`);
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
@@ -58,7 +58,7 @@ export class AssessmentRoom {
     this.trialStartedAt = 0;
     this.responses = [];
     this.expectedOption = 0;
-    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : [11, 12, 13].includes(this.roomNumber) ? 18 : this.roomNumber === 14 ? 24 : this.roomNumber === 15 ? 30 : [18, 19, 20].includes(this.roomNumber) ? 18 : [16, 17].includes(this.roomNumber) ? 12 : this.roomNumber === 1 ? 12 : this.roomNumber === 2 ? 10 : this.roomNumber === 3 ? 4 : this.roomNumber === 8 ? 3 : 6;
+    this.trialCount = this.roomNumber === 9 ? 32 : this.roomNumber === 10 ? 12 : [11, 12, 13].includes(this.roomNumber) ? 18 : this.roomNumber === 14 ? 24 : this.roomNumber === 15 ? 30 : [18, 19, 20].includes(this.roomNumber) ? 18 : [16, 17].includes(this.roomNumber) ? 12 : this.roomNumber === 1 ? 20 : this.roomNumber === 2 ? 18 : this.roomNumber === 3 ? 6 : [4, 5, 6, 7].includes(this.roomNumber) ? 12 : 6;
     this.trialInitiatedAt = 0;
     this.stimulusDelayMs = 0;
     this.stimulusVisible = true;
@@ -326,7 +326,7 @@ export class AssessmentRoom {
     this.consistencyTrial = this.roomNumber === 10
       ? { ...CONSISTENCY_ITEMS[consistencyOrder[this.trialIndex]], repetitionIndex: this.trialIndex < 6 ? 1 : 2, formId: this.trialIndex < 6 ? "FORM_A" : "FORM_B" }
       : null;
-    this.routeCosts = this.roomNumber === 4 ? [[4,2,5],[3,5,2],[2,4,3],[5,3,4],[3,2,4],[4,5,2]][this.trialIndex] : null;
+    this.routeCosts = this.roomNumber === 4 ? [[4,2,5],[3,5,2],[2,4,3],[5,3,4],[3,2,4],[4,5,2],[2,5,3],[5,2,3],[4,3,5],[3,4,2],[5,4,3],[2,3,4]][this.trialIndex] : null;
     this.expectedOption = this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple" ? 1
       : preferenceOnly || ambiguous || this.noGo || memoryTask
       ? null
@@ -446,11 +446,17 @@ export class AssessmentRoom {
           "موقعیت: فردی در گفتگو برای چند لحظه سکوت می‌کند.",
           "موقعیت: همکارت با لحنی کوتاه می‌گوید «متوجه شدم».",
           "موقعیت: دوستی برنامه‌ای را بدون توضیح تغییر می‌دهد.",
-          "موقعیت: فردی هنگام گفتگو کمتر از معمول تماس چشمی دارد."
+          "موقعیت: فردی هنگام گفتگو کمتر از معمول تماس چشمی دارد.",
+          "موقعیت: همکاری ایمیل کوتاهی با یک کلمه «باشه» فرستاده است.",
+          "موقعیت: دوستی پیام تو را دیر دیده و فقط یک شکلک فرستاده است.",
+          "موقعیت: فروشنده هنگام پاسخ کوتاه جواب می‌دهد.",
+          "موقعیت: فردی در جلسه بدون توضیح صندلی‌اش را عوض می‌کند.",
+          "موقعیت: همسایه با سرعت از کنارت رد می‌شود و سلام نمی‌کند.",
+          "موقعیت: همکارت پیشنهادت را با مکث کوتاه می‌پذیرد."
         ];
         hint.textContent = scenarios[this.trialIndex] + " چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت. هیچ پاسخ درست یا غلطی وجود ندارد.";
       }
-      else if (this.roomNumber === 8) hint.textContent = ["در این جلسه میزان خستگی خود را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","سطح فشار روانی احساس‌شده در حال حاضر را چگونه توصیف می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","کیفیت خواب اخیرت را چگونه ارزیابی می‌کنی؟ چپ: ضعیف؛ وسط: متوسط؛ راست: خوب."][this.trialIndex];
+      else if (this.roomNumber === 8) hint.textContent = ["در این جلسه میزان خستگی خود را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","سطح فشار روانی احساس‌شده در حال حاضر را چگونه توصیف می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","کیفیت خواب اخیرت را چگونه ارزیابی می‌کنی؟ چپ: ضعیف؛ وسط: متوسط؛ راست: خوب.","میزان ناراحتی جسمی یا درد در این لحظه را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","سطح سر و صدا یا شلوغی محیط اطراف را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","میزان انگیزه‌ات برای ادامه این جلسه چقدر است؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد."][this.trialIndex];
       else hint.textContent = this.spec.prompt;
     }
     const target = document.getElementById("pg-target");

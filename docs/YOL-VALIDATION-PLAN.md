@@ -1,0 +1,54 @@
+# YOL Validation Plan — Rooms 01–20
+
+Status: plan only. No room in this repository is clinically validated, and no norms exist. Nothing in this document authorizes diagnostic use. A qualified clinician and an independent research team must complete these steps before any clinical claim.
+
+## What the code can and cannot provide
+
+The code provides structured tasks, event logging, data-sufficiency checks, and descriptive reports. The code cannot create reliability, validity, or norms by itself. Those require data from real participants and review by independent experts.
+
+## Required steps before clinical use
+
+1. **Protocol and ethics review**
+   - Write the purpose and limits of each room.
+   - Get approval from an ethics committee or institutional review board.
+   - Prepare informed consent, data-retention, and deletion procedures.
+   - Define inclusion and exclusion criteria and the target age range (current design: adults 18–65).
+
+2. **Task and content review**
+   - Have clinicians and subject experts review every instruction, scenario, and stimulus.
+   - Check language, reading level, cultural fit, and accessibility.
+   - Run comprehension checks with a small pilot group and log them separately from scored trials.
+
+3. **Technical quality checks**
+   - Measure device, browser, and input latency.
+   - Check timer accuracy and stimulus-onset delays.
+   - Test on desktop and Android devices, including touch input.
+   - Repeat with the same seed to confirm that trial order is reproducible.
+
+4. **Reliability study**
+   - Recruit a pilot sample and repeat each room after a fixed interval.
+   - Report internal consistency where the task allows it and same-person repeat agreement with confidence intervals.
+   - Use alternate forms or counterbalanced orders; same-session repeated anchors are not test-retest reliability.
+
+5. **Validity study**
+   - Compare room outputs with established, independent measures of the same construct (for example, validated attention, memory, or inhibition tests).
+   - Check whether scores separate known groups only after the task is stable, and report effect sizes with uncertainty.
+   - Keep results descriptive until a pre-registered analysis supports a cutoff.
+
+6. **Normative data**
+   - After reliability and validity are acceptable, collect a representative sample for the target population and device conditions.
+   - Publish age- and education-stratified descriptive statistics with sample sizes.
+   - Do not create percentiles or clinical cutoffs from small or convenience samples.
+
+7. **Release gate**
+   - Independent review of the scoring, missing-data rules, and report text.
+   - Approval by a licensed clinician before any diagnostic or screening claim.
+   - Until then, keep `validationStatus: not_clinically_validated_prototype` and `normStatus: no_norms_available` in every report.
+
+## Current prototype limits
+
+- Rooms 01–08 use task version 1.16.0 with larger but still short trial counts: Room 01 has 20 trials, Room 02 has 18, Room 03 has six recall trials, Rooms 04–07 have 12 each, and Room 08 has six self-report items.
+- Rooms 09–20 use 12–32 trials per room and remain short prototypes.
+- The Room 09 target sequence is fixed and not yet randomized.
+- Stimulus banks, wording balance, accessibility, device timing, and confounder capture are incomplete.
+- No room output is a diagnosis, a disorder probability, or a validated score.

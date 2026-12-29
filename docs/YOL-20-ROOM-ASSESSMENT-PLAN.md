@@ -66,19 +66,19 @@ A clinician-facing report must include:
 
 ## Legacy code migration rules
 
-Rooms 09–20 currently depend on legacy `TrainingEngine` flows and training event names. They must be rebuilt as assessment tasks; renaming `TRAINING_*` events is not sufficient. Remove the following product concepts from the user journey and report:
+Rooms 09–20 previously depended on legacy `TrainingEngine` flows and training event names. They have been rebuilt as assessment tasks; renaming `TRAINING_*` events is not sufficient. Remove the following product concepts from the user journey and report:
 - training plans, training assignments, training recommendations, training progress/results;
 - therapeutic exercises, exposure progression, behavioral coaching, recovery plans;
 - pass/fail language that rewards improvement or treats a task as treatment.
 
-Do not delete legacy source modules until all imports, persistence keys, tests, and report consumers have been migrated. Do not reinterpret historical training records as assessment evidence.
+Legacy room source modules (`Room01.js`–`Room08.js` and `RoomKeyChallenge.js`) were removed from `game/src/rooms/` after confirming that no imports, persistence keys, tests, or report consumers depended on them. Historical training records remain excluded from assessment evidence.
 
 
 ## Implementation status — shared prototype runtime
 
-The current branch now routes Rooms 09–20 through a shared assessment-only runtime and records six visual cue-selection responses per room, response latency, option selection, task version, and room completion. Room 19 includes a rule-reversal segment. Rooms 01–08 still use the legacy narrative/gameplay tasks and have not yet been redesigned as dedicated assessment instruments. This is a working route and event-capture prototype, **not** a completed 20-domain assessment battery.
+All 20 rooms use the shared assessment-only runtime. Rooms 01–08 were expanded in task version 1.16.0: Room 01 uses 20 trials (five no-target trials), Room 02 uses 18 trials, Room 03 uses six sequence-recall trials of lengths 2–7, Rooms 04–07 use 12 trials each, and Room 08 uses six self-report context items. Every room records response latency, option selection, task version, and room completion. This is a working event-capture prototype, **not** a completed 20-domain assessment battery.
 
-The `investigationArea` labels identify the intended future design focus only. The current task mechanic is visual cue selection across these rooms; it must not be interpreted as a direct measure of sustained attention, uncertainty tolerance, affect, inhibition, divided attention, or any disorder. Room-specific task designs, stimulus review, accessibility review, and psychometric validation remain required before clinical interpretation.
+The `investigationArea` labels identify the intended design focus only. The prototype tasks must not be interpreted as direct measures of sustained attention, uncertainty tolerance, affect, inhibition, or any disorder. Stimulus review, accessibility review, reliability and validity studies, and normative data remain required before clinical interpretation.
 
 
 ## Current implementation status — assessment runtime prototype
@@ -111,13 +111,15 @@ The runtime emits versioned room/trial/response events, records withheld no-go t
 
 Each room summary now includes `dataSufficiency`, which compares planned trials with recorded outcomes. It is kept separate from `completionStatus`: reaching the exit does not show that a room has usable data. Data sufficiency is a completeness check only, not task validity.
 
+Both reports now carry `validationStatus: "not_clinically_validated_prototype"` and `normStatus: "no_norms_available"` so no consumer can mistake the output for a validated or normed measure. The steps required to obtain reliability, validity, and norms are listed in `docs/YOL-VALIDATION-PLAN.md`.
+
 Randomized trial schedules now come from one seed per session. The seed is recorded as `assessmentSeed` on each room's `ROOM_ENTER` event and in the report room summary, so the presented order can be reproduced during review.
 
 These are engineering prototypes, not standardized or clinically validated measures. A room's name or task type does not prove it measures a clinical construct or identifies a disorder. The shared task shell, game interface, accessibility, device effects, language, fatigue, and repeated exposure still require expert review and independent validation.
 
 ## Current implementation audit
 
-The active route now starts at Room 01, advances sequentially through Rooms 02–20, and finishes only after Room 20. The route no longer uses the old training plan, TrainingEngine, or treasure completion path. Legacy room source files are no longer imported by the active main route.
+The active route now starts at Room 01, advances sequentially through Rooms 02–20, and finishes only after Room 20. The route no longer uses the old training plan, TrainingEngine, or treasure completion path. Legacy room source files were removed from `game/src/rooms/`.
 
 The specialist report now summarizes all 20 rooms. The API validation workflow exercises the assessment runtime, report ingestion, and browser build. Android builds are still separate release checks and must pass on the latest branch head before the application can be called build-verified.
 

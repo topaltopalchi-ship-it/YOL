@@ -605,6 +605,8 @@ export class SpecialistReport {
       language: "en",
       title: "YOL Specialist Assessment Report",
       purpose: "Structured description of observed task behavior for clinician review.",
+      validationStatus: "not_clinically_validated_prototype",
+      normStatus: "no_norms_available",
       interpretationBoundary: "This report is not a diagnosis, does not estimate disorder probability, and must not be used as a standalone diagnostic instrument. Task-level patterns require clinical context and validated assessment tools.",
       session: {
         playerCode: sessionData?.playerCode ?? null,
@@ -658,6 +660,8 @@ export class SpecialistReport {
       language: "fa-IR",
       title: "گزارش توصیفی ارزیابی YOL",
       scope: "ثبت و خلاصه‌سازی توصیفی عملکرد در ۲۰ اتاق ارزیابی؛ بدون تشخیص یا توصیه درمانی.",
+      validationStatus: "not_clinically_validated_prototype",
+      normStatus: "no_norms_available",
       interpretationBoundary: "این گزارش ابزار تشخیص مستقل نیست. شاخص‌ها فقط توصیف عملکرد در تکالیف نمونه هستند و باید در کنار اطلاعات بالینی و ابزارهای معتبر بررسی شوند.",
       session: {
         playerCode: sessionData?.playerCode ?? null,

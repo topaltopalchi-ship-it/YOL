@@ -35,7 +35,7 @@ interaction.setRoom(roomTwo, 2);
 interaction.currentTarget = { userData: { objectId: "ASSESSMENT_OPTION_A" } };
 interaction.interact();
 assert.equal(roomTwo.responses.length, 1, "Room 02 assessment options must bypass legacy narrative handlers");
-assert.equal(roomTwo.taskVersion, "1.7.1");
+assert.equal(roomTwo.taskVersion, "1.16.0");
 assert.equal(roomTwo.distractorCue.visible, true, "Room 02 must show the competing side cue");
 assert.notEqual(roomTwo.cue.material.color.getHex(), roomTwo.distractorCue.material.color.getHex(), "Room 02 central and distractor cues must be different colors");
 for (let index = 0; index < 4; index += 1) {
@@ -61,7 +61,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     const optionUnknown = room.objects.ASSESSMENT_OPTION_UNKNOWN.position;
     assert.ok(Math.abs(optionA.x) <= 0.6 && Math.abs(optionB.x) <= 0.6 && Math.abs(optionC.x) <= 0.6 && Math.abs(optionUnknown.x) <= 0.6, "Room 01 mobile options must fit within the portrait screen width");
     assert.notEqual(optionA.y, optionC.y, "Room 01 mobile options must use two visible rows");
-    assert.equal(room.taskVersion, "1.7.1");
+    assert.equal(room.taskVersion, "1.16.0");
   }
   if (roomNumber === 4) {
     assert.equal(room.cue.material.color.getHex(), 0x89919a, "Room 04 cue must be neutral and must not show the correct route color");
@@ -142,7 +142,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     }
     room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][trial % 3]);
   }
-  assert.equal(room.responses.length, roomNumber === 18 ? 24 : roomNumber === 3 ? 14 : room.trialCount, `room ${roomNumber} response ledger count`);
+  assert.equal(room.responses.length, roomNumber === 18 ? 24 : roomNumber === 3 ? 27 : room.trialCount, `room ${roomNumber} response ledger count`);
   assert.equal(room.completed, false, "room must not complete before explicit continue action");
   room.finish();
   assert.equal(room.completed, true);
@@ -153,11 +153,11 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
 }
 
 assert.equal(dispatched.length, 21);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 274);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 25);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 328);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 27);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.7.0", "1.7.1", "1.8.0", "1.9.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.7.0", "1.8.0", "1.9.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
 assert.ok(logged.filter(event => event.type === "ROOM_ENTER").every(event => typeof event.assessmentSeed === "string" && event.assessmentSeed.length > 0), "every room enter event must record the assessment seed");
@@ -172,7 +172,7 @@ assert.equal(logged.some(event => String(event.type).startsWith("TRAINING_")), f
 const behaviorSummary = new BehaviorAnalyzer(logged).analyze();
 assert.equal(behaviorSummary.roomCoverage.expectedRoomCount, 20);
 assert.equal(behaviorSummary.roomCoverage.completedRoomCount, 20);
-assert.equal(behaviorSummary.taskPerformance.trialOutcomeCount, 299);
+assert.equal(behaviorSummary.taskPerformance.trialOutcomeCount, 355);
 assert.equal("clinicalScreeningSupport" in behaviorSummary, false);
 assert.equal("impulsivity" in behaviorSummary, false);
 
@@ -184,39 +184,39 @@ const report = SpecialistReport.build({
 assert.equal(report.dataQuality.expectedRooms.length, 20);
 assert.equal(report.specialistReportEn.language, "en");
 assert.equal(report.specialistReportEn.roomObservations.length, 20);
-assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 299);
+assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 355);
 assert.equal(report.specialistReportFa.schemaVersion, 2);
 assert.equal(report.specialistReportEn.contextAndConfounders.collectionStatus, "not_systematically_collected");
 assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 0);
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
 assert.match(report.specialistReportEn.observedBehavior, /not clinically validated instruments|not clinically validated/i);
-assert.equal(report.decisionCount, 274);
-assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.7.1");
-assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.7.1");
+assert.equal(report.decisionCount, 328);
+assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.16.0");
+assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.16.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.assessmentSeed, logged.find(event => event.type === "ROOM_ENTER" && event.roomId === "ROOM_01").assessmentSeed);
 assert.equal(report.assessmentRoomSummary.ROOM_01.dataSufficiency.status, "sufficient_for_descriptive_review");
-assert.equal(report.assessmentRoomSummary.ROOM_01.dataSufficiency.plannedTrialCount, 12);
-assert.equal(report.assessmentRoomSummary.ROOM_01.dataSufficiency.recordedOutcomeCount, 12);
+assert.equal(report.assessmentRoomSummary.ROOM_01.dataSufficiency.plannedTrialCount, 20);
+assert.equal(report.assessmentRoomSummary.ROOM_01.dataSufficiency.recordedOutcomeCount, 20);
 assert.equal(report.assessmentRoomSummary.ROOM_01.dataSufficiency.missingOutcomeCount, 0);
-assert.equal(report.assessmentRoomSummary.ROOM_03.dataSufficiency.expectedOutcomeCount, 14);
-assert.equal(report.assessmentRoomSummary.ROOM_03.dataSufficiency.recordedOutcomeCount, 14);
+assert.equal(report.assessmentRoomSummary.ROOM_03.dataSufficiency.expectedOutcomeCount, 27);
+assert.equal(report.assessmentRoomSummary.ROOM_03.dataSufficiency.recordedOutcomeCount, 27);
 assert.equal(report.assessmentRoomSummary.ROOM_18.dataSufficiency.expectedOutcomeCount, 24);
 assert.equal(report.assessmentRoomSummary.ROOM_18.dataSufficiency.recordedOutcomeCount, 24);
 assert.equal(report.specialistReportEn.crossRoomSummary.roomsWithSufficientDataCount, 20);
 const partialEvents = logged.filter(event => event.roomId === "ROOM_05" && !["ROOM_COMPLETED", "ASSESSMENT_RESPONSE", "ASSESSMENT_NO_RESPONSE"].includes(event.type));
 const partialReport = SpecialistReport.build({ playerCode: "PLAYER-PARTIAL", sessionId: "partial-smoke", events: partialEvents.map((event, eventIndex) => ({ ...event, eventIndex, elapsedMs: eventIndex * 100 })) });
 assert.equal(partialReport.assessmentRoomSummary.ROOM_05.dataSufficiency.status, "partial_outcomes");
-assert.equal(partialReport.assessmentRoomSummary.ROOM_05.dataSufficiency.missingOutcomeCount, 6);
+assert.equal(partialReport.assessmentRoomSummary.ROOM_05.dataSufficiency.missingOutcomeCount, 12);
 assert.equal(partialReport.assessmentRoomSummary.ROOM_05.completionStatus, "incomplete");
 assert.ok(partialReport.specialistReportFa.specialistReviewGuide.rooms.find(entry => entry.roomId === "ROOM_05").observations.some(text => /کفایت داده ناقص/.test(text)));
 assert.equal(partialReport.specialistReportEn.crossRoomSummary.roomsWithSufficientDataCount, 0);
 const correctWithholdingCount = logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding").length;
 const omissionCount = logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType !== "correct_withholding").length;
-assert.equal(correctWithholdingCount, 25);
+assert.equal(correctWithholdingCount, 27);
 assert.equal(omissionCount, 0);
 assert.equal(report.specialistReportEn.crossRoomSummary.withheldResponses, correctWithholdingCount);
 assert.equal(report.specialistReportEn.crossRoomSummary.omittedResponses, 0);
-assert.equal(report.assessmentRoomSummary.ROOM_01.withheldResponses, 3);
+assert.equal(report.assessmentRoomSummary.ROOM_01.withheldResponses, 5);
 assert.equal(report.assessmentRoomSummary.ROOM_01.omittedResponses, 0);
 const room09Guide = report.specialistReportEn.specialistReviewGuide.rooms.find(entry => entry.roomId === "ROOM_09");
 assert.ok(room09Guide.observations.some(text => /Withheld responses on no-target trials/.test(text)));
@@ -231,7 +231,7 @@ assert.equal(omittedReport.specialistReportEn.crossRoomSummary.omittedResponses,
 const room15Guide = omittedReport.specialistReportEn.specialistReviewGuide.rooms.find(entry => entry.roomId === "ROOM_15");
 assert.ok(room15Guide.observations.some(text => /No response recorded \(omission or timeout\): 1/.test(text)));
 assert.ok(omittedReport.specialistReportFa.specialistReviewGuide.rooms.find(entry => entry.roomId === "ROOM_15").observations.some(text => /پاسخ ثبت‌نشده/.test(text)));
-assert.equal(report.assessmentRoomSummary.ROOM_01.responseCount, 9);
+assert.equal(report.assessmentRoomSummary.ROOM_01.responseCount, 15);
 assert.equal(report.assessmentRoomSummary.ROOM_09.responseCount, 24);
 assert.equal(report.assessmentRoomSummary.ROOM_09.trialOutcomes, 32);
 assert.equal(report.assessmentRoomSummary.ROOM_10.responseCount, 12);
@@ -277,7 +277,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.perseve
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangeAccuracyRate, 0.333);
 assert.equal(report.assessmentRoomSummary.ROOM_13.responsePatternSummary.postChangeResponseSwitchRate, 0.667);
 assert.ok(logged.some(event => event.type === "ASSESSMENT_INFORMATION_RECHECK" && event.roomId === "ROOM_05"));
-assert.equal(report.assessmentRoomSummary.ROOM_05.recheckCount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_05.recheckCount, 12);
 assert.ok(report.assessmentRoomSummary.ROOM_14.taskTypes.includes("RESPONSE_LATENCY"));
 assert.equal(report.assessmentRoomSummary.ROOM_14.prematureResponseCount, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_14.meanStimulusDelayMs, 1100);
@@ -342,6 +342,17 @@ assert.equal(report.assessmentRoomSummary.ROOM_20.integratedReliabilitySummary.i
 assert.deepEqual(Object.keys(report.assessmentRoomSummary.ROOM_20.integratedReliabilitySummary.families).sort(), ["attention_anchor", "distractor_anchor", "rule_mapping_anchor"]);
 assert.equal(report.assessmentRoomSummary.ROOM_20.completionStatus, "completed");
 assert.match(report.specialistReportEn.interpretationBoundary, /not a diagnosis/i);
+assert.equal(report.specialistReportEn.validationStatus, "not_clinically_validated_prototype");
+assert.equal(report.specialistReportEn.normStatus, "no_norms_available");
+assert.equal(report.specialistReportFa.validationStatus, "not_clinically_validated_prototype");
+assert.equal(report.specialistReportFa.normStatus, "no_norms_available");
+assert.equal(report.assessmentRoomSummary.ROOM_04.dataSufficiency.plannedTrialCount, 12);
+assert.equal(report.assessmentRoomSummary.ROOM_07.responseCount, 12);
+assert.equal(report.assessmentRoomSummary.ROOM_08.responseCount, 6);
+assert.equal(report.assessmentRoomSummary.ROOM_02.dataSufficiency.plannedTrialCount, 18);
+assert.equal(report.assessmentRoomSummary.ROOM_02.taskVersion, "1.16.0");
+assert.equal(fs.existsSync(new URL("../game/src/rooms/Room01.js", import.meta.url)), false);
+assert.ok(fs.existsSync(new URL("../game/src/rooms/AssessmentRoom.js", import.meta.url)));
 
 const clinicianHtml = fs.readFileSync(new URL("../game/clinician.html", import.meta.url), "utf8");
 const clinicianScript = clinicianHtml.match(/<script>([\s\S]*?)<\/script>/i);

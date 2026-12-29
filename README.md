@@ -137,6 +137,8 @@ The ingestion endpoint validates the session identifier, player code, and event 
 
 The room-by-room design specification is maintained in [docs/YOL-20-ROOM-ASSESSMENT-PLAN.md](docs/YOL-20-ROOM-ASSESSMENT-PLAN.md). It defines the proposed assessment domains, observable outputs, migration rules, and release gates. This is a design blueprint, not a validated clinical instrument.
 
+Both specialist reports include `validationStatus: "not_clinically_validated_prototype"` and `normStatus: "no_norms_available"`. The steps still required for reliability, validity, and norms are listed in [docs/YOL-VALIDATION-PLAN.md](docs/YOL-VALIDATION-PLAN.md).
+
 
 YOL is being developed solely as an assessment-support platform. All 20 rooms must contribute to structured observation, task performance measurement, or collection of information relevant to specialist assessment. There will be no treatment pathway, therapeutic exercises, exposure assignments, behavioral coaching, recovery plans, or training recommendations in the product.
 
