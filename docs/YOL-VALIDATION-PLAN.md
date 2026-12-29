@@ -67,3 +67,8 @@ Room 14 currently implements neutral simple-response and choice-response trials 
 
 - **Room 06:** The revised task uses 12 balanced trials with two neutral cues: matching cues require the shared color; conflicting or insufficient cues require “unknown.” Only this explicit task rule is scored. This is a task-specific cue-integration observation, not a measure of clinical uncertainty tolerance.
 - **Room 12:** Retains high, medium, and insufficient information conditions plus a confidence rating. It must remain distinct from Room 06: Room 12 describes confidence alongside information quality, while Room 06 tests responses to agreement, conflict, and missing cues.
+
+
+## Related-room design boundaries
+
+Rooms 01 and 15 both include response withholding, but their schedules differ (periodic no-target versus seeded randomized go/no-go). Rooms 02 and 11 differ in distractor design (fixed incongruent cue versus congruent/incongruent/neutral conditions). Rooms 06 and 12 differ in task demands (explicit cue integration versus confidence ratings under varied information quality). Rooms 10 and 20 both repeat items, but only within one session; neither supports test-retest claims.
