@@ -482,11 +482,22 @@ export class SpecialistReport {
         const catchTrials = startedTrials.filter(event => event.responseLatencyTrialType === "catch");
         const catchResponses = responses.filter(event => event.responseLatencyTrialType === "catch");
         const anticipatory = roomEvents.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE");
+        const catchTrialIndexes = new Set(catchTrials.map(event => Number(event.trialIndex)));
+        const catchPrematureTrialIndexes = new Set(anticipatory
+          .filter(event => event.responseLatencyTrialType === "catch" && catchTrialIndexes.has(Number(event.trialIndex)))
+          .map(event => Number(event.trialIndex)));
+        const catchFalseAlarmTrialIndexes = new Set([
+          ...catchResponses.filter(event => event.correct === false).map(event => Number(event.trialIndex)),
+          ...catchPrematureTrialIndexes
+        ]);
+        const correctCatchWithholdingTrialIndexes = new Set(roomEvents
+          .filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseLatencyTrialType === "catch" && event.responseType === "correct_withholding" && event.correct === true && !catchFalseAlarmTrialIndexes.has(Number(event.trialIndex)))
+          .map(event => Number(event.trialIndex)));
         return {
           simple: stats(valuesFor("simple")), choice: stats(valuesFor("choice")),
           catchTrialCount: catchTrials.length,
-          catchFalseAlarmCount: catchResponses.filter(event => event.correct === false).length,
-          correctCatchWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseLatencyTrialType === "catch" && event.responseType === "correct_withholding" && event.correct === true).length,
+          catchFalseAlarmCount: catchFalseAlarmTrialIndexes.size,
+          correctCatchWithholdingCount: correctCatchWithholdingTrialIndexes.size,
           omittedResponseCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_response_timeout").length,
           anticipatoryResponseCount: anticipatory.length,
           foreperiodCounts: Object.fromEntries([700, 900, 1200, 1600].map(value => [String(value), startedTrials.filter(event => event.foreperiodMs === value).length])),
