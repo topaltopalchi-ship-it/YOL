@@ -16,7 +16,7 @@ export const ASSESSMENT_ROOM_SPECS = Object.freeze({
   7:  { investigationArea: "social_cue_interpretation", title: "Social Cue Interpretation", prompt: "چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت. پاسخ درست یا غلطی وجود ندارد." },
   8:  { investigationArea: "self_reported_context", title: "Self-Reported Context", prompt: "این بخش اختیاری است؛ وضعیت خود را گزارش کن. پاسخ‌ها خوداظهاری‌اند و مشاهده عینی محسوب نمی‌شوند." },
   9:  { investigationArea: "sustained_attention", title: "Sustained Attention", prompt: "در جریان پیوسته نشانه‌ها، هر بار که محرک هدف ظاهر شد گزینه هم‌رنگ را انتخاب کن؛ در نوبت‌های بدون هدف پاسخ نده." },
-  10: { investigationArea: "decision_consistency", title: "Decision Consistency", prompt: "به نشانه‌های تکرارشونده توجه کن و در هر بار ارائه، انتخاب متناسب با همان نشانه را ثبت کن." },
+  10: { investigationArea: "same_session_choice_consistency", title: "Same-Session Choice Consistency", prompt: "به شش موقعیت فرضی پاسخ بده؛ هر موقعیت دوبار با ترتیب متفاوت نمایش داده می‌شود. هیچ پاسخ درست یا غلطی وجود ندارد." },
   11: { investigationArea: "distractor_resistance", title: "Distractor Resistance", prompt: "فقط نشانه مرکزی را دنبال کن؛ نشانه کناری اطلاعات مربوط به پاسخ این نوبت نیست." },
   12: { investigationArea: "uncertainty_processing", title: "Uncertainty Processing", prompt: "در بعضی نوبت‌ها نشانه ناقص است؛ فقط وقتی اطلاعات کافی است رنگ متناظر را انتخاب کن و در غیر این صورت «نامشخص» را بزن." },
   13: { investigationArea: "rule_reversal_adaptation", title: "Rule Reversal Adaptation", prompt: "در ۹ نوبت اول رنگ هدف نارنجی است؛ سپس قاعده عوض می‌شود و رنگ هدف سبز خواهد بود. در هر نوبت گزینه هم‌رنگ هدف را انتخاب کن. پاسخ‌ها بدون بازخورد ثبت می‌شوند." },
@@ -62,12 +62,12 @@ const SOCIAL_CUE_SCENARIOS = Object.freeze([
 ]);
 
 const CONSISTENCY_ITEMS = Object.freeze([
-  { itemId: "SCENARIO_A", expectedOption: 0 },
-  { itemId: "SCENARIO_B", expectedOption: 2 },
-  { itemId: "SCENARIO_C", expectedOption: 1 },
-  { itemId: "SCENARIO_D", expectedOption: 2 },
-  { itemId: "SCENARIO_E", expectedOption: 0 },
-  { itemId: "SCENARIO_F", expectedOption: 1 }
+  { itemId: "SCENARIO_A", scenarioText: "برای شروع یک کار تازه، کدام نوع راهنما را ترجیح می‌دهی؟", options: ["راهنمای گام‌به‌گام", "نمونه انجام‌شده", "توضیح کوتاه"] },
+  { itemId: "SCENARIO_B", scenarioText: "برای یادآوری یک قرار، کدام روش را انتخاب می‌کنی؟", options: ["یادداشت نوشتاری", "هشدار تلفن", "تقویم کاغذی"] },
+  { itemId: "SCENARIO_C", scenarioText: "در یک مسیر ناآشنا، کدام اطلاعات را اول می‌خواهی؟", options: ["نقشه", "نشانه‌های مسیر", "توضیح فرد محلی"] },
+  { itemId: "SCENARIO_D", scenarioText: "برای انتخاب بین چند گزینه، چه کمکی مفیدتر است؟", options: ["مقایسه مزایا", "دیدن نمونه", "گرفتن نظر دیگران"] },
+  { itemId: "SCENARIO_E", scenarioText: "برای یادگیری موضوع تازه، کدام شیوه را ترجیح می‌دهی؟", options: ["خواندن متن", "دیدن تصویر", "تمرین عملی"] },
+  { itemId: "SCENARIO_F", scenarioText: "در برنامه روزانه، کدام شیوه سازماندهی را انتخاب می‌کنی؟", options: ["فهرست کارها", "تقویم زمانی", "اولویت‌بندی ذهنی"] }
 ]);
 
 export class AssessmentRoom {
@@ -77,7 +77,7 @@ export class AssessmentRoom {
     this.roomNumber = Number(roomNumber);
     const requestedSeed = options?.seed ?? tracker?.getSessionId?.();
     this.assessmentSeed = String(requestedSeed ?? `${Date.now()}-${Math.floor(Math.random() * 0xffffffff)}`);
-    this.taskVersion = this.roomNumber === 20 ? "1.24.0" : this.roomNumber === 7 ? "1.23.0" : this.roomNumber === 4 ? "1.22.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 10 ? "1.25.0" : this.roomNumber === 20 ? "1.24.0" : this.roomNumber === 7 ? "1.23.0" : this.roomNumber === 4 ? "1.22.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.random = createSeededRandom(`${this.assessmentSeed}:${this.roomId}`);
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
@@ -234,7 +234,7 @@ export class AssessmentRoom {
       7: "SOCIAL_CUE_INTERPRETATION",
       8: "SELF_REPORTED_CONTEXT",
       9: "SUSTAINED_ATTENTION",
-      10: "DECISION_CONSISTENCY",
+      10: "SAME_SESSION_CHOICE_CONSISTENCY",
       11: "DISTRACTOR_RESISTANCE",
       12: "UNCERTAINTY_PROCESSING",
       13: "RULE_REVERSAL_ADAPTATION",
@@ -371,7 +371,7 @@ export class AssessmentRoom {
     this.rule = this.roomNumber === 19 ? this.cognitiveFlexibilitySchedule[this.trialIndex] : this.roomNumber === 20 ? this.integratedCheckTrial.rule : "MATCH_CUE";
     this.cognitiveFlexibilityRuleTransitionType = this.roomNumber === 19 ? (this.trialIndex === 0 ? "initial" : this.cognitiveFlexibilitySchedule[this.trialIndex] === this.cognitiveFlexibilitySchedule[this.trialIndex - 1] ? "repeat" : "switch") : null;
     if (this.roomNumber === 13) this.rule = this.trialIndex < 9 ? "TARGET_A" : "TARGET_B";
-    const preferenceOnly = [7, 8, 16, 17].includes(this.roomNumber);
+    const preferenceOnly = [7, 8, 10, 16, 17].includes(this.roomNumber);
     const ambiguous = this.roomNumber === 6;
     const memoryTask = this.roomNumber === 3;
     const consistencyOrder = this.consistencyOrder;
@@ -446,7 +446,7 @@ export class AssessmentRoom {
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType, randomizedTrialIndex: this.trialIndex + 1 } : {}),
       distractorIndex: this.roomNumber === 11 ? (this.flankerCondition === "congruent" ? cueIndex : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null) : null,
       distractorCondition: this.flankerCondition,
-      ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
+      ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId, scenarioText: this.consistencyTrial.scenarioText, choiceOptions: [...this.consistencyTrial.options], responseScored: false, preferenceOnly: true } : {}),
       ...(this.flankerCondition ? { distractorCondition: this.flankerCondition } : {}),
       stimulusClass: this.roomNumber === 9 ? (this.noGo ? "non_target" : "target") : null,
       ...(this.roomNumber === 13 ? { contingencyPhase: this.trialIndex < 9 ? "baseline" : "changed", ruleChangeSignaled: this.trialIndex === 9, targetMapping: this.expectedOption } : {}),
@@ -522,6 +522,7 @@ export class AssessmentRoom {
       else if (this.rule === "REVERSED_MATCH") hint.textContent = "قاعده تغییر کرده است: ترتیب رنگ‌ها آبی، نارنجی، سبز است؛ رنگ بعدی پس از نشانه را انتخاب کن.";
       else if (this.roomNumber === 3) hint.textContent = "دنباله رنگ‌ها را مشاهده کن؛ پس از پایان نمایش، همان ترتیب را بازسازی کن.";
       else if (this.roomNumber === 4) hint.textContent = `هزینه مسیرها: چپ ${this.routeCosts[0]}، وسط ${this.routeCosts[1]}، راست ${this.routeCosts[2]}؛ مسیر کم‌هزینه‌تر را انتخاب کن.`;
+      else if (this.roomNumber === 10) hint.textContent = `${this.consistencyTrial.scenarioText} چپ: ${this.consistencyTrial.options[0]}؛ وسط: ${this.consistencyTrial.options[1]}؛ راست: ${this.consistencyTrial.options[2]}. انتخاب شخصی خود را ثبت کن؛ پاسخ درست یا غلطی وجود ندارد.`;
       else if (this.roomNumber === 5) hint.textContent = `اطلاعات ثابت: ${this.checkingTrial.information} پرسش: ${this.checkingTrial.question} چپ: ${this.checkingTrial.options[0]}؛ وسط: ${this.checkingTrial.options[1]}؛ راست: ${this.checkingTrial.options[2]}؛ گزینه چهارم: نامشخص. در صورت نیاز دکمه بازبینی را انتخاب کن؛ پاسخ‌ها بر اساس اطلاعات همین کارت بررسی می‌شوند.`;
       else if (this.roomNumber === 7) hint.textContent = this.socialCueTrial.scenarioText + " چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت؛ گزینه چهارم: مطمئن نیستم/پاسخ نمی‌دهم. هیچ پاسخ درست یا غلطی وجود ندارد.";
       else if (this.roomNumber === 8) hint.textContent = ["در این جلسه میزان خستگی خود را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","سطح فشار روانی احساس‌شده در حال حاضر را چگونه توصیف می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","کیفیت خواب اخیرت را چگونه ارزیابی می‌کنی؟ چپ: ضعیف؛ وسط: متوسط؛ راست: خوب.","میزان ناراحتی جسمی یا درد در این لحظه را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","سطح سر و صدا یا شلوغی محیط اطراف را چگونه ارزیابی می‌کنی؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد.","میزان انگیزه‌ات برای ادامه این جلسه چقدر است؟ چپ: کم؛ وسط: متوسط؛ راست: زیاد."][this.trialIndex];
@@ -583,7 +584,7 @@ export class AssessmentRoom {
       correct,
       responseType,
       stimulusClass: this.roomNumber === 9 ? "target" : undefined,
-      ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
+      ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId, scenarioText: this.consistencyTrial.scenarioText, choiceOptions: [...this.consistencyTrial.options], selectedPreference: selectedOption, responseScored: false, preferenceOnly: true } : {}),
       ...(this.neutralRoutePreferenceTrial ? { scenarioId: this.neutralRoutePreferenceTrial.scenarioId, scenarioContext: this.neutralRoutePreferenceTrial.context, routeOptions: [...this.neutralRoutePreferenceTrial.options], formId: this.neutralRoutePreferenceTrial.formId, presentationOrder: this.neutralRoutePreferenceTrial.presentationOrder, selectedPreference: this.neutralRoutePreferenceTrial.presentationOrder === "reversed" ? 2 - selectedOption : selectedOption, responseScored: false } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, selectedPreference: selectedOption, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {}),
       ...(this.socialCueTrial ? { scenarioId: this.socialCueTrial.scenarioId, scenarioText: this.socialCueTrial.scenarioText, interpretationOptions: ["request_clarification", "neutral_interpretation", "infer_intent"], selectedInterpretation: ["request_clarification", "neutral_interpretation", "infer_intent", "unsure_or_skip"][selectedOption], responseScored: false, preferenceOnly: true } : {}),
