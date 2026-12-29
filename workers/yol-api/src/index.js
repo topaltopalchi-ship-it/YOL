@@ -427,8 +427,6 @@ export default {
             "DELETE FROM assessment_sessions WHERE id = $1 RETURNING id", [id]);
           if (!result.rowCount) return false;
           await audit("SESSION_DELETED");
-          await client.query(
-            "DELETE FROM audit_log WHERE id IN (SELECT id FROM audit_log ORDER BY occurred_at DESC OFFSET 10000)");
           return true;
         });
         if (!deleted) return json(404, { error: "Not found" }, origin);
