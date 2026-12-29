@@ -100,7 +100,7 @@ Server variables:
 - `DATABASE_URL` — required when `STORAGE_DRIVER=postgres`; keep it server-side and never expose it to Vite.
 - `PGSSLMODE` — optional PostgreSQL TLS mode: `require`, `verify-ca`, `verify-full`, or `disable`.
 - `PGPOOL_MAX` — optional PostgreSQL connection-pool size; defaults to 10 and is capped at 20.
-- `SVIX_API_KEY` — server-only Svix API key for signed outbound webhooks; leave empty to disable. Never expose it through a `VITE_*` variable.
+- `SVIX_API_KEY` — server-only Svix API key for signed outbound webhooks; leave empty to disable. Set it only in the server environment and never in a `VITE_*` variable.
 - `SVIX_APP_ID` — optional Svix application ID; defaults to `yol-api`.
 
 When `SVIX_API_KEY` is set, the API sends key events (`session.received` on new or updated session uploads, `patient.created` on patient creation) to the Svix application, which signs them per Standard Webhooks and handles retries and delivery logs. Payloads contain only session IDs, patient codes and actor usernames; they exclude patient names and full reports.
@@ -162,7 +162,7 @@ Randomized trial orders use one seed per session. The seed is recorded as `asses
 
 ## Specialist review guide
 
-Both the English and Persian reports include a `specialistReviewGuide`. For each of the 20 rooms it lists the observed counts, withheld responses, rechecks, premature responses, mean latency, data completeness and completion status, plus one follow-up question for the clinician. The room summary also has a `dataSufficiency` object that compares planned trials with recorded outcomes and reports `sufficient_for_descriptive_review`, `incomplete_trials`, `partial_outcomes`, `all_trials_recorded_not_completed`, `unknown_planned_trials`, or `not_observed`. This is a completeness check only, not evidence of task validity or clinical usability. The guide also lists general prompts about completion, confounders, and the need for validated instruments. Every item is a prompt for follow-up only. It is not a finding, a diagnosis, or a disorder probability. The clinician dashboard shows this guide in the report view.
+Both the English and Persian reports include a `specialistReviewGuide`. For each of the 20 rooms it lists the observed counts, correct withholding on no-target trials, omitted or timed-out responses, rechecks, premature responses, mean latency, data completeness and completion status, plus one follow-up question for the clinician. The room summary also has a `dataSufficiency` object that compares planned trials with recorded outcomes and reports `sufficient_for_descriptive_review`, `incomplete_trials`, `partial_outcomes`, `all_trials_recorded_not_completed`, `unknown_planned_trials`, or `not_observed`. This is a completeness check only, not evidence of task validity or clinical usability. The guide also lists general prompts about completion, confounders, and the need for validated instruments. Every item is a prompt for follow-up only. It is not a finding, a diagnosis, or a disorder probability. The clinician dashboard shows this guide in the report view.
 
 ## Privacy and interpretation
 
