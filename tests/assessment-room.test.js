@@ -202,7 +202,8 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   }
 }
 
-assert.equal(dispatched.length, 21);
+// Two focused integration fixtures (Rooms 02 and 03) plus the 20-room route each dispatch completion once.
+assert.equal(dispatched.length, 22);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 328);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 27);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
