@@ -728,9 +728,17 @@ assert.deepEqual(
   },
   "Room 18 must distinguish expected, recorded, and missing task responses by phase"
 );
-const room18EventsWithoutOneSecondaryResponse = logged
-  .filter(event => event.roomId === "ROOM_18")
-  .filter(event => !(event.type === "ASSESSMENT_RESPONSE" && event.taskType === "DIVIDED_ATTENTION_SECONDARY" && event.dividedAttentionPhase === "secondary_only"));
+const missingSecondaryOnlyTrialIndex = logged.find(event => event.roomId === "ROOM_18" && event.type === "ASSESSMENT_TRIAL_STARTED" && event.dividedAttentionPhase === "secondary_only")?.trialIndex;
+assert.ok(Number.isInteger(missingSecondaryOnlyTrialIndex), "Room 18 missing-response fixture must identify one secondary-only trial");
+let removedOneSecondaryResponse = false;
+const room18EventsWithoutOneSecondaryResponse = logged.filter(event => {
+  if (!removedOneSecondaryResponse && event.roomId === "ROOM_18" && event.type === "ASSESSMENT_RESPONSE" && event.taskType === "DIVIDED_ATTENTION_SECONDARY" && event.trialIndex === missingSecondaryOnlyTrialIndex) {
+    removedOneSecondaryResponse = true;
+    return false;
+  }
+  return true;
+});
+assert.equal(removedOneSecondaryResponse, true, "Room 18 missing-response fixture must remove exactly one secondary-only response");
 const room18MissingResponseReport = SpecialistReport.build({
   playerCode: "PLAYER-ROOM18-MISSING",
   sessionId: "room18-missing-response-test",
