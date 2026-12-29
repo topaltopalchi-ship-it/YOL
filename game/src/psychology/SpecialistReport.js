@@ -143,8 +143,12 @@ export class SpecialistReport {
       }
       const startedTrials = roomEvents.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED");
       const dataSufficiency = (() => {
-        const plannedTrialCount = startedTrials.map(event => Number(event.trialCount)).find(Number.isFinite) ?? null;
-        const observedStartedTrialCount = new Set(startedTrials.map(event => event.trialIndex).filter(isValidLatency)).size;
+        const plannedTrialCount = startedTrials
+          .map(event => Number(event.trialCount))
+          .find(value => Number.isSafeInteger(value) && value > 0) ?? null;
+        const observedStartedTrialCount = new Set(startedTrials
+          .map(event => Number(event.trialIndex))
+          .filter(value => Number.isSafeInteger(value) && value > 0)).size;
         let expectedOutcomeCount = null;
         if (Number.isFinite(plannedTrialCount)) {
           if (roomNumber === 3) expectedOutcomeCount = plannedTrialCount * (plannedTrialCount + 3) / 2;
