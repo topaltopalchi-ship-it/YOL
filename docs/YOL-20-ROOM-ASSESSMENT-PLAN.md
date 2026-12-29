@@ -31,8 +31,8 @@ Do not store unnecessary free text or infer protected/sensitive attributes from 
 
 | Room | Assessment domain | Proposed task / observation | Primary descriptive outputs |
 |---|---|---|---|
-| 01 | Response selection and inhibition | Respond to a simple target rule with occasional no-go signals | omission/commission counts, latency distribution, premature responses |
-| 02 | Selective attention | Locate relevant cues among neutral competing visual cues | target detection, distractor selections, search time |
+| 01 | Basic target selection with periodic withholding | Respond to a simple color target; every fourth trial is a predictable no-target interval | target-selection accuracy, omissions, commissions, and correct withholding; a basic task distinct from Room 15 randomized go/no-go scheduling |
+| 02 | Selective attention | Select the central target while a consistently irrelevant, non-matching side cue is present | target selection and distractor interference under one fixed incongruent condition |
 | 03 | Working memory | Briefly retain and reproduce a sequence with controlled length | span reached, order errors, latency |
 | 04 | Spatial planning and navigation | Navigate a neutral route with a small number of rule-based constraints | route efficiency, backtracking, rule violations |
 | 05 | Repeated checking behavior | Inspect a set of neutral information panels where each panel has a stable state | repeat-inspection count, interval between checks, information already viewed |
@@ -41,11 +41,11 @@ Do not store unnecessary free text or infer protected/sensitive attributes from 
 | 08 | Self-observation and context | Structured optional report of task context, fatigue, sleep, stress, and accessibility needs | self-reported context only; never treated as objective behavior |
 | 09 | Sustained attention | Monitor a continuous neutral stream for infrequent target events | time-on-task changes, omissions, false alarms, response variability |
 | 10 | Decision consistency | Make choices across equivalent trials with order randomized | within-task consistency, switching, response latency |
-| 11 | Distractor resistance | Complete a primary task while irrelevant neutral cues appear | distractor response rate, task accuracy, latency cost |
+| 11 | Distractor resistance / flanker conditions | Complete the central-cue task across congruent, incongruent, and neutral side-cue conditions | condition-specific accuracy and latency; extends Room 02 by varying distractor congruency |
 | 12 | Tolerance of uncertainty | Choose among options with explicitly varied information completeness, including “cannot determine” | information-seeking, premature commitment, uncertainty choices |
 | 13 | Rule-reversal adaptation | Respond to a stable color-to-option mapping, then adapt when the target mapping changes once | baseline and post-change accuracy, perseverative responses, adaptation pattern; not a measure of compulsivity |
 | 14 | Response latency and premature-response observation | Respond to neutral simple/choice cues after varied foreperiods, with catch trials where withholding is expected | simple/choice response latency, premature responses, omissions, catch-trial withholding; no affective or emotion inference |
-| 15 | Motor response inhibition | Alternate go/no-go and stop-signal style trials where technically feasible | commission errors, stop success, reaction-time distribution |
+| 15 | Randomized go/no-go response inhibition | Respond to 20 go trials and withhold on 10 no-go trials in a seeded randomized order | go hits, go omissions, no-go commissions, correct withholding, and response latency; no stop-signal paradigm is implemented |
 | 16 | Neutral route preference | Choose among hypothetical compound route profiles that vary across length, surface, crowding, stairs, waiting, or wayfinding | option preference and same-scenario choice agreement only; route attributes are confounded, so no isolated avoidance or approach construct is inferred |
 | 17 | Delay and reward choice | Choose between small immediate and larger delayed neutral rewards with transparent hypothetical framing | preference pattern, consistency, response latency |
 | 18 | Divided attention | Perform two simple concurrent tasks with balanced load | single/dual-task performance difference, omissions |
@@ -155,3 +155,11 @@ The implemented Room 14 prototype is a neutral response-latency task (simple and
 ## Room 20 interpretation boundary
 
 Room 20 combines attention, rule-mapping, and distractor anchors and repeats selected anchors within one session. Its agreement values are same-session descriptive observations only. They are not test-retest reliability, alternate-form reliability, or a validated psychometric coefficient. A separate repeat-session study is required for reliability evidence.
+
+
+## Distinctions between related rooms
+
+- **Rooms 01 and 15:** Room 01 is a basic target-selection task with a predictable periodic no-target interval. Room 15 uses a seeded randomized 20:10 go/no-go schedule and a separate response deadline. They both involve withholding, but they are not independent validated measures of different clinical traits.
+- **Rooms 02 and 11:** Room 02 presents a fixed incongruent side cue while attention remains on the center. Room 11 varies congruent, incongruent, and neutral distractor conditions so descriptive condition comparisons are possible.
+- **Rooms 06 and 12:** Room 06 tests an explicit two-cue agreement/conflict/missing-information rule. Room 12 varies information quality and records a confidence rating after each decision.
+- **Rooms 10 and 20:** Room 10 repeats six items within one dedicated consistency task. Room 20 repeats anchors across three simplified task families in the same session. Neither produces test-retest reliability.
