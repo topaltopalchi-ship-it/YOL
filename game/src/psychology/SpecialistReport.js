@@ -1081,7 +1081,7 @@ export class SpecialistReport {
           return { count: values.length, medianMs, meanMs: Math.round(mean), standardDeviationMs: Math.round(Math.sqrt(values.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / values.length)) };
         };
         const presented = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED");
-        const onsetLateness = presented.map(event => Number(event.stimulusOnsetLatenessMs)).filter(isValidLatency);
+        const onsetLateness = presented.filter(event => isValidLatency(event.stimulusOnsetLatenessMs)).map(event => Number(event.stimulusOnsetLatenessMs));
         const catchTrials = startedTrials.filter(event => event.responseLatencyTrialType === "catch");
         const catchResponses = responses.filter(event => event.responseLatencyTrialType === "catch");
         const anticipatory = roomEvents.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE");
@@ -1169,7 +1169,7 @@ export class SpecialistReport {
         recheckCount: roomEvents.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK").length,
         prematureResponseCount: roomEvents.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE" || event.type === "ASSESSMENT_PREMATURE_SECONDARY_RESPONSE").length,
         meanStimulusDelayMs: (() => {
-          const delays = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED").map(event => Number(event.stimulusDelayMs)).filter(isValidLatency);
+          const delays = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED" && isValidLatency(event.stimulusDelayMs)).map(event => Number(event.stimulusDelayMs));
           return delays.length ? Math.round(delays.reduce((sum, value) => sum + value, 0) / delays.length) : null;
         })(),
         correctResponses: outcomes.filter(event => event.correct === true).length,
