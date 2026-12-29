@@ -397,6 +397,36 @@ export default {
       }
     }
 
+    if (url.pathname.startsWith("/api/sessions/") && request.method === "DELETE") {
+      let id;
+      try { id = decodeURIComponent(url.pathname.slice("/api/sessions/".length)); }
+      catch { return json(400, { error: "Invalid session ID" }, origin); }
+      if (!id || id.includes("/")) return json(400, { error: "Invalid session ID" }, origin);
+      try {
+        const actor = await auth.authenticate(request);
+        if (!actor) return json(401, { error: "Unauthorized" }, origin);
+        if (actor.role !== "admin") return json(403, { error: "Administrator access required" }, origin);
+        const reason = String(url.searchParams.get("reason") || "").trim();
+        if (reason.length < 8 || reason.length > 500) {
+          return json(400, { error: "A deletion reason of 8 to 500 characters is required" }, origin);
+        }
+        const result = await query(env, "SELECT id, player_code FROM assessment_sessions WHERE id = $1", [id]);
+        const row = result.rows[0];
+        if (!row) return json(404, { error: "Not found" }, origin);
+        await auth.recordAudit("SESSION_DELETE_REQUESTED", actor.username, id, request, {
+          playerCode: row.player_code, reason
+        });
+        const deleted = await query(env, "DELETE FROM assessment_sessions WHERE id = $1 RETURNING id", [id]);
+        if (!deleted.rowCount) return json(404, { error: "Not found" }, origin);
+        await auth.recordAudit("SESSION_DELETED", actor.username, id, request, {
+          playerCode: row.player_code, reason
+        });
+        return json(200, { ok: true, id, deleted: true }, origin);
+      } catch (error) {
+        return authFailure(error, "Session deletion failed", origin);
+      }
+    }
+
     if (url.pathname.startsWith("/api/sessions/") && request.method === "GET") {
       let id;
       try { id = decodeURIComponent(url.pathname.slice("/api/sessions/".length)); }
