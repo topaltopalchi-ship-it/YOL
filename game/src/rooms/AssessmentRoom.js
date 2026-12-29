@@ -10,7 +10,7 @@ export const ASSESSMENT_ROOM_SPECS = Object.freeze({
   1:  { investigationArea: "response_selection_inhibition", title: "Response Selection and Inhibition", prompt: "به نشانه هدف پاسخ بده و در نوبت‌های بدون هدف هیچ گزینه‌ای را انتخاب نکن." },
   2:  { investigationArea: "selective_attention", title: "Selective Attention", prompt: "فقط نشانه مرکزی را دنبال کن؛ نشانه کناری مزاحم و نامرتبط است." },
   3:  { investigationArea: "working_memory", title: "Working Memory", prompt: "دنباله رنگ‌ها را به خاطر بسپار و سپس آن را به همان ترتیب بازسازی کن." },
-  4:  { investigationArea: "spatial_planning", title: "Spatial Planning", prompt: "هزینه سه مسیر را مقایسه کن و مسیر کم‌هزینه‌تر را انتخاب کن." },
+  4:  { investigationArea: "route_cost_comparison", title: "Route Cost Comparison", prompt: "هزینه سه مسیر فرضی را مقایسه کن و مسیر با کمترین هزینه عددی را انتخاب کن؛ این تکلیف ناوبری فضایی واقعی نیست." },
   5:  { investigationArea: "repeated_checking", title: "Repeated Information Checking", prompt: "اطلاعات ثابت است؛ تعداد دفعات بازبینی پیش از انتخاب ثبت می‌شود." },
   6:  { investigationArea: "ambiguous_cue_integration", title: "Ambiguous Cue Integration", prompt: "دو نشانه مستقل را مقایسه کن: اگر هم‌رنگ‌اند همان رنگ را انتخاب کن؛ اگر متناقض یا ناکافی‌اند «نامشخص» را انتخاب کن." },
   7:  { investigationArea: "social_cue_interpretation", title: "Social Cue Interpretation", prompt: "چپ: درخواست توضیح؛ وسط: برداشت خنثی؛ راست: حدس درباره نیت. پاسخ درست یا غلطی وجود ندارد." },
@@ -77,7 +77,7 @@ export class AssessmentRoom {
     this.roomNumber = Number(roomNumber);
     const requestedSeed = options?.seed ?? tracker?.getSessionId?.();
     this.assessmentSeed = String(requestedSeed ?? `${Date.now()}-${Math.floor(Math.random() * 0xffffffff)}`);
-    this.taskVersion = this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 7 ? "1.20.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 4 ? "1.22.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 7 ? "1.20.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 20 ? "1.15.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.13.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.random = createSeededRandom(`${this.assessmentSeed}:${this.roomId}`);
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
@@ -228,7 +228,7 @@ export class AssessmentRoom {
       1: "RESPONSE_SELECTION_INHIBITION",
       2: "SELECTIVE_ATTENTION",
       3: "WORKING_MEMORY",
-      4: "SPATIAL_PLANNING",
+      4: "ROUTE_COST_COMPARISON",
       5: "REPEATED_INFORMATION_CHECKING",
       6: "AMBIGUOUS_CUE_INTEGRATION",
       7: "SOCIAL_CUE_INTERPRETATION",
