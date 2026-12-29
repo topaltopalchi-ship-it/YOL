@@ -552,6 +552,20 @@ assert.equal(duplicateOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficienc
 assert.equal(duplicateOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.duplicateOutcomeEventCount, 1);
 assert.equal(duplicateOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.missingOutcomeCount, 1);
 assert.equal(duplicateOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.status, "partial_outcomes");
+const unkeyedOutcomeReport = SpecialistReport.build({
+  playerCode: "PLAYER-UNKEYED-OUTCOME",
+  sessionId: "unkeyed-outcome",
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_01" },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_01", trialIndex: 1, trialCount: 1 },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_01", selectedOption: 0, correct: true },
+    { type: "ROOM_COMPLETED", roomId: "ROOM_01" }
+  ]
+});
+assert.equal(unkeyedOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.unkeyedOutcomeCount, 1);
+assert.equal(unkeyedOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.recordedOutcomeCount, 0);
+assert.equal(unkeyedOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.missingOutcomeCount, 1);
+assert.equal(unkeyedOutcomeReport.assessmentRoomSummary.ROOM_01.dataSufficiency.status, "partial_outcomes");
 const multiOutcomeKeyReport = SpecialistReport.build({
   playerCode: "PLAYER-MULTI-OUTCOME-KEYS",
   sessionId: "multi-outcome-keys",
