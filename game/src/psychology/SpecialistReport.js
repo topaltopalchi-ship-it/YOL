@@ -189,6 +189,7 @@ export class SpecialistReport {
           expectedOutcomeCount,
           recordedOutcomeCount,
           rawOutcomeEventCount,
+          unkeyedOutcomeCount,
           duplicateOutcomeEventCount,
           missingOutcomeCount,
           note: "Completeness check only: planned trials compared with recorded outcomes. It does not show task validity, reliability, or clinical usability."
