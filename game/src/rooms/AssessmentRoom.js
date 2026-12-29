@@ -263,10 +263,10 @@ export class AssessmentRoom {
     OPTION_IDS.forEach((id, index) => {
       const color = index < 3 ? COLORS[index] : 0x77818d;
       const panel = new THREE.Mesh(
-        new THREE.BoxGeometry(compactPortrait && [1, 2].includes(this.roomNumber) ? 1.0 : 1.25, compactPortrait && [1, 2].includes(this.roomNumber) ? 1.0 : 1.25, .35),
+        new THREE.BoxGeometry(compactPortrait && [1, 2, 3].includes(this.roomNumber) ? 1.0 : 1.25, compactPortrait && [1, 2, 3].includes(this.roomNumber) ? 1.0 : 1.25, .35),
         new THREE.MeshStandardMaterial({ color, roughness: .48, metalness: .08 })
       );
-      if (compactPortrait && [1, 2].includes(this.roomNumber)) {
+      if (compactPortrait && [1, 2, 3].includes(this.roomNumber)) {
         const mobilePositions = [[-.55, 2.05], [.55, 2.05], [-.55, .82], [.55, .82]];
         panel.position.set(mobilePositions[index][0], mobilePositions[index][1], 0);
       } else {
