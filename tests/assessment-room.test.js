@@ -48,6 +48,8 @@ roomTwo.trialIndex = roomTwo.trialCount;
 interaction.currentTarget = { userData: { objectId: "ASSESSMENT_CONTINUE" } };
 interaction.interact();
 assert.equal(roomTwo.completed, true, "assessment continue action must complete the active room");
+assert.doesNotMatch(ASSESSMENT_ROOM_SPECS[13].prompt, /ثابت می‌ماند/, "Room 13 instructions must describe the target change");
+assert.match(ASSESSMENT_ROOM_SPECS[13].prompt, /عوض می‌شود/);
 
 for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   const room = new AssessmentRoom(scene, tracker, roomNumber);
@@ -60,6 +62,18 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     assert.ok(Math.abs(optionA.x) <= 0.6 && Math.abs(optionB.x) <= 0.6 && Math.abs(optionC.x) <= 0.6 && Math.abs(optionUnknown.x) <= 0.6, "Room 01 mobile options must fit within the portrait screen width");
     assert.notEqual(optionA.y, optionC.y, "Room 01 mobile options must use two visible rows");
     assert.equal(room.taskVersion, "1.7.1");
+  }
+  if (roomNumber === 4) {
+    assert.equal(room.cue.material.color.getHex(), 0x89919a, "Room 04 cue must be neutral and must not show the correct route color");
+  }
+  if (roomNumber === 16) {
+    for (const scenarioId of new Set(room.approachAvoidanceSchedule.map(entry => entry.scenarioId))) {
+      const formA = room.approachAvoidanceSchedule.find(entry => entry.scenarioId === scenarioId && entry.formId === "FORM_A");
+      const formB = room.approachAvoidanceSchedule.find(entry => entry.scenarioId === scenarioId && entry.formId === "FORM_B");
+      assert.equal(formA.presentationOrder, "forward");
+      assert.equal(formB.presentationOrder, "reversed");
+      assert.deepEqual(formB.options, [...formA.options].reverse(), "Room 16 form B must show the same options in reverse order");
+    }
   }
   for (let trial = 0; trial < room.trialCount; trial += 1) {
     if (roomNumber === 12) {
@@ -287,6 +301,18 @@ assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.formB
 assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.matchedScenarioPairCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.preferenceOnly, true);
 assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.scoringStatus, "not_scored");
+assert.equal(logged.filter(event => event.taskType === "GO_NO_GO").length, 0, "Room 01 no-go trials must keep the room task type");
+assert.equal(report.assessmentRoomSummary.ROOM_01.taskTypes.includes("GO_NO_GO"), false);
+const room16Responses = logged.filter(event => event.roomId === "ROOM_16" && event.type === "ASSESSMENT_RESPONSE");
+assert.equal(room16Responses.length, 12);
+assert.ok(room16Responses.every(event => Number.isInteger(event.selectedPreference)), "Room 16 responses must record the option meaning");
+assert.ok(room16Responses.filter(event => event.formId === "FORM_A").every(event => event.selectedPreference === event.selectedOption));
+assert.ok(room16Responses.filter(event => event.formId === "FORM_B").every(event => event.selectedPreference === 2 - event.selectedOption));
+const room16Pairs = new Map();
+for (const response of room16Responses) { const group = room16Pairs.get(response.scenarioId) || []; group.push(response); room16Pairs.set(response.scenarioId, group); }
+const expectedRoom16Agreement = [...room16Pairs.values()].filter(group => group.length >= 2 && group[0].selectedPreference === group[1].selectedPreference).length;
+assert.equal(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.matchedPairAgreementCount, expectedRoom16Agreement);
+assert.equal(Object.values(report.assessmentRoomSummary.ROOM_16.approachAvoidanceSummary.optionCounts).reduce((sum, count) => sum + count, 0), 12);
 assert.equal(logged.filter(event => event.roomId === "ROOM_16" && event.type === "ASSESSMENT_RESPONSE").every(event => event.correct === null && event.responseScored === false && event.scenarioId), true);
 assert.equal(new Set(logged.filter(event => event.roomId === "ROOM_16" && event.type === "ASSESSMENT_TRIAL_STARTED").map(event => event.scenarioId)).size, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_17.responseCount, 12);
@@ -343,4 +369,31 @@ assert.match(interactionSource, /ASSESSMENT_CONTINUE/);
 assert.doesNotMatch(sessionSource, /Training|training/);
 assert.doesNotMatch(specialistSource, /Training|training|برنامه تمرینی/);
 assert.equal(fs.existsSync(new URL("../game/src/training", import.meta.url)), false);
+
+const timeoutEvents = [];
+const timeoutTracker = { log(type, payload) { timeoutEvents.push({ type, ...payload }); } };
+const room1Timeout = new AssessmentRoom(scene, timeoutTracker, 1);
+room1Timeout.start();
+assert.ok(room1Timeout.responseDeadline > 0, "Room 01 target trials must have a response window");
+room1Timeout.responseDeadline = performance.now() - 1;
+room1Timeout.update();
+const room1Omission = timeoutEvents.find(event => event.type === "ASSESSMENT_NO_RESPONSE");
+assert.ok(room1Omission, "Room 01 must record an omitted target response");
+assert.equal(room1Omission.responseType, "omitted_go_response");
+assert.equal(room1Omission.taskType, "RESPONSE_SELECTION_INHIBITION");
+assert.equal(room1Omission.correct, false);
+assert.equal(room1Omission.responseLatencyMs, null);
+assert.equal(room1Timeout.trialIndex, 1);
+assert.equal(room1Timeout.responses.length, 1);
+const room9Timeout = new AssessmentRoom(scene, timeoutTracker, 9);
+room9Timeout.start();
+assert.ok(room9Timeout.responseDeadline > 0, "Room 09 target trials must have a response window");
+room9Timeout.responseDeadline = performance.now() - 1;
+room9Timeout.update();
+const room9Omission = timeoutEvents.find(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.taskType === "SUSTAINED_ATTENTION");
+assert.ok(room9Omission, "Room 09 must record an omitted target response");
+assert.equal(room9Omission.responseType, "omitted_go_response");
+assert.equal(room9Omission.stimulusClass, "target");
+assert.equal(room9Omission.correct, false);
+assert.equal(room9Timeout.responses.length, 1);
 console.log("YOL assessment room runtime tests passed");

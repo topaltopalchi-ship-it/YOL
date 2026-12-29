@@ -293,18 +293,20 @@ export class SpecialistReport {
         const byScenario = new Map();
         for (const response of preferenceResponses) { const group = byScenario.get(response.scenarioId) || []; group.push(response); byScenario.set(response.scenarioId, group); }
         const matchedPairs = [...byScenario.values()].filter(group => group.length >= 2);
-        const agreementCount = matchedPairs.filter(group => group[0].selectedOption === group[1].selectedOption).length;
+        const preferenceOf = event => Number.isInteger(event.selectedPreference) ? event.selectedPreference : event.selectedOption;
+        const agreementCount = matchedPairs.filter(group => preferenceOf(group[0]) === preferenceOf(group[1])).length;
         const latencies = preferenceResponses.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite);
         return {
           scenarioCount: new Set(startedTrials.map(event => event.scenarioId).filter(Boolean)).size,
           trialCount: startedTrials.length, responseCount: preferenceResponses.length,
           formACount: startedTrials.filter(event => event.formId === "FORM_A").length,
           formBCount: startedTrials.filter(event => event.formId === "FORM_B").length,
-          optionCounts: { left: preferenceResponses.filter(event => event.selectedOption === 0).length, center: preferenceResponses.filter(event => event.selectedOption === 1).length, right: preferenceResponses.filter(event => event.selectedOption === 2).length },
+          optionCounts: { left: preferenceResponses.filter(event => preferenceOf(event) === 0).length, center: preferenceResponses.filter(event => preferenceOf(event) === 1).length, right: preferenceResponses.filter(event => preferenceOf(event) === 2).length },
           matchedScenarioPairCount: matchedPairs.length, matchedPairAgreementCount: agreementCount,
           matchedPairAgreementRate: matchedPairs.length ? Math.round(agreementCount / matchedPairs.length * 1000) / 1000 : null,
           meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null,
           preferenceOnly: true, scoringStatus: "not_scored",
+          optionOrderNote: "Form B shows the same three options of each scenario in reverse screen order. Choice counts and matched-pair agreement use the meaning of the option (selectedPreference), not its screen position.",
           interpretationNote: "Choices describe preferences only under the displayed hypothetical scenarios. They do not measure fear, avoidance pathology, ability, or real-world behavior; no choice is correct or incorrect."
         };
       })() : null;

@@ -18,7 +18,7 @@ export const ASSESSMENT_ROOM_SPECS = Object.freeze({
   10: { investigationArea: "decision_consistency", title: "Decision Consistency", prompt: "به نشانه‌های تکرارشونده توجه کن و در هر بار ارائه، انتخاب متناسب با همان نشانه را ثبت کن." },
   11: { investigationArea: "distractor_resistance", title: "Distractor Resistance", prompt: "فقط نشانه مرکزی را دنبال کن؛ نشانه کناری اطلاعات مربوط به پاسخ این نوبت نیست." },
   12: { investigationArea: "uncertainty_processing", title: "Uncertainty Processing", prompt: "در بعضی نوبت‌ها نشانه ناقص است؛ فقط وقتی اطلاعات کافی است رنگ متناظر را انتخاب کن و در غیر این صورت «نامشخص» را بزن." },
-  13: { investigationArea: "repetitive_response_observation", title: "Response Pattern Observation", prompt: "در همه نوبت‌ها رنگ هدف ثابت می‌ماند؛ پاسخ خود را در هر نوبت ثبت کن. هیچ بازخورد یا پاداشی برای تغییر پاسخ وجود ندارد." },
+  13: { investigationArea: "repetitive_response_observation", title: "Response Pattern Observation", prompt: "در ۹ نوبت اول یک رنگ هدف است و از نوبت دهم رنگ هدف عوض می‌شود؛ در هر نوبت گزینه هم‌رنگ هدف را انتخاب کن. پاسخ‌ها بدون بازخورد ثبت می‌شوند." },
   14: { investigationArea: "response_latency", title: "Response Latency", prompt: "منتظر ظاهر شدن نشانه بمان و سپس گزینه هم‌رنگ را انتخاب کن." },
   15: { investigationArea: "response_inhibition", title: "Response Inhibition", prompt: "فقط هنگام نمایش محرک هدف پاسخ بده؛ در نوبت‌های بدون هدف از انتخاب هر گزینه خودداری کن." },
   16: { investigationArea: "approach_avoidance_choice", title: "Neutral Route Choice", prompt: "گزینه سمت چپ مسیر کوتاه، گزینه وسط مسیر متوسط و گزینه سمت راست مسیر طولانی است. مسیر ترجیحی خود را انتخاب کن؛ هیچ گزینه‌ای بهتر یا بدتر نیست." },
@@ -112,7 +112,10 @@ export class AssessmentRoom {
         { scenarioId: "ROUTE_CONTEXT_05", context: "انتخاب مسیر بین دو ساختمان عمومی", options: ["مسیر کوتاه با چند پیچ", "مسیر متوسط و مستقیم", "مسیر طولانی با نشانه‌های بیشتر"] },
         { scenarioId: "ROUTE_CONTEXT_06", context: "مسیر فرضی کنار یک فضای سبز", options: ["مسیر کوتاه‌تر با شیب بیشتر", "مسیر متوسط با شیب کم", "مسیر طولانی و تقریباً هموار"] }
       ];
-      const schedule = scenarios.flatMap(scenario => [{ ...scenario, formId: "FORM_A" }, { ...scenario, formId: "FORM_B" }]);
+      const schedule = scenarios.flatMap(scenario => [
+        { ...scenario, formId: "FORM_A", options: [...scenario.options], presentationOrder: "forward" },
+        { ...scenario, formId: "FORM_B", options: [...scenario.options].reverse(), presentationOrder: "reversed" }
+      ]);
       for (let index = schedule.length - 1; index > 0; index -= 1) { const swapIndex = Math.floor(this.random() * (index + 1)); [schedule[index], schedule[swapIndex]] = [schedule[swapIndex], schedule[index]]; }
       return schedule;
     })() : null;
@@ -269,7 +272,7 @@ export class AssessmentRoom {
     this.cue.visible = this.stimulusVisible;
     this.noGo = (this.roomNumber === 1 && this.trialIndex % 4 === 3) || (this.roomNumber === 9 && [2, 6, 9, 15, 20, 23, 27, 30].includes(this.trialIndex)) || (this.roomNumber === 15 && this.responseInhibitionTrial?.trialType === "no_go") || (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "catch");
     this.noGoDeadline = this.noGo && this.stimulusVisible ? this.trialStartedAt + (this.roomNumber === 15 ? 1000 : 1200) : 0;
-    this.responseDeadline = this.roomNumber === 15 && !this.noGo ? this.trialStartedAt + 1800 : 0;
+    this.responseDeadline = [1, 9, 15].includes(this.roomNumber) && !this.noGo ? this.trialStartedAt + 1800 : 0;
     this.noGoRecorded = false;
     this.dividedAttentionPhase = this.roomNumber === 18 ? this.dividedAttentionSchedule[this.trialIndex] : null;
     this.secondaryPhase = this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only" ? 1 : 0;
@@ -335,7 +338,7 @@ export class AssessmentRoom {
       : this.roomNumber === 9 ? (this.trialIndex * 5 + Math.floor(this.trialIndex / 4) * 2 + 1) % 3
       : (this.trialIndex * 2 + this.roomNumber) % 3;
     const cueIndex = this.rule === "REVERSED_MATCH" ? (this.expectedOption + 2) % 3 : this.expectedOption;
-    const cueColor = this.noGo ? 0x252b32 : (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple") ? 0xf2f2f2 : (ambiguous || preferenceOnly || memoryTask || (this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient")) ? 0x89919a : COLORS[cueIndex];
+    const cueColor = this.noGo ? 0x252b32 : (this.roomNumber === 14 && this.responseLatencyTrial?.trialType === "simple") ? 0xf2f2f2 : (ambiguous || preferenceOnly || memoryTask || this.roomNumber === 4 || (this.roomNumber === 12 && this.uncertaintyTrial.informationQuality === "insufficient")) ? 0x89919a : COLORS[cueIndex];
     this.cue.material.color.setHex(cueColor);
     if (this.roomNumber === 18 && this.dividedAttentionPhase === "secondary_only") this.cue.visible = false;
     this.cue.material.emissive.setHex(cueColor);
@@ -374,7 +377,7 @@ export class AssessmentRoom {
       ...(this.roomNumber === 19 ? { ruleTransitionType: this.cognitiveFlexibilityRuleTransitionType, ruleChangeSignaled: this.cognitiveFlexibilityRuleTransitionType === "switch", ruleBlock: Math.floor(this.trialIndex / 3) + 1 } : {}),
       ...(this.integratedCheckTrial ? { integratedTaskFamily: this.integratedCheckTrial.familyId, anchorItemId: this.integratedCheckTrial.anchorItemId, formId: this.integratedCheckTrial.formId, distractorCondition: this.integratedCheckTrial.distractorCondition } : {}),
       targetFrequency: this.roomNumber === 9 ? 0.75 : null,
-      ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, responseScored: false, preferenceOnly: true } : {}),
+      ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, presentationOrder: this.approachAvoidanceTrial.presentationOrder, responseScored: false, preferenceOnly: true } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {})
     });
     if (this.distractorCue && this.roomNumber === 20 && this.integratedCheckTrial.familyId === "distractor_anchor") {
@@ -503,7 +506,7 @@ export class AssessmentRoom {
       responseType,
       stimulusClass: this.roomNumber === 9 ? "target" : undefined,
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId } : {}),
-      ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, selectedPreference: selectedOption, responseScored: false } : {}),
+      ...(this.approachAvoidanceTrial ? { scenarioId: this.approachAvoidanceTrial.scenarioId, formId: this.approachAvoidanceTrial.formId, presentationOrder: this.approachAvoidanceTrial.presentationOrder, selectedPreference: this.approachAvoidanceTrial.presentationOrder === "reversed" ? 2 - selectedOption : selectedOption, responseScored: false } : {}),
       ...(this.delayChoiceTrial ? { conditionId: this.delayChoiceTrial.conditionId, selectedPreference: selectedOption, immediateAmount: this.delayChoiceTrial.immediate, mediumAmount: this.delayChoiceTrial.medium, delayedAmount: this.delayChoiceTrial.delayed, shortDelay: this.delayChoiceTrial.shortDelay, longDelay: this.delayChoiceTrial.longDelay, hypotheticalOnly: true, responseScored: false } : {}),
       responseLatencyMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs } : {}),
@@ -718,7 +721,7 @@ export class AssessmentRoom {
       this.responses.push({ trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: null, correct: true, responseType: "correct_withholding", responseLatencyMs: null, rule: "NO_GO", ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "no_go" } : {}) });
       this.tracker.log("ASSESSMENT_NO_RESPONSE", {
         roomId: this.roomId, trialIndex: this.trialIndex + 1,
-        taskType: this.roomNumber === 9 ? "SUSTAINED_ATTENTION" : this.roomNumber === 14 ? "RESPONSE_LATENCY" : this.roomNumber === 15 ? "RESPONSE_INHIBITION" : "GO_NO_GO", taskVersion: this.taskVersion,
+        taskType: this.getTaskType(), taskVersion: this.taskVersion,
         stimulusClass: this.roomNumber === 9 ? "non_target" : null,
         ...(this.responseLatencyTrial ? { responseLatencyTrialType: "catch", foreperiodMs: this.responseLatencyTrial.foreperiodMs, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs } : {}),
         ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "no_go" } : {}),
@@ -729,17 +732,23 @@ export class AssessmentRoom {
       else this.finishTrials();
       return;
     }
-    if (this.roomNumber === 15 && !this.noGo && this.responseDeadline > 0 && now >= this.responseDeadline) {
-      this.tracker.log("ASSESSMENT_NO_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_INHIBITION", taskVersion: this.taskVersion, responseInhibitionTrialType: "go", responseType: "omitted_go_response", correct: false, responseLatencyMs: null });
-      this.responses.push({ trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: this.expectedOption, correct: false, responseType: "omitted_go_response", responseLatencyMs: null, responseInhibitionTrialType: "go" });
-      this.trialIndex += 1;
-      if (this.trialIndex < this.trialCount) this.beginTrial();
-      else this.finishTrials();
-      return;
-    }
-    if (this.roomNumber === 14 && this.stimulusVisible && !this.noGo && this.responseDeadline > 0 && now >= this.responseDeadline) {
-      this.tracker.log("ASSESSMENT_NO_RESPONSE", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: "RESPONSE_LATENCY", taskVersion: this.taskVersion, responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, responseType: "omitted_response_timeout", correct: null, responseLatencyMs: null });
-      this.responses.push({ trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: this.expectedOption, correct: null, responseType: "omitted_response_timeout", responseLatencyMs: null });
+    if ([1, 9, 14, 15].includes(this.roomNumber) && this.stimulusVisible && !this.noGo && this.responseDeadline > 0 && now >= this.responseDeadline) {
+      const timedOutRoom14 = this.roomNumber === 14;
+      const responseType = timedOutRoom14 ? "omitted_response_timeout" : "omitted_go_response";
+      const correct = timedOutRoom14 ? null : false;
+      this.tracker.log("ASSESSMENT_NO_RESPONSE", {
+        roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: this.getTaskType(), taskVersion: this.taskVersion,
+        ...(this.roomNumber === 9 ? { stimulusClass: "target" } : {}),
+        ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs } : {}),
+        ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "go" } : {}),
+        responseType, correct, responseLatencyMs: null
+      });
+      this.responses.push({
+        trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: this.expectedOption, correct, responseType, responseLatencyMs: null,
+        ...(this.roomNumber === 9 ? { stimulusClass: "target" } : {}),
+        ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType } : {}),
+        ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "go" } : {})
+      });
       this.trialIndex += 1;
       if (this.trialIndex < this.trialCount) this.beginTrial();
       else this.finishTrials();
