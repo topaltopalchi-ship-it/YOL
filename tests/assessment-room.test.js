@@ -17,6 +17,8 @@ globalThis.document = {
   }
 };
 globalThis.window = {
+  innerWidth: 360,
+  innerHeight: 800,
   addEventListener() {},
   dispatchEvent(event) { dispatched.push(event); }
 };
@@ -42,6 +44,15 @@ assert.equal(roomTwo.completed, true, "assessment continue action must complete 
 for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   const room = new AssessmentRoom(scene, tracker, roomNumber);
   room.start({ previousRoom: `ROOM_${String(roomNumber - 1).padStart(2, "0")}` });
+  if (roomNumber === 1) {
+    const optionA = room.objects.ASSESSMENT_OPTION_A.position;
+    const optionB = room.objects.ASSESSMENT_OPTION_B.position;
+    const optionC = room.objects.ASSESSMENT_OPTION_C.position;
+    const optionUnknown = room.objects.ASSESSMENT_OPTION_UNKNOWN.position;
+    assert.ok(Math.abs(optionA.x) <= 0.6 && Math.abs(optionB.x) <= 0.6 && Math.abs(optionC.x) <= 0.6 && Math.abs(optionUnknown.x) <= 0.6, "Room 01 mobile options must fit within the portrait screen width");
+    assert.notEqual(optionA.y, optionC.y, "Room 01 mobile options must use two visible rows");
+    assert.equal(room.taskVersion, "1.7.1");
+  }
   for (let trial = 0; trial < room.trialCount; trial += 1) {
     if (roomNumber === 12) {
       const decisionOption = room.expectedOption === 3 ? "ASSESSMENT_OPTION_UNKNOWN" : ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption];
@@ -52,6 +63,10 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     if (room.noGo && roomNumber !== 14) {
       room.noGoDeadline = 0;
       room.update();
+      if (roomNumber === 1 && room.trialIndex < room.trialCount) {
+        assert.equal(room.cue.visible, true, "Room 01 cue must return after each no-go interval");
+        assert.notEqual(room.cue.material.color.getHex(), 0x252b32, "Room 01 cue must not remain dark after a no-go interval");
+      }
       continue;
     }
     if (roomNumber === 3) {
@@ -109,6 +124,10 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
   assert.equal(room.completed, false, "room must not complete before explicit continue action");
   room.finish();
   assert.equal(room.completed, true);
+  if (roomNumber === 1) {
+    assert.equal(room.cue.visible, true, "Room 01 must not finish with a permanently dark cue");
+    assert.equal(room.cue.material.color.getHex(), 0x89919a, "Room 01 must finish on a neutral cue");
+  }
 }
 
 assert.equal(dispatched.length, 21);
