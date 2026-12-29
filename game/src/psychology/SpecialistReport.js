@@ -831,6 +831,12 @@ export class SpecialistReport {
       completedRooms,
       missingRooms,
       dataQuality,
+      observedBehavior: "اتاق‌های ۰۱ تا ۲۰ از یک موتور ارزیابی مشترک با فعالیت‌های نمونه و اختصاصی هر تکلیف استفاده می‌کنند. عنوان تکلیف به‌تنهایی اندازه‌گیری معتبر سازهٔ شناختی یا روان‌شناختی را اثبات نمی‌کند. شمارش‌ها، دقت و زمان پاسخ فقط مشاهدات توصیفی‌اند و این نمونه‌ها ابزار بالینی اعتبارسنجی‌شده نیستند.",
+      scopeLimitations: [
+        "هر ۲۰ اتاق در مسیر ارزیابی‌محور اجرا می‌شوند؛ موتور مشترک یک نمونهٔ مهندسی است، نه مجموعه‌آزمون بالینی استانداردشده.",
+        "عنوان تکلیف نشان‌دهندهٔ فعالیت ارائه‌شده است و اندازه‌گیری معتبر یک اختلال یا سازهٔ بالینی را اثبات نمی‌کند.",
+        "خروجی هیچ اتاقی تشخیص، نتیجهٔ غربالگری، توصیهٔ درمانی یا احتمال معتبر اختلال نیست؛ بررسی متخصص و ابزارهای مستقلِ اعتبارسنجی‌شده ضروری‌اند."
+      ],
       contextAndConfounders: {
         collectionStatus: "not_systematically_collected",
         collected: [
@@ -893,6 +899,7 @@ export class SpecialistReport {
         completedRoomCount: completedRooms.length,
         expectedRoomCount: 20
       },
+      roomSequence: path,
       completedRooms,
       missingRooms,
       crossRoomSummary,
