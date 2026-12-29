@@ -654,6 +654,9 @@ assert.equal(room15Classification.correctResponses, 2);
 assert.equal(room15Classification.incorrectResponses, 2);
 assert.equal(room15Classification.unscoredResponses, 2);
 assert.equal(responseClassificationReport.crossRoomSummary.noResponseEventCount, 3);
+assert.equal(responseClassificationReport.crossRoomSummary.correctResponses, 2);
+assert.equal(responseClassificationReport.crossRoomSummary.incorrectResponses, 2);
+assert.equal(responseClassificationReport.crossRoomSummary.unscoredOutcomes, 2);
 assert.equal(responseClassificationReport.crossRoomSummary.accuracyScopeNote.includes("not be interpreted as a standardized"), true);
 
 const malformedNoGoWithholdingReport = SpecialistReport.build({
