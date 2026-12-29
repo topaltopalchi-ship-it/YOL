@@ -279,7 +279,8 @@ window.psychGame = {
   getPlayerCode: () => session.getPlayerCode(),
   ...(browserSmoke ? {
     getObjectScreenPosition: (objectId) => {
-      const target = interaction.interactables.find((object) => object?.userData?.objectId === objectId);
+      const target = interaction.interactables.find((object) => object?.userData?.objectId === objectId)
+        || scene.getObjectByName(objectId);
       if (!target) return null;
       const point = new THREE.Vector3();
       target.getWorldPosition(point);
@@ -315,7 +316,8 @@ window.psychGame = {
       secondaryFlashSequenceDone: activeRoom.secondaryFlashSequenceDone,
       secondaryFlashesShown: activeRoom.secondaryFlashesShown,
       secondaryExpectedCount: activeRoom.secondaryExpectedCount,
-      completed: activeRoom.completed
+      completed: activeRoom.completed,
+      responseTypes: activeRoom.responses.map(response => ({ trialIndex: response.trialIndex, responseType: response.responseType }))
     } : null
   } : {})
 };
