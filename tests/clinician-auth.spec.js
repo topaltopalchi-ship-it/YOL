@@ -24,6 +24,7 @@ test("clinician can create and use a local account on this device", async ({ pag
   // Lock the panel, then verify the same local credentials work again.
   await page.locator("#logout").click();
   await expect(page.locator("#authCard")).toBeVisible();
+  await page.locator("#authCard details").filter({ hasText: "ورود محلی آزمایشی" }).locator("summary").click();
   await page.locator("#username").fill(username);
   await page.locator("#pin").fill(password);
   await page.locator("#localLogin").click();
