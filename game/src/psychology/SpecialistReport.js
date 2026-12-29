@@ -499,9 +499,9 @@ export class SpecialistReport {
       5: ["Repeated information checking", "بازبینی مکرر اطلاعات",
         "Review the number of rechecks before each response and clarify in interview whether checking is frequent, distressing, or time-consuming.",
         "تعداد بازبینی‌های پیش از هر پاسخ را ببینید و در مصاحبه روشن کنید که آیا بازبینی مکرر، آزاردهنده یا وقت‌گیر است."],
-      6: ["Ambiguous information processing", "پردازش اطلاعات مبهم",
-        "Compare how often 'unknown' was chosen for insufficient information with tolerance of uncertainty described in interview.",
-        "میزان انتخاب «نامشخص» در نوبت‌های با اطلاعات ناکافی را با تحمل عدم‌قطعیت در مصاحبه مقایسه کنید."],
+      6: ["Ambiguous cue integration", "یکپارچه‌سازی نشانه‌های مبهم",
+        "Review responses separately for agreeing, conflicting, and insufficient neutral cue pairs. This is not a clinical uncertainty-tolerance measure.",
+        "پاسخ‌ها را در وضعیت نشانه‌های همسان، متناقض و ناکافی جداگانه بررسی کنید؛ این شاخص سنجش بالینی تحمل عدم‌قطعیت نیست."],
       7: ["Social cue interpretation", "تفسیر نشانه‌های اجتماعی",
         "These responses are unscored preferences; discuss with the participant how each scenario was interpreted.",
         "این پاسخ‌ها ترجیحی و بدون نمره‌اند؛ درباره نحوه تفسیر هر سناریو با شرکت‌کننده گفت‌وگو کنید."],
@@ -520,9 +520,9 @@ export class SpecialistReport {
       12: ["Tolerance of uncertainty", "تحمل عدم‌قطعیت",
         "Review 'unknown' choices and confidence ratings on insufficient-information trials.",
         "انتخاب‌های «نامشخص» و درجه اطمینان را در نوبت‌های با اطلاعات ناکافی بررسی کنید."],
-      13: ["Repetitive response patterns", "الگوهای پاسخ تکراری",
-        "Review accuracy before and after the target rule changed and errors that persist with the old rule.",
-        "دقت را پیش و پس از تغییر قاعده هدف و خطاهای باقی‌مانده با قاعده قبلی بررسی کنید."],
+      13: ["Rule-reversal adaptation", "سازگاری با تغییر قاعده",
+        "Review responses before and after the one-time target mapping reversal. This is not a repetitive-checking or compulsivity measure.",
+        "پاسخ‌ها را پیش و پس از تغییر یک‌باره قاعده هدف بررسی کنید؛ این تکلیف سنجش بازبینی تکراری یا وسواس نیست."],
       14: ["Response latency", "زمان پاسخ",
         "Note premature responses and the latency spread; they may reflect device or input timing as well as the task.",
         "پاسخ‌های زودهنگام و پراکندگی زمان پاسخ را یادآور شوید؛ این‌ها ممکن است تأخیر دستگاه یا روش ورود باشد."],
@@ -956,6 +956,7 @@ export class SpecialistReport {
           interpretationNote: "Six trials per condition are a small prototype sample and do not establish a validated dual-task cost or clinical threshold."
         };
       })() : null;
+      const sameSessionChoiceConsistencySummary = roomNumber === 10 ? (() => { const choices = responses.filter(event => event.responseType === "preference_choice"); const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite); const perItem = [...consistencyGroups.entries()].map(([itemId, group]) => ({ itemId, scenarioText: group[0]?.scenarioText ?? null, choiceOptions: group[0]?.choiceOptions ?? [], selections: group.map(event => ({ repetitionIndex: event.repetitionIndex ?? null, selectedPreference: event.selectedPreference ?? event.selectedOption, responseLatencyMs: event.responseLatencyMs ?? null })), sameSessionAgreement: group.length >= 2 ? group[0].selectedOption === group[1].selectedOption : null })); return { itemCount: repeatedConsistencyPairs.length, responseCount: choices.length, matchedPairAgreementCount: consistentRepeatedPairs, matchedPairAgreementRate: repeatedConsistencyPairs.length ? Math.round(consistentRepeatedPairs / repeatedConsistencyPairs.length * 1000) / 1000 : null, meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null, perItem, scoringStatus: "not_scored", interpretationStatus: "descriptive_prototype_only", interpretationNote: "این شاخص فقط توافق یا تفاوت انتخاب‌های تکراری در یک جلسه را توصیف می‌کند. توافق درون‌جلسه‌ای، پایایی آزمون-بازآزمون یا ویژگی بالینی را اثبات نمی‌کند." }; })() : null;
       const integratedConsistencySummary = roomNumber === 20 ? (() => {
         const familyIds = ["attention_anchor", "rule_mapping_anchor", "distractor_anchor"];
         const families = Object.fromEntries(familyIds.map(familyId => {
@@ -1112,12 +1113,17 @@ export class SpecialistReport {
           accuracyRate: scored.length ? Math.round(scored.filter(event => event.correct).length / scored.length * 1000) / 1000 : null
         }];
       })) : null;
+      const repeatedCheckingSummary = roomNumber === 5 ? (() => { const choices = responses.filter(event => event.taskType === "REPEATED_INFORMATION_CHECKING"); const scoredChoices = choices.filter(event => typeof event.correct === "boolean"); const rechecks = roomEvents.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK"); const perItem = startedTrials.map(trial => ({ itemId: trial.itemId ?? null, recheckCount: rechecks.filter(event => event.trialIndex === trial.trialIndex).length, responseRecorded: choices.some(event => event.trialIndex === trial.trialIndex) })); const answered = perItem.filter(item => item.responseRecorded); return { itemCount: new Set(startedTrials.map(event => event.itemId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, scoredResponseCount: scoredChoices.length, unknownResponseCount: choices.filter(event => event.responseType === "information_not_recalled").length, totalRecheckCount: rechecks.length, meanRechecksPerRespondedItem: answered.length ? Math.round(answered.reduce((sum, item) => sum + item.recheckCount, 0) / answered.length * 100) / 100 : null, responseAccuracyRate: scoredChoices.length ? Math.round(scoredChoices.filter(event => event.correct === true).length / scoredChoices.length * 1000) / 1000 : null, perItem, interpretationStatus: "descriptive_prototype_only", interpretationNote: "تعداد بازبینی و پاسخ به پرسش‌های اطلاعاتی توصیفی است؛ تکرار بازبینی به‌تنهایی نشانگر وسواس یا اختلال نیست و می‌تواند تحت تأثیر حافظه، توجه، فهم متن و رابط کاربری باشد." }; })() : null;
+      const socialCueInterpretationSummary = roomNumber === 7 ? (() => { const choices = responses.filter(event => event.responseType === "preference_choice"); const latencies = choices.map(event => Number(event.responseLatencyMs)).filter(Number.isFinite); return { scenarioCount: new Set(startedTrials.map(event => event.scenarioId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, missingResponseCount: Math.max(0, startedTrials.length - choices.length), meanChoiceLatencyMs: latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null, optionCounts: { clarification: choices.filter(event => event.selectedInterpretation === "request_clarification").length, neutralInterpretation: choices.filter(event => event.selectedInterpretation === "neutral_interpretation").length, inferIntent: choices.filter(event => event.selectedInterpretation === "infer_intent").length, unsureOrSkip: choices.filter(event => event.selectedInterpretation === "unsure_or_skip").length }, perScenario: startedTrials.map(trial => { const response = choices.find(event => event.trialIndex === trial.trialIndex); return { scenarioId: trial.scenarioId ?? null, scenarioText: trial.scenarioText ?? null, selectedInterpretation: response?.selectedInterpretation ?? null, responseLatencyMs: response?.responseLatencyMs ?? null }; }), scoringStatus: "not_scored", interpretationNote: "این انتخاب‌ها برداشت‌های شخصی از موقعیت‌های اجتماعی مبهم‌اند؛ هیچ گزینه‌ای درست یا غلط نیست. این داده‌ها به‌تنهایی نشانه اختلال، خصیصه شخصیتی یا توانایی اجتماعی نیستند." }; })() : null;
       assessmentRoomSummary[roomId] = {
         title: entry?.roomName ?? null,
         assessmentSeed: entry?.assessmentSeed ?? null,
         dataSufficiency,
         startedTrialCount: new Set(startedTrials.map(event => event.trialIndex).filter(Number.isFinite)).size,
         ambiguityIntegrationSummary,
+        repeatedCheckingSummary,
+        socialCueInterpretationSummary,
+
         informationQualitySummary,
         responseLatencySummary,
         responseInhibitionSummary,
@@ -1127,6 +1133,7 @@ export class SpecialistReport {
         cognitiveFlexibilitySummary,
         dividedAttentionSummary,
         integratedConsistencySummary,
+        sameSessionChoiceConsistencySummary,
         confidenceRatingCount: confidenceEvents.length,
         flankerConditionSummary: roomNumber === 11 ? Object.fromEntries(["congruent", "incongruent", "neutral"].map(condition => {
           const conditionResponses = responses.filter(event => event.distractorCondition === condition);
@@ -1211,9 +1218,9 @@ export class SpecialistReport {
       3: ["Working memory", "حافظه کاری",
         "Review the sequence length reached and order errors, and compare with memory complaints and a validated working-memory measure.",
         "بازه توالی حفظ‌شده و خطاهای ترتیب را بررسی کنید و با شکایت‌های حافظه و یک آزمون معتبر حافظه کاری مقایسه کنید."],
-      4: ["Spatial planning", "برنامه‌ریزی فضایی",
-        "Review route choices and rule violations against planning difficulties reported in daily life.",
-        "انتخاب مسیر و نقض قاعده را با دشواری‌های برنامه‌ریزی گزارش‌شده در زندگی روزمره مقایسه کنید."],
+      4: ["Route cost comparison", "مقایسه هزینه مسیر",
+        "Review choices among three hypothetical routes with different numeric costs. This task does not observe navigation, spatial planning, or real-world route behavior.",
+        "انتخاب میان سه مسیر فرضی با هزینه عددی متفاوت را بررسی کنید. این تکلیف ناوبری، برنامه‌ریزی فضایی یا رفتار واقعی در مسیر را مشاهده نمی‌کند."],
       5: ["Repeated information checking", "بازبینی مکرر اطلاعات",
         "Review the number of rechecks before each response and clarify in interview whether checking is frequent, distressing, or time-consuming.",
         "تعداد بازبینی‌های پیش از هر پاسخ را ببینید و در مصاحبه روشن کنید که آیا بازبینی مکرر، آزاردهنده یا وقت‌گیر است."],
