@@ -412,7 +412,12 @@ export default {
           const access = await query(env,
             "SELECT 1 FROM patient_assignments WHERE patient_code = $1 AND clinician_username = $2",
             [row.player_code, actor.username]);
-          if (!access.rowCount) return json(404, { error: "Not found" }, origin);
+          if (!access.rowCount) {
+            await auth.recordAudit("SESSION_REPORT_ACCESS_DENIED", actor.username, id, request, {
+              reason: "patient_assignment_missing"
+            });
+            return json(404, { error: "Not found" }, origin);
+          }
         }
         await auth.recordAudit("SESSION_REPORT_VIEWED", actor.username, id, request, { playerCode: row.player_code });
         return json(200, {
