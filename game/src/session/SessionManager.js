@@ -9,7 +9,6 @@ export class SessionManager {
     this.context = null;
     this.interruptions = [];
     this.visibilityStartedAt = null;
-    this.captureInterruptions();
     this.tracker.setEnabled(PsychGameConfig.dataCollectionEnabled);
     this.analyzer = new BehaviorAnalyzer();
     this.playerCode = this.resolvePlayerCode();
@@ -53,7 +52,18 @@ export class SessionManager {
     }
   }
 
-  setConsent(value = true) { this.playerConsent = Boolean(value) && PsychGameConfig.dataCollectionEnabled; this.tracker.setEnabled(this.playerConsent); if (this.playerConsent) this.saveSession(); }
+  setConsent(value = true) {
+    this.playerConsent = Boolean(value) && PsychGameConfig.dataCollectionEnabled;
+    this.tracker.setEnabled(this.playerConsent);
+    if (this.playerConsent) {
+      this.captureInterruptions();
+      this.saveSession();
+    } else if (this.interruptionListener) {
+      document.removeEventListener("visibilitychange", this.interruptionListener);
+      this.interruptionListener = null;
+      this.visibilityStartedAt = null;
+    }
+  }
   hasConsent() { return this.playerConsent; }
   getConsentPromise() { return Promise.resolve(this.playerConsent); }
   getPlayerCode() { return this.playerCode; }
@@ -95,35 +105,23 @@ export class SessionManager {
   }
 
   captureInterruptions() {
-    // Record page-hidden periods without asking for permission again at the start of a session.
-    this.visibilityStartedAt = null;
-    try {
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "hidden") {
-          this.visibilityStartedAt = performance.now();
-        } else if (this.visibilityStartedAt !== null) {
-          this.interruptions.push({
-            eventIndex: null, type: "SESSION_TAB_HIDDEN",
-            hiddenDurationMs: Math.round(performance.now() - this.visibilityStartedAt),
-            at: new Date().toISOString()
-          });
-          this.visibilityStartedAt = null;
-        }
-      });
-    } catch (_) {}
-    const interruptions = [];
-    let startedAt = 0;
-    try {
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "hidden") {
-          startedAt = performance.now();
-        } else if (startedAt > 0) {
-          interruptions.push({ eventIndex: null, type: "SESSION_TAB_HIDDEN", hiddenDurationMs: Math.round(performance.now() - startedAt), at: new Date().toISOString() });
-          startedAt = 0;
-        }
-      });
-    } catch (_) {}
-    return interruptions;
+    // Interruption metadata is collected only after explicit opt-in consent.
+    if (!this.playerConsent || this.interruptionListener) return;
+    this.interruptionListener = () => {
+      if (document.visibilityState === "hidden") {
+        this.visibilityStartedAt = performance.now();
+      } else if (this.visibilityStartedAt !== null) {
+        this.interruptions.push({
+          eventIndex: null,
+          type: "SESSION_TAB_HIDDEN",
+          hiddenDurationMs: Math.round(performance.now() - this.visibilityStartedAt),
+          at: new Date().toISOString()
+        });
+        this.visibilityStartedAt = null;
+        this.saveSession();
+      }
+    };
+    document.addEventListener("visibilitychange", this.interruptionListener);
   }
 
   getSessionData() {
