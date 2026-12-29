@@ -100,6 +100,10 @@ Server variables:
 - `DATABASE_URL` — required when `STORAGE_DRIVER=postgres`; keep it server-side and never expose it to Vite.
 - `PGSSLMODE` — optional PostgreSQL TLS mode: `require`, `verify-ca`, `verify-full`, or `disable`.
 - `PGPOOL_MAX` — optional PostgreSQL connection-pool size; defaults to 10 and is capped at 20.
+- `SVIX_API_KEY` — server-only Svix API key for signed outbound webhooks; leave empty to disable. Never expose it through a `VITE_*` variable.
+- `SVIX_APP_ID` — optional Svix application ID; defaults to `yol-api`.
+
+When `SVIX_API_KEY` is set, the API sends key events (`session.received` on new or updated session uploads, `patient.created` on patient creation) to the Svix application, which signs them per Standard Webhooks and handles retries and delivery logs. Payloads contain only session IDs, patient codes and actor usernames; they exclude patient names and full reports.
 
 If `AUTHOR_TOKEN` is enabled, the client must be configured with the matching token for uploads. Never expose `ADMIN_TOKEN` through any `VITE_*` variable.
 

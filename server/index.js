@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { AuthService } from "./auth.js";
 import { PostgresStorage } from "./storage/postgres.js";
 import { PostgresAuthService } from "./postgres-auth.js";
+import { sendWebhook } from "./webhooks.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, "data");
@@ -331,6 +332,14 @@ const server = http.createServer(async (req, res) => {
         };
         if (storage) {
           const result = await storage.upsertSession(record);
+          if (!result.preservedCompleted) {
+            await sendWebhook("session.received", {
+              sessionId: record.id,
+              playerCode: record.playerCode,
+              receivedAt: record.receivedAt,
+              completed: record.completed
+            }, record.id);
+          }
           return send(res, result.preservedCompleted ? 200 : 201, result);
         }
 
@@ -346,6 +355,12 @@ const server = http.createServer(async (req, res) => {
           sessions.push(record);
         }
         writeSessions(sessions.slice(-5000));
+        await sendWebhook("session.received", {
+          sessionId: record.id,
+          playerCode: record.playerCode,
+          receivedAt: record.receivedAt,
+          completed: record.completed
+        }, record.id);
         return send(res, 201, { ok: true, id: record.id });
       } catch (error) {
         if (error instanceof SyntaxError) return send(res, 400, { error: "Invalid JSON" });
@@ -402,6 +417,11 @@ const server = http.createServer(async (req, res) => {
           patients.push(patient); writePatients(patients.slice(-10000));
         }
         await authService.recordAudit("PATIENT_CREATED", actor.username, code, req);
+        await sendWebhook("patient.created", {
+          code: patient.code,
+          createdAt: patient.createdAt,
+          createdBy: patient.createdBy
+        });
         return send(res, 201, { ok: true, patient });
       } catch (error) {
         if (error instanceof SyntaxError) return send(res, 400, { error: "Invalid JSON" });
