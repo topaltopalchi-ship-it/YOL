@@ -78,3 +78,6 @@ Rooms 01 and 15 both include response withholding, but their schedules differ (p
 
 
 - **Room 05:** Verify that each of the 12 trials presents a stable information card, a factual question, and three explicit answer choices. Recheck events must be linked to the active item and counted per item. Correctness is a task-comprehension outcome only; recheck frequency alone must never be treated as evidence of obsessive-compulsive symptoms.
+
+
+- **Room 04:** The implemented task is a three-option numeric route-cost comparison, not spatial navigation or a validated planning measure. Verify that only the explicit lowest-cost rule is scored and that reports do not infer real-world planning ability.
