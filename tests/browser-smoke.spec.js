@@ -363,11 +363,19 @@ test("specialist signs in with an individual server account and reads a remote r
   expect(printAfter.printClass).toBe(false);
   await expect(page.locator("#reportCard")).toContainText("نمونه اولیه؛ صرفاً توصیفی");
   const jsonDownloadPromise = page.waitForEvent("download");
+  page.once("dialog", async dialog => {
+    expect(dialog.message()).toContain("اطلاعات حساس");
+    await dialog.accept();
+  });
   await page.locator("#reportCard #exportJson").click();
   const jsonDownload = await jsonDownloadPromise;
   expect(jsonDownload.suggestedFilename()).toMatch(/\.json$/);
 
   const textDownloadPromise = page.waitForEvent("download");
+  page.once("dialog", async dialog => {
+    expect(dialog.message()).toContain("اطلاعات حساس");
+    await dialog.accept();
+  });
   await page.locator("#reportCard #exportText").click();
   const textDownload = await textDownloadPromise;
   expect(textDownload.suggestedFilename()).toMatch(/\.txt$/);
