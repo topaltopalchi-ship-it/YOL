@@ -414,7 +414,14 @@ export class SpecialistReport {
       const repeatedCheckingSummary = roomNumber === 5 ? (() => { const choices = responses.filter(event => event.taskType === "REPEATED_INFORMATION_CHECKING"); const scoredChoices = choices.filter(event => typeof event.correct === "boolean"); const rechecks = roomEvents.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK"); const perItem = startedTrials.map(trial => ({ itemId: trial.itemId ?? null, recheckCount: rechecks.filter(event => event.trialIndex === trial.trialIndex).length, responseRecorded: choices.some(event => event.trialIndex === trial.trialIndex) })); const answered = perItem.filter(item => item.responseRecorded); return { itemCount: new Set(startedTrials.map(event => event.itemId).filter(Boolean)).size, trialCount: startedTrials.length, responseCount: choices.length, scoredResponseCount: scoredChoices.length, unknownResponseCount: choices.filter(event => event.responseType === "information_not_recalled").length, totalRecheckCount: rechecks.length, meanRechecksPerRespondedItem: answered.length ? Math.round(answered.reduce((sum, item) => sum + item.recheckCount, 0) / answered.length * 100) / 100 : null, responseAccuracyRate: scoredChoices.length ? Math.round(scoredChoices.filter(event => event.correct === true).length / scoredChoices.length * 1000) / 1000 : null, perItem, interpretationStatus: "descriptive_prototype_only", interpretationNote: "تعداد بازبینی و پاسخ به پرسش‌های اطلاعاتی توصیفی است؛ تکرار بازبینی به‌تنهایی نشانگر وسواس یا اختلال نیست و می‌تواند تحت تأثیر حافظه، توجه، فهم متن و رابط کاربری باشد." }; })() : null;
       const selfReportedContextSummary = roomNumber === 8 ? (() => {
         const labels = ["low", "moderate", "high"];
-        const items = SELF_REPORTED_CONTEXT_ITEMS_PLACEHOLDER;
+        const items = [
+          { itemId: "CONTEXT_FATIGUE", domain: "fatigue", question: "در این جلسه میزان خستگی خود را چگونه ارزیابی می‌کنی؟" },
+          { itemId: "CONTEXT_STRESS", domain: "perceived_stress", question: "سطح فشار روانی احساس‌شده در حال حاضر را چگونه توصیف می‌کنی؟" },
+          { itemId: "CONTEXT_SLEEP", domain: "recent_sleep_quality", question: "کیفیت خواب اخیرت را چگونه ارزیابی می‌کنی؟" },
+          { itemId: "CONTEXT_DISCOMFORT", domain: "current_physical_discomfort", question: "میزان ناراحتی جسمی یا درد در این لحظه را چگونه ارزیابی می‌کنی؟" },
+          { itemId: "CONTEXT_ENVIRONMENT", domain: "perceived_environmental_noise", question: "سطح سر و صدا یا شلوغی محیط اطراف را چگونه ارزیابی می‌کنی؟" },
+          { itemId: "CONTEXT_MOTIVATION", domain: "motivation_to_continue", question: "میزان انگیزه‌ات برای ادامه این جلسه چقدر است؟" }
+        ];
         const itemSummaries = items.map(item => {
           const itemResponses = responses.filter(event => event.contextItemId === item.itemId);
           const latest = itemResponses[itemResponses.length - 1] ?? null;
