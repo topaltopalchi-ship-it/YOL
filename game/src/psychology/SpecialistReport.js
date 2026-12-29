@@ -489,8 +489,9 @@ export class SpecialistReport {
             selectedRating: latest?.selectedRating ?? null,
             ratingLabel: latest?.ratingLabel ?? null,
             missingResponse: responseCount === 0,
+            skippedResponse: responseCount > 0 && !(Number.isInteger(latest?.selectedRating) && latest.selectedRating >= 1 && latest.selectedRating <= 3),
             duplicateResponseCount: Math.max(0, responseCount - 1),
-            responseStatus: responseCount === 0 ? "missing" : responseCount === 1 ? "answered" : "multiple_responses"
+            responseStatus: responseCount === 0 ? "missing" : responseCount > 1 ? "multiple_responses" : Number.isInteger(latest?.selectedRating) && latest.selectedRating >= 1 && latest.selectedRating <= 3 ? "answered" : "skipped"
           };
         });
         const selfReportResponseCount = responses.filter(event => event.selfReported === true && items.some(item => item.itemId === event.contextItemId)).length;
@@ -498,6 +499,8 @@ export class SpecialistReport {
           itemCount: items.length,
           responseCount: selfReportResponseCount,
           missingResponseCount: itemSummaries.filter(item => item.missingResponse).length,
+          skippedResponseCount: itemSummaries.filter(item => item.skippedResponse).length,
+          validRatingCount: itemSummaries.filter(item => Number.isInteger(item.selectedRating) && item.selectedRating >= 1 && item.selectedRating <= 3).length,
           duplicateResponseCount: itemSummaries.reduce((sum, item) => sum + item.duplicateResponseCount, 0),
           unrecognizedItemResponseCount: responses.filter(event => event.selfReported === true && !items.some(item => item.itemId === event.contextItemId)).length,
           items: itemSummaries,
