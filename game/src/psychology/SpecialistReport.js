@@ -753,6 +753,7 @@ export class SpecialistReport {
       roomDetails: assessmentRoomSummary,
       analysis: sessionData?.analysis ?? null,
       dataQuality,
+      crossRoomSummary,
       assessmentRoomSummary,
       specialistReportEn,
       specialistReportFa
