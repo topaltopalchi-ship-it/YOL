@@ -72,3 +72,6 @@ Room 14 currently implements neutral simple-response and choice-response trials 
 ## Related-room design boundaries
 
 Rooms 01 and 15 both include response withholding, but their schedules differ (periodic no-target versus seeded randomized go/no-go). Rooms 02 and 11 differ in distractor design (fixed incongruent cue versus congruent/incongruent/neutral conditions). Rooms 06 and 12 differ in task demands (explicit cue integration versus confidence ratings under varied information quality). Rooms 10 and 20 both repeat items, but only within one session; neither supports test-retest claims.
+
+
+- **Room 07:** Verify that all social interpretation choices remain unscored (`correct: null` and `responseScored: false`). Report only response distribution, missing responses, scenario coverage, and latency. Do not infer social competence, suspiciousness, paranoia, personality, or a diagnosis from these choices.
