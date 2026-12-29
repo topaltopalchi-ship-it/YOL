@@ -267,7 +267,9 @@ try {
     item.actor === clinicianUsername &&
     item.target === secondSessionId &&
     item.details?.reason === "patient_assignment_missing"
-  ), true);
+  ), true, "Expected denied-report audit entry; observed: " + JSON.stringify(auditEntries.map(item => ({
+    action: item.action, actor: item.actor, target: item.target, details: item.details
+  }))));
 
   console.log("PostgreSQL API end-to-end test passed");
 } finally {
