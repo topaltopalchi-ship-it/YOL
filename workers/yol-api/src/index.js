@@ -421,7 +421,7 @@ export default {
             await client.query(
               `INSERT INTO audit_log (id, occurred_at, action, actor, target, ip_address, details)
                VALUES ($1, now(), $2, $3, $4, $5, $6::jsonb)`,
-              [crypto.randomUUID(), action, actor.username, id,
+              [crypto.randomUUID(), action, actor.username, id, ip,
                 JSON.stringify({ playerCode: row.player_code || null, reason })]);
           };
           await audit("SESSION_DELETE_REQUESTED");
