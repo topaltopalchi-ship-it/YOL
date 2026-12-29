@@ -24,9 +24,10 @@ const env = {
 const pool = new Pool({ connectionString });
 const trigger = "ci_fail_worker_delete_" + suffix;
 const fn = trigger + "_fn";
-async function call(path, { method = "GET", token, body } = {}) {
+async function call(path, { method = "GET", token, bootstrapToken, body } = {}) {
   const headers = new Headers({ Origin: "https://yol.test" });
   if (token) headers.set("Authorization", "Bearer " + token);
+  if (bootstrapToken) headers.set("X-Bootstrap-Token", bootstrapToken);
   if (body !== undefined) headers.set("Content-Type", "application/json");
   return worker.fetch(new Request("https://yol.test" + path, {
     method, headers, body: body === undefined ? undefined : JSON.stringify(body)
@@ -36,7 +37,7 @@ let adminToken = "";
 let clinicianToken = "";
 let triggerCreated = false;
 try {
-  let response = await call("/api/clinicians", { method: "POST",
+  let response = await call("/api/clinicians", { method: "POST", bootstrapToken,
     body: { username: admin, password: "YOL-worker-admin-password!" } });
   assert.equal(response.status, 201, await response.text());
   response = await call("/api/auth/login", { method: "POST",
