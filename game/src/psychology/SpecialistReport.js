@@ -441,6 +441,9 @@ export class SpecialistReport {
         responseCount: responses.length,
         withheldResponses: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding").length,
         omittedResponses: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType !== "correct_withholding").length,
+        noResponseEventCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length,
+        omittedGoResponseCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_go_response").length,
+        unscoredTimeoutCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_response_timeout" && event.correct == null).length,
         recheckCount: roomEvents.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK").length,
         prematureResponseCount: roomEvents.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE" || event.type === "ASSESSMENT_PREMATURE_SECONDARY_RESPONSE").length,
         meanStimulusDelayMs: (() => {
@@ -473,6 +476,10 @@ export class SpecialistReport {
       unscoredOutcomes: allAssessmentOutcomes.filter(event => event.correct === null || event.correct === undefined).length,
       withheldResponses: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding").length,
       omittedResponses: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType !== "correct_withholding").length,
+      noResponseEventCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length,
+      omittedGoResponseCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_go_response").length,
+      unscoredTimeoutCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_response_timeout" && event.correct == null).length,
+      accuracyScopeNote: "Descriptive aggregate across heterogeneous tasks only; includes correctly withheld no-go responses and must not be interpreted as a standardized or clinical accuracy score.",
       recheckCount: events.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK").length,
       prematureResponseCount: events.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE" || event.type === "ASSESSMENT_PREMATURE_SECONDARY_RESPONSE").length,
       accuracyPercent: scoredAssessmentOutcomes.length
