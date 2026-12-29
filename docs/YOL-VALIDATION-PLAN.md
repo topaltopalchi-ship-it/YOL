@@ -47,7 +47,7 @@ The code provides structured tasks, event logging, data-sufficiency checks, and 
 
 ## Current prototype limits
 
-- Rooms 01–08 use task version 1.16.0 with larger but still short trial counts: Room 01 has 20 trials, Room 02 has 18, Room 03 has six recall trials, Rooms 04–07 have 12 each, and Room 08 has six self-report items.
+- Room 01 uses task version 1.27.0 with 20 seeded trials (15 go, five no-go) shuffled without adjacent no-go trials; its previous predictable every-fourth no-go pattern has been removed. Rooms 02–08 use task version 1.16.0 with short trial counts: Room 02 has 18, Room 03 has six recall trials, Rooms 04–07 have 12 each, and Room 08 has six self-report items.
 - Rooms 09–20 use 12–32 trials per room and remain short prototypes.
 - Room 09 uses a seeded, balanced sequence (24 target trials, 8 non-target trials, shuffled target colors, no adjacent non-target trials) and Room 10 uses a seeded random initial item order and repeat order. Both orders reproduce from the recorded session seed, but each room is still a short single-block prototype.
 - Device, session date, browser language, display size, available input methods, and page-hidden interruptions are now captured in the report as descriptive context; input-method reaction times, noise levels, and self-reported fatigue, sleep, or stress are still not collected. Stimulus banks and wording balance are incomplete.
