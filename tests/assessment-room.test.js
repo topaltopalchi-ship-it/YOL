@@ -392,6 +392,22 @@ assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.mis
 assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.scoringStatus, "not_scored");
 assert.equal(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.dataType, "participant_self_report");
 assert.deepEqual(report.assessmentRoomSummary.ROOM_08.selfReportedContextSummary.items.map(item => item.domain), ["fatigue", "perceived_stress", "recent_sleep_quality", "current_physical_discomfort", "perceived_environmental_noise", "motivation_to_continue"]);
+
+const duplicateSelfReportSummary = SpecialistReport.build({
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_08" },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_08", trialIndex: 1, selfReported: true, contextItemId: "CONTEXT_FATIGUE", selectedRating: 1, ratingLabel: "low" },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_08", trialIndex: 1, selfReported: true, contextItemId: "CONTEXT_FATIGUE", selectedRating: 3, ratingLabel: "high" },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_08", trialIndex: 2, selfReported: true, contextItemId: "CONTEXT_UNKNOWN", selectedRating: 2, ratingLabel: "moderate" }
+  ]
+}).assessmentRoomSummary.ROOM_08.selfReportedContextSummary;
+assert.equal(duplicateSelfReportSummary.responseCount, 2, "only recognized self-report items should contribute to the item response count");
+assert.equal(duplicateSelfReportSummary.missingResponseCount, 5);
+assert.equal(duplicateSelfReportSummary.duplicateResponseCount, 1);
+assert.equal(duplicateSelfReportSummary.unrecognizedItemResponseCount, 1);
+assert.equal(duplicateSelfReportSummary.items[0].responseStatus, "multiple_responses");
+assert.equal(duplicateSelfReportSummary.items[0].duplicateResponseCount, 1);
+assert.equal(duplicateSelfReportSummary.items[0].selectedRating, 3, "the latest response remains visible while duplicate data is flagged");
 assert.ok(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.scoringStatus, "not_scored");
 assert.equal(report.assessmentRoomSummary.ROOM_07.socialCueInterpretationSummary.responseCount, 12);
