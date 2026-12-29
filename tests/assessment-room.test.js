@@ -571,7 +571,7 @@ const multiOutcomeKeyReport = SpecialistReport.build({
   sessionId: "multi-outcome-keys",
   events: [
     { type: "ROOM_ENTER", roomId: "ROOM_03" },
-    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_03", trialIndex: 1, trialCount: 2 },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_03", trialIndex: 1, trialCount: 2, sequenceLength: 2 },
     { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_03", trialIndex: 1, sequencePosition: 1, selectedOption: 0 },
     { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_03", trialIndex: 1, sequencePosition: 2, selectedOption: 1 },
     { type: "ROOM_ENTER", roomId: "ROOM_18" },
@@ -589,6 +589,33 @@ assert.equal(multiOutcomeKeyReport.assessmentRoomSummary.ROOM_03.dataSufficiency
 assert.equal(multiOutcomeKeyReport.assessmentRoomSummary.ROOM_18.dataSufficiency.expectedOutcomeCount, 4);
 assert.equal(multiOutcomeKeyReport.assessmentRoomSummary.ROOM_18.dataSufficiency.recordedOutcomeCount, 4);
 assert.equal(multiOutcomeKeyReport.assessmentRoomSummary.ROOM_18.dataSufficiency.duplicateOutcomeEventCount, 0);
+const invalidRoom03DetailKeysReport = SpecialistReport.build({
+  playerCode: "PLAYER-INVALID-ROOM03-KEYS",
+  sessionId: "invalid-room03-keys",
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_03" },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_03", trialIndex: 1, trialCount: 1, sequenceLength: 2 },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_03", trialIndex: 1, selectedOption: 0 },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_03", trialIndex: 1, sequencePosition: 3, selectedOption: 1 }
+  ]
+});
+assert.equal(invalidRoom03DetailKeysReport.assessmentRoomSummary.ROOM_03.dataSufficiency.recordedOutcomeCount, 0);
+assert.equal(invalidRoom03DetailKeysReport.assessmentRoomSummary.ROOM_03.dataSufficiency.unkeyedOutcomeCount, 2);
+assert.equal(invalidRoom03DetailKeysReport.assessmentRoomSummary.ROOM_03.dataSufficiency.status, "partial_outcomes");
+const invalidRoom18DetailKeysReport = SpecialistReport.build({
+  playerCode: "PLAYER-INVALID-ROOM18-KEYS",
+  sessionId: "invalid-room18-keys",
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_18" },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_18", trialIndex: 1, trialCount: 1, dividedAttentionPhase: "dual" },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_18", trialIndex: 1, dividedAttentionPhase: "dual", taskType: "UNKNOWN_TASK" },
+    { type: "ASSESSMENT_RESPONSE", roomId: "ROOM_18", trialIndex: 1, taskType: "DIVIDED_ATTENTION_PRIMARY" }
+  ]
+});
+assert.equal(invalidRoom18DetailKeysReport.assessmentRoomSummary.ROOM_18.dataSufficiency.recordedOutcomeCount, 0);
+assert.equal(invalidRoom18DetailKeysReport.assessmentRoomSummary.ROOM_18.dataSufficiency.unkeyedOutcomeCount, 2);
+assert.equal(invalidRoom18DetailKeysReport.assessmentRoomSummary.ROOM_18.dataSufficiency.missingOutcomeCount, 2);
+assert.equal(invalidRoom18DetailKeysReport.assessmentRoomSummary.ROOM_18.dataSufficiency.status, "partial_outcomes");
 assert.equal(report.specialistReportEn.crossRoomSummary.roomsWithSufficientDataCount, 20);
 assert.equal(report.specialistReportEn.crossRoomSummary.roomsNotObservedCount, 0);
 assert.equal(report.specialistReportEn.crossRoomSummary.roomsIncompleteCount, 0);
