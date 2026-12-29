@@ -160,6 +160,9 @@ jobs:
       - name: Test Worker route contract
         run: node tests/worker-api-route-contract.test.js
 
+      - name: Test Worker API deletion and transaction rollback
+        run: npm run test:worker-api
+
       - name: Test Worker session parity
         run: node tests/worker-session-parity.test.js
 
