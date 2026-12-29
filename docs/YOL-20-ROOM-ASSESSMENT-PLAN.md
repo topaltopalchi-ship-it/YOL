@@ -50,7 +50,7 @@ Do not store unnecessary free text or infer protected/sensitive attributes from 
 | 17 | Delay and reward choice | Choose between small immediate and larger delayed neutral rewards with transparent hypothetical framing | preference pattern, consistency, response latency |
 | 18 | Divided attention | Perform two simple concurrent tasks with balanced load | single/dual-task performance difference, omissions |
 | 19 | Cognitive flexibility | Switch between clearly signaled sorting or response rules | switch cost, perseveration errors, adaptation latency |
-| 20 | Integrated reliability check | Repeat a subset of earlier task types with alternate stimuli and counterbalanced order | test-retest consistency indicators, missingness, cross-task convergence; no composite diagnosis |
+| 20 | Integrated same-session consistency observation | Repeat selected attention, rule-mapping, and distractor task anchors with alternate presentation order within the same session | same-session anchor agreement, missingness, and descriptive cross-task patterns; not test-retest reliability and no composite diagnosis |
 
 ## Mapping to specialist questions
 
@@ -150,3 +150,8 @@ Remaining release-critical work includes:
 ## Room 14 specification alignment
 
 The implemented Room 14 prototype is a neutral response-latency task (simple and choice responses, varied foreperiods, and catch trials). It does not present affective stimuli and must not be described as measuring affective response latency. The earlier affective wording in the proposed sequence is superseded until a separate ethically reviewed stimulus protocol is designed and approved. No emotion-related interpretation is supported by this room.
+
+
+## Room 20 interpretation boundary
+
+Room 20 combines attention, rule-mapping, and distractor anchors and repeats selected anchors within one session. Its agreement values are same-session descriptive observations only. They are not test-retest reliability, alternate-form reliability, or a validated psychometric coefficient. A separate repeat-session study is required for reliability evidence.
