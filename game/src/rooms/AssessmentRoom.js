@@ -562,7 +562,7 @@ export class AssessmentRoom {
     }
     const selectedOption = OPTION_IDS.indexOf(objectId);
     const responseLatencyMs = Math.max(0, Math.round(performance.now() - this.trialStartedAt));
-    const preferenceOnly = [7, 8, 16, 17].includes(this.roomNumber);
+    const preferenceOnly = [7, 8, 10, 16, 17].includes(this.roomNumber);
     const ambiguous = this.roomNumber === 6;
     const correct = this.noGo ? false : (preferenceOnly ? null : this.roomNumber === 5 && selectedOption === 3 ? null : selectedOption === this.expectedOption);
     const responseType = this.noGo
