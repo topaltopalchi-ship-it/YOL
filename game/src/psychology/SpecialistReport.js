@@ -164,9 +164,36 @@ export class SpecialistReport {
             unkeyedOutcomeCount += 1;
             continue;
           }
+          const startedTrial = startedTrials.find(event => Number(event.trialIndex) === trialIndex);
+          if (!startedTrial) {
+            unkeyedOutcomeCount += 1;
+            continue;
+          }
           let detailKey = "single";
-          if (roomNumber === 3) detailKey = `sequence:${outcome.sequencePosition ?? "missing"}`;
-          else if (roomNumber === 18) detailKey = `task:${outcome.taskType ?? "missing"}`;
+          if (roomNumber === 3) {
+            const sequencePosition = Number(outcome.sequencePosition);
+            const sequenceLength = Number(startedTrial.sequenceLength);
+            if (!Number.isSafeInteger(sequencePosition) || sequencePosition < 1 ||
+                !Number.isSafeInteger(sequenceLength) || sequenceLength < 1 || sequencePosition > sequenceLength) {
+              unkeyedOutcomeCount += 1;
+              continue;
+            }
+            detailKey = `sequence:${sequencePosition}`;
+          } else if (roomNumber === 18) {
+            const phase = startedTrial.dividedAttentionPhase;
+            const validTaskType = phase === "primary_only"
+              ? outcome.taskType === "DIVIDED_ATTENTION_PRIMARY_BASELINE"
+              : phase === "secondary_only"
+                ? outcome.taskType === "DIVIDED_ATTENTION_SECONDARY"
+                : phase === "dual"
+                  ? ["DIVIDED_ATTENTION_PRIMARY", "DIVIDED_ATTENTION_SECONDARY"].includes(outcome.taskType)
+                  : false;
+            if (!validTaskType || outcome.dividedAttentionPhase !== phase) {
+              unkeyedOutcomeCount += 1;
+              continue;
+            }
+            detailKey = `task:${outcome.taskType}`;
+          }
           outcomeKeys.add(`${trialIndex}:${detailKey}`);
         }
         const rawOutcomeEventCount = outcomes.length;
