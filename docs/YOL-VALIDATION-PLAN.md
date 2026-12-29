@@ -63,3 +63,7 @@ Room 14 currently implements neutral simple-response and choice-response trials 
 
 - **Room 13:** The implemented task is a one-time target-mapping reversal (nine baseline trials followed by nine changed-mapping trials). It is now labeled rule-reversal adaptation. It must not be described as repetitive checking, compulsivity, or a repetitive-behavior measure. The short fixed sequence supports only descriptive post-change response observations.
 - **Room 16:** The implemented task presents six hypothetical route scenarios twice with reversed screen order. The route options combine multiple attributes (for example length, stairs, crowding, surface, waiting, and wayfinding); those attributes are not independently matched or randomized. The output is therefore neutral compound-route preference and same-scenario agreement only. It cannot isolate approach/avoidance, fear, mobility, or a clinical trait.
+
+
+- **Room 06:** The revised task uses 12 balanced trials with two neutral cues: matching cues require the shared color; conflicting or insufficient cues require “unknown.” Only this explicit task rule is scored. This is a task-specific cue-integration observation, not a measure of clinical uncertainty tolerance.
+- **Room 12:** Retains high, medium, and insufficient information conditions plus a confidence rating. It must remain distinct from Room 06: Room 12 describes confidence alongside information quality, while Room 06 tests responses to agreement, conflict, and missing cues.
