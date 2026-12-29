@@ -25,6 +25,11 @@ assert.ok(source.includes('url.pathname.startsWith("/api/sessions/") && request.
   "Missing GET /api/sessions/:id");
 assert.ok(source.includes('url.pathname.startsWith("/api/sessions/") && request.method === "DELETE"'),
   "Missing DELETE /api/sessions/:id");
+assert.ok(source.includes('const body = await readJson(request, 5000)'),
+  "Session deletion reason must be read from a bounded JSON request body");
+assert.ok(source.includes('body.reason'), "Session deletion reason must come from the request body");
+assert.ok(source.includes('"Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS"'),
+  "Worker CORS must allow DELETE requests");
 assert.ok(source.includes('SESSION_DELETE_REQUESTED') && source.includes('SESSION_DELETED'),
   "Session deletion must be audited before and after deletion");
 assert.ok(source.includes('url.pathname.startsWith("/api/patients/") && url.pathname.endsWith("/assignment") && request.method === "PATCH"'),
