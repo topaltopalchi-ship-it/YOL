@@ -28,8 +28,8 @@ export class BehaviorAnalyzer {
         correctCount: scored.filter(event => event.correct).length,
         incorrectCount: scored.filter(event => !event.correct).length,
         unscoredCount: outcomes.filter(event => event.correct === null || event.correct === undefined).length,
-        withheldCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding").length,
-        omittedCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType !== "correct_withholding").length,
+        withheldCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.correct === true).length,
+        omittedCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && (event.responseType !== "correct_withholding" || event.correct !== true)).length,
         recheckCount: events.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK").length,
         meanResponseLatencyMs: latencies.length
           ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length)
@@ -58,8 +58,8 @@ export class BehaviorAnalyzer {
         correctCount: scored.filter(event => event.correct).length,
         incorrectCount: scored.filter(event => !event.correct).length,
         unscoredCount: outcomes.filter(event => event.correct === null || event.correct === undefined).length,
-        withheldCount: this.events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding").length,
-        omittedCount: this.events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType !== "correct_withholding").length,
+        withheldCount: this.events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.correct === true).length,
+        omittedCount: this.events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && (event.responseType !== "correct_withholding" || event.correct !== true)).length,
         meanResponseLatencyMs: latencies.length
           ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length)
           : null
