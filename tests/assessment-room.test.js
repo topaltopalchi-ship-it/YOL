@@ -116,6 +116,12 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     assert.notEqual(optionA.y, optionC.y, "Room 01 mobile options must use two visible rows");
     assert.equal(room.taskVersion, "1.16.0");
   }
+  if (roomNumber === 6) {
+    assert.equal(room.taskVersion, "1.19.0");
+    assert.equal(room.ambiguitySchedule.filter(item => item.condition === "consistent").length, 4);
+    assert.equal(room.ambiguitySchedule.filter(item => item.condition === "conflicting").length, 4);
+    assert.equal(room.ambiguitySchedule.filter(item => item.condition === "insufficient").length, 4);
+  }
   if (roomNumber === 4) {
     assert.equal(room.cue.material.color.getHex(), 0x89919a, "Room 04 cue must be neutral and must not show the correct route color");
   }
@@ -135,6 +141,10 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     }
   }
   for (let trial = 0; trial < room.trialCount; trial += 1) {
+    if (roomNumber === 6) {
+      room.choose(room.expectedOption === 3 ? "ASSESSMENT_OPTION_UNKNOWN" : ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+      continue;
+    }
     if (roomNumber === 12) {
       const decisionOption = room.expectedOption === 3 ? "ASSESSMENT_OPTION_UNKNOWN" : ["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption];
       room.choose(decisionOption);
@@ -217,7 +227,7 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 27);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.18.0", "1.7.0", "1.8.0", "1.9.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.13.0", "1.14.0", "1.15.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.7.0", "1.8.0", "1.9.0"]);
 assert.ok(logged.filter(event => ["ROOM_09", "ROOM_10"].includes(event.roomId) && event.taskVersion).every(event => event.taskVersion === "1.17.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
 assert.equal(logged.filter(event => event.type === "ROOM_COMPLETED").length, 20);
@@ -315,6 +325,10 @@ assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.16.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.assessmentSeed, logged.find(event => event.type === "ROOM_ENTER" && event.roomId === "ROOM_01").assessmentSeed);
 assert.ok(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.preferenceOnly, true);
+assert.ok(report.assessmentRoomSummary.ROOM_06.ambiguityIntegrationSummary);
+assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityIntegrationSummary.consistent.accuracyRate, 1);
+assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityIntegrationSummary.conflicting.accuracyRate, 1);
+assert.equal(report.assessmentRoomSummary.ROOM_06.ambiguityIntegrationSummary.insufficient.accuracyRate, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_01.dataSufficiency.status, "sufficient_for_descriptive_review");
 assert.equal(report.assessmentRoomSummary.ROOM_01.dataSufficiency.plannedTrialCount, 20);
 assert.equal(report.assessmentRoomSummary.ROOM_01.dataSufficiency.recordedOutcomeCount, 20);
