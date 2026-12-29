@@ -538,6 +538,7 @@ export class SpecialistReport {
       accuracyPercent: null,
       accuracyStatus: "not_aggregated_across_heterogeneous_tasks",
       accuracyScopeNote: "A single cross-room accuracy percentage is intentionally not calculated because the 20 rooms contain different task types, scoring rules, preference items, and withholding outcomes. Review scored outcomes within each task-specific summary instead.",
+      accuracyScopeNoteFa: "درصد دقت واحد بین اتاق‌ها محاسبه نمی‌شود؛ زیرا ۲۰ اتاق نوع تکلیف، قواعد نمره‌گذاری، پاسخ‌های ترجیحی و پاسخ‌های خودداری متفاوتی دارند. شاخص‌های نمره‌پذیر باید در خلاصه اختصاصی هر تکلیف بررسی شوند.",
       recheckCount: events.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK").length,
       prematureResponseCount: events.filter(event => event.type === "ASSESSMENT_PREMATURE_RESPONSE" || event.type === "ASSESSMENT_PREMATURE_SECONDARY_RESPONSE").length,
       meanResponseLatencyMs: allAssessmentLatencies.length
