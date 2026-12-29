@@ -298,6 +298,8 @@ test("specialist signs in with an individual server account and reads a remote r
               observedBehavior: "Descriptive task results.", roomObservations: [],
               assessmentRooms: {
                 ROOM_01: { investigationArea: "response_selection_inhibition", responseCount: 4, correctResponses: 3, meanResponseLatencyMs: 520, completionStatus: "completed" },
+                ROOM_05: { responseCount: 12, repeatedCheckingSummary: { textExportMarker: "ROOM05_CHECKING_EXPORT_INCLUDED" }, completionStatus: "completed" },
+                ROOM_06: { responseCount: 12, ambiguityIntegrationSummary: { textExportMarker: "ROOM06_AMBIGUITY_EXPORT_INCLUDED" }, completionStatus: "completed" },
                 ROOM_18: { responseCount: 18, dividedAttentionSummary: { primaryAccuracyCost: 0.1, secondaryAccuracyCost: 0.2, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" },
                 ROOM_19: { responseCount: 18, cognitiveFlexibilitySummary: { switchLatencyCostMs: 42, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" },
                 ROOM_20: { investigationArea: "integrated_consistency_check", responseCount: 18, integratedReliabilitySummary: { matchedAnchorPairCount: 9, matchedAnchorAgreementRate: 1, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" }
@@ -337,7 +339,17 @@ test("specialist signs in with an individual server account and reads a remote r
   const jsonDownloadPromise = page.waitForEvent("download");
   await page.locator("#reportCard #exportJson").click();
   const jsonDownload = await jsonDownloadPromise;
-  expect(jsonDownload.suggestedFilename()).toMatch(/\.json$/);
+  expect(jsonDownload.suggestedFilename()).toMatch(/\\.json$/);
+
+  const textDownloadPromise = page.waitForEvent("download");
+  await page.locator("#reportCard #exportText").click();
+  const textDownload = await textDownloadPromise;
+  expect(textDownload.suggestedFilename()).toMatch(/\\.txt$/);
+  const textStream = await textDownload.createReadStream();
+  let exportedText = "";
+  for await (const chunk of textStream) exportedText += chunk.toString("utf8");
+  expect(exportedText).toContain("ROOM05_CHECKING_EXPORT_INCLUDED");
+  expect(exportedText).toContain("ROOM06_AMBIGUITY_EXPORT_INCLUDED");
 
   expect(seenAuthorization.length).toBeGreaterThanOrEqual(3);
   expect(seenAuthorization.every(value => value === "Bearer " + sessionToken)).toBe(true);
