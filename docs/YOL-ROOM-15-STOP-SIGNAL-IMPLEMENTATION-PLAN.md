@@ -47,7 +47,7 @@ Repository audit completed on 2026-12-30: the report consumer is `game/src/psych
 - `BehaviorAnalyzer.js`: successful stop withholding is no longer misclassified as a generic omission.
 - `tests/assessment-room.test.js`: schedule/version checks, cue visibility, successful withholding, and early/late response fixtures.
 
-Still outstanding: frame/device timing characterization beyond the visibility API, input-method latency characterization, persistence/export schema review, full report UI review in the running app, and independent clinical/psychometric validation.
+Room 15 input-modality and visibility-interruption events are included in the specialist report's event stream. Regression tests now verify that these fields survive PostgreSQL JSONB storage/retrieval and the Worker API upload/retrieval path. Still outstanding: local browser-storage round-trip coverage, exported-file format review, frame/device timing characterization beyond the visibility API, input-method latency characterization, full report UI review in the running app, and independent clinical/psychometric validation.
 
 Historical version `1.10.0` remains interpreted as the previous go/no-go task. New version `1.31.0` uses the distinct `go`/`stop` vocabulary. Do not reinterpret old events as stop-signal data.
 
@@ -64,6 +64,7 @@ Historical version `1.10.0` remains interpreted as the previous go/no-go task. N
 9. Specialist reports distinguish go hits, go omissions, failed stops, successful stops, and visibility-invalidated trials in Persian and English. **Source implementation complete; running-app review remains.**
 10. Regression tests prove Room 01 and the other 19 rooms retain their existing behavior. **CI verification remains pending for the latest head.**
 11. Object interaction events record keyboard, mouse, touch, pen, browser-smoke, or unknown modality; the specialist report summarizes observed modality counts. **Implemented with unit coverage; device latency is not calibrated.**
+12. Room 15 input-modality and visibility-interruption events survive server persistence and retrieval. **PostgreSQL JSONB and Worker API round-trip regression fixtures added; latest CI pending.**
 
 ## Scientific and release boundary
 
