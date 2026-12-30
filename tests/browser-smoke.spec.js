@@ -319,7 +319,11 @@ test("specialist signs in with an individual server account and reads a remote r
           id: "REMOTE-SESSION-01", playerCode: "P-90001", completed: true,
           report: {
             playerCode: "P-90001", sessionId: "REMOTE-SESSION-01", sessionStart: "2026-12-22T10:00:00.000Z",
-            events: [], eventCount: 0, completedRooms: ["ROOM_01"],
+            events: [
+              { eventIndex: 0, type: "OBJECT_INTERACTION", roomId: "ROOM_15", taskVersion: "1.31.0", inputModality: "touch" },
+              { eventIndex: 1, type: "ASSESSMENT_TRIAL_INTERRUPTED", roomId: "ROOM_15", interruptionReason: "document_hidden", elapsedTrialMs: 420 },
+              { eventIndex: 2, type: "ASSESSMENT_TRIAL_INVALIDATED", roomId: "ROOM_15", invalidationReason: "visibility_interruption", interruptionDurationMs: 830 }
+            ], eventCount: 3, completedRooms: ["ROOM_01", "ROOM_15"],
             assessmentRoomSummary: { ROOM_01: { investigationArea: "response_selection_inhibition", responseCount: 4, correctResponses: 3, meanResponseLatencyMs: 520, completionStatus: "completed" } },
             specialistReportFa: { scope: "گزارش توصیفی ۲۰ اتاق برای بازبینی متخصص.", interpretationBoundary: "این گزارش تشخیص مستقل نیست.", contextAndConfounders: { interpretationNote: "عوامل زمینه‌ای به‌صورت نظام‌مند گردآوری نشده‌اند." } },
             dataQuality: { observedRooms: ["ROOM_01"], missingRooms: [] },
@@ -408,7 +412,18 @@ test("specialist signs in with an individual server account and reads a remote r
   });
   await page.locator("#reportCard #exportJson").click();
   const jsonDownload = await jsonDownloadPromise;
-  expect(jsonDownload.suggestedFilename()).toMatch(/\.json$/);
+  expect(jsonDownload.suggestedFilename().endsWith(".json")).toBe(true);
+  const jsonStream = await jsonDownload.createReadStream();
+  let exportedJson = "";
+  for await (const chunk of jsonStream) exportedJson += chunk.toString("utf8");
+  const parsedExport = JSON.parse(exportedJson);
+  expect(parsedExport.events).toEqual([
+    { eventIndex: 0, type: "OBJECT_INTERACTION", roomId: "ROOM_15", taskVersion: "1.31.0", inputModality: "touch" },
+    { eventIndex: 1, type: "ASSESSMENT_TRIAL_INTERRUPTED", roomId: "ROOM_15", interruptionReason: "document_hidden", elapsedTrialMs: 420 },
+    { eventIndex: 2, type: "ASSESSMENT_TRIAL_INVALIDATED", roomId: "ROOM_15", invalidationReason: "visibility_interruption", interruptionDurationMs: 830 }
+  ]);
+  expect(parsedExport.specialistReportEn.assessmentRooms.ROOM_15.inputModalityCounts.touch).toBe(3);
+  expect(parsedExport.specialistReportEn.assessmentRooms.ROOM_15.responseInhibitionSummary.invalidatedTrialCount).toBe(2);
 
   const textDownloadPromise = page.waitForEvent("download");
   page.once("dialog", async dialog => {
