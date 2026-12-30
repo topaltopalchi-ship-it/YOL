@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS session_upload_grants (
   token_hash char(64) NOT NULL UNIQUE,
   patient_code varchar(64) NOT NULL
     REFERENCES patients(code) ON UPDATE CASCADE ON DELETE CASCADE,
-  session_id varchar(128) NOT NULL UNIQUE,
+  session_id varchar(128) NOT NULL CHECK (length(btrim(session_id)) BETWEEN 1 AND 128),
   issued_to_username varchar(40) NOT NULL
     REFERENCES clinicians(username) ON UPDATE CASCADE ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -22,6 +22,12 @@ CREATE TABLE IF NOT EXISTS session_upload_grants (
   CHECK (report_digest IS NULL OR consumed_at IS NOT NULL),
   CHECK (report_digest IS NULL OR report_digest ~ '^[0-9a-f]{64}$')
 );
+
+-- Permit a new grant for a session after an earlier grant expires or is revoked,
+-- while preventing two simultaneously usable grants for the same session.
+CREATE UNIQUE INDEX IF NOT EXISTS session_upload_grants_active_session_idx
+  ON session_upload_grants(session_id)
+  WHERE consumed_at IS NULL AND revoked_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS session_upload_grants_expiry_idx
   ON session_upload_grants(expires_at)
