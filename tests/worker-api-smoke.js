@@ -12,7 +12,8 @@ const rollbackClinician = clinician + "-rollback";
 const patient = "WK-" + suffix.toUpperCase();
 const session = "worker-delete-" + suffix;
 const rollbackPatient = "WKR-" + suffix.toUpperCase();
-const rollbackPatientSession = "worker-patient-delete-" + suffix;
+const patientDeleteTarget = "WKD-" + suffix.toUpperCase();
+const patientDeleteSession = "worker-patient-delete-" + suffix;
 const bootstrapToken = randomUUID();
 const authorToken = randomUUID();
 const connectionString = "postgresql://" + encodeURIComponent(process.env.PGUSER || "yol") + ":" +
@@ -97,13 +98,13 @@ try {
   assert.equal(response.status, 400);
 
   response = await call("/api/patients", { method: "POST", token: adminToken,
-    body: { code: rollbackPatient, name: "Worker patient deletion rollback test" } });
+    body: { code: patientDeleteTarget, name: "Worker patient deletion rollback test" } });
   assert.equal(response.status, 201, await response.text());
   response = await call("/api/sessions", { method: "POST", token: authorToken,
-    body: { completed: true, report: { sessionId: rollbackPatientSession, playerCode: rollbackPatient, events: [] } } });
+    body: { completed: true, report: { sessionId: patientDeleteSession, playerCode: patientDeleteTarget, events: [] } } });
   assert.equal(response.status, 201, await response.text());
   await pool.query("INSERT INTO patient_assignments (patient_code, clinician_username, assigned_by) VALUES ($1,$2,$3)",
-    [rollbackPatient, clinician, admin]);
+    [patientDeleteTarget, clinician, admin]);
 
   await pool.query(`CREATE FUNCTION ${fn}() RETURNS trigger LANGUAGE plpgsql AS $
     BEGIN IF NEW.action IN ('SESSION_DELETED', 'PATIENT_DATA_DELETED', 'PATIENT_CREATED', 'CLINICIAN_CREATED', 'LOGIN_SUCCESS', 'LOGOUT', 'CLINICIAN_DEACTIVATED', 'PATIENT_ASSIGNED', 'PATIENT_UNASSIGNED') THEN RAISE EXCEPTION 'intentional CI audit failure'; END IF;
@@ -122,18 +123,18 @@ try {
   assert.equal((await pool.query("SELECT id FROM assessment_sessions WHERE id=$1", [session])).rowCount, 1);
   assert.equal((await pool.query("SELECT id FROM audit_log WHERE target=$1 AND action IN ('SESSION_DELETE_REQUESTED','SESSION_DELETED')", [session])).rowCount, 0);
 
-  response = await call("/api/patients/" + rollbackPatient, { method: "DELETE", token: clinicianToken,
+  response = await call("/api/patients/" + patientDeleteTarget, { method: "DELETE", token: clinicianToken,
     body: { reason: "Clinician cannot delete" } });
   assert.equal(response.status, 403);
-  response = await call("/api/patients/" + rollbackPatient, { method: "DELETE", token: adminToken, body: {} });
+  response = await call("/api/patients/" + patientDeleteTarget, { method: "DELETE", token: adminToken, body: {} });
   assert.equal(response.status, 400);
-  response = await call("/api/patients/" + rollbackPatient, { method: "DELETE", token: adminToken,
+  response = await call("/api/patients/" + patientDeleteTarget, { method: "DELETE", token: adminToken,
     body: { reason: "CI patient deletion rollback" } });
   assert.equal(response.status, 500);
-  assert.equal((await pool.query("SELECT code FROM patients WHERE code=$1", [rollbackPatient])).rowCount, 1);
-  assert.equal((await pool.query("SELECT id FROM assessment_sessions WHERE id=$1", [rollbackPatientSession])).rowCount, 1);
-  assert.equal((await pool.query("SELECT patient_code FROM patient_assignments WHERE patient_code=$1", [rollbackPatient])).rowCount, 1);
-  assert.equal((await pool.query("SELECT id FROM audit_log WHERE target=$1 AND action IN ('PATIENT_DATA_DELETE_REQUESTED','PATIENT_DATA_DELETED')", [rollbackPatient])).rowCount, 0);
+  assert.equal((await pool.query("SELECT code FROM patients WHERE code=$1", [patientDeleteTarget])).rowCount, 1);
+  assert.equal((await pool.query("SELECT id FROM assessment_sessions WHERE id=$1", [patientDeleteSession])).rowCount, 1);
+  assert.equal((await pool.query("SELECT patient_code FROM patient_assignments WHERE patient_code=$1", [patientDeleteTarget])).rowCount, 1);
+  assert.equal((await pool.query("SELECT id FROM audit_log WHERE target=$1 AND action IN ('PATIENT_DATA_DELETE_REQUESTED','PATIENT_DATA_DELETED')", [patientDeleteTarget])).rowCount, 0);
 
   response = await call("/api/clinicians", { method: "POST", token: adminToken,
     body: { username: rollbackClinician, password: "YOL-worker-rollback-password!", role: "clinician" } });
@@ -169,15 +170,15 @@ try {
   await pool.query(`DROP FUNCTION ${fn}()`);
   triggerCreated = false;
 
-  response = await call("/api/patients/" + rollbackPatient, { method: "DELETE", token: adminToken,
+  response = await call("/api/patients/" + patientDeleteTarget, { method: "DELETE", token: adminToken,
     body: { reason: "Approved CI patient deletion" } });
   assert.equal(response.status, 200, await response.text());
-  assert.equal((await pool.query("SELECT code FROM patients WHERE code=$1", [rollbackPatient])).rowCount, 0);
-  assert.equal((await pool.query("SELECT id FROM assessment_sessions WHERE id=$1", [rollbackPatientSession])).rowCount, 0);
-  assert.equal((await pool.query("SELECT patient_code FROM patient_assignments WHERE patient_code=$1", [rollbackPatient])).rowCount, 0);
+  assert.equal((await pool.query("SELECT code FROM patients WHERE code=$1", [patientDeleteTarget])).rowCount, 0);
+  assert.equal((await pool.query("SELECT id FROM assessment_sessions WHERE id=$1", [patientDeleteSession])).rowCount, 0);
+  assert.equal((await pool.query("SELECT patient_code FROM patient_assignments WHERE patient_code=$1", [patientDeleteTarget])).rowCount, 0);
   const patientDeleteAudit = await pool.query(
     "SELECT action, details FROM audit_log WHERE target=$1 AND action IN ('PATIENT_DATA_DELETE_REQUESTED','PATIENT_DATA_DELETED')",
-    [rollbackPatient]);
+    [patientDeleteTarget]);
   assert.equal(patientDeleteAudit.rowCount, 2);
   assert.equal(patientDeleteAudit.rows.some(row => row.details?.reason === "Approved CI patient deletion"), true);
 
@@ -211,7 +212,7 @@ try {
   }
   await pool.query("DELETE FROM audit_log WHERE actor = ANY($1::text[]) OR target = $2", [[admin, clinician, clinician2, rollbackClinician], session]).catch(() => {});
   await pool.query("DELETE FROM assessment_sessions WHERE id=$1", [session]).catch(() => {});
-  await pool.query("DELETE FROM patients WHERE code = ANY($1::text[])", [[patient, rollbackPatient]]).catch(() => {});
+  await pool.query("DELETE FROM patients WHERE code = ANY($1::text[])", [[patient, rollbackPatient, patientDeleteTarget]]).catch(() => {});
   await pool.query("DELETE FROM auth_sessions WHERE username = ANY($1::text[])", [[admin, clinician, clinician2]]).catch(() => {});
   await pool.query("DELETE FROM clinicians WHERE username = ANY($1::text[])", [[admin, clinician, clinician2]]).catch(() => {});
   await pool.end();
