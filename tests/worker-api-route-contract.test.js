@@ -11,6 +11,7 @@ const exactRoutes = [
   ["POST", "/api/clinicians"],
   ["GET", "/api/clinicians"],
   ["GET", "/api/audit"],
+  ["POST", "/api/session-upload-grants"],
   ["POST", "/api/sessions"],
   ["GET", "/api/sessions"],
   ["POST", "/api/patients"],
@@ -48,6 +49,16 @@ assert.ok(storageSource.includes("hashtextextended($1, 0)") && storageSource.inc
   "Node session ingestion and patient deletion must share a per-patient transaction lock");
 assert.ok(storageSource.includes("deletePatientDataWithAudit"),
   "Node PostgreSQL storage must expose transactional patient-wide deletion");
+assert.ok(source.includes('url.pathname === "/api/session-upload-grants" && request.method === "POST"'),
+  "Missing POST /api/session-upload-grants");
+assert.ok(source.includes("auth.authenticate(request)") && source.includes("patient_assignments"),
+  "Upload grant issuance must authenticate and verify patient assignment");
+assert.ok(source.includes("randomBytes(32)") && source.includes('createHash("sha256")'),
+  "Upload grants must use high-entropy tokens and persist only a SHA-256 hash");
+assert.ok(source.includes('actor.role !== "clinician"'),
+  "Upload grant issuance must not permit unscoped administrator issuance");
+assert.ok(source.includes("SESSION_UPLOAD_GRANT_ISSUED"),
+  "Upload grant issuance must be audited");
 assert.ok(source.includes("env.AUTHOR_TOKEN"), "Session ingestion must require AUTHOR_TOKEN");
 assert.ok(source.includes("auth.authenticate(request)"), "Protected routes must authenticate");
 assert.ok(source.includes("patient_assignments"), "Patient assignment isolation must be enforced");
