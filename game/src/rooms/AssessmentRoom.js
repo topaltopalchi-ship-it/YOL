@@ -883,14 +883,14 @@ export class AssessmentRoom {
         ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs } : {}),
         ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "go" } : {}),
         ...(this.roomNumber === 1 ? { responseSelectionTrialType: "target_present", targetPresent: true } : {}),
-        ...(this.roomNumber === 1 ? { responseSelectionTrialType: "target_present", targetPresent: true } : {}),
         responseType, correct, responseLatencyMs: null
       });
       this.responses.push({
         trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: this.expectedOption, correct, responseType, responseLatencyMs: null,
         ...(this.roomNumber === 9 ? { stimulusClass: "target" } : {}),
         ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType } : {}),
-        ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "go" } : {})
+        ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "go" } : {}),
+        ...(this.roomNumber === 1 ? { responseSelectionTrialType: "target_present", targetPresent: true } : {})
       });
       this.trialIndex += 1;
       if (this.trialIndex < this.trialCount) this.beginTrial();
