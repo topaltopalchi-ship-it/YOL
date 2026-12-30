@@ -1,4 +1,6 @@
-# YOL API Worker (route port completed; validation/deployment pending)
+# YOL API Worker (route port completed; runtime verification pending)
+
+A Cloudflare integration bot reported a successful production build/deployment for commit `08a2cb95edeb79f0c53a8a8b81449357b98b5623` on 2026-12-30. This report does not verify live route behavior, Hyperdrive connectivity, secret configuration, authorization isolation, or production readiness.
 
 This is the dedicated Cloudflare Worker for YOL. It is separate from the Android application and from any other Cloudflare projects.
 
@@ -27,7 +29,7 @@ All 14 API routes from the current Node API have Worker handlers:
 
 ## Remaining release gates
 
-1. Create a Hyperdrive configuration for the YOL Supabase PostgreSQL database and replace `REPLACE_WITH_HYPERDRIVE_ID` in `wrangler.jsonc`.
+1. Verify that the Hyperdrive ID currently present in `wrangler.jsonc` belongs to the intended YOL Supabase PostgreSQL project; replace it only if needed. Verify connectivity and database-role privileges.
 2. Configure secrets `ADMIN_TOKEN`, `AUTHOR_TOKEN`, and the exact `CORS_ORIGIN` in Cloudflare. Use different random values for the two tokens. Never commit or paste secrets into chat.
 3. Validate that the Worker can connect to Supabase through Hyperdrive and that the configured database role has only the required privileges.
 4. Add/run Worker runtime integration tests against synthetic data for all 14 routes, role checks, assignment isolation, token handling, request limits, concurrency, and database failures.
