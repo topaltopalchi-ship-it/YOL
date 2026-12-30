@@ -87,6 +87,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import os
           import re
           p = Path("android/app/build.gradle")
           if not p.exists():
