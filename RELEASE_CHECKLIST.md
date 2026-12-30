@@ -1,5 +1,10 @@
 # YOL Release Checklist
 
+## Latest verified PR validation (commit `3fac414081e80fc52e48a4f19a90d3180bfe2bec`)
+- [x] YOL API and application validation completed successfully (run `52692577245`), including PostgreSQL storage, Worker deletion/rollback, 20-room assessment tests, browser build, and API Docker build.
+- [x] Browser Smoke Tests completed successfully (run `52692577077`), including the administrator remote-session deletion test and clinician-auth check.
+- [ ] Android APK/AAB PR workflows are skipped by workflow conditions; release builds and physical-device installation still require separate verification.
+
 ## Current product scope
 - [x] All 20 rooms run in one sequential assessment-only flow.
 - [x] Legacy training engine, training plans, and training-room source modules are removed from this branch.
@@ -62,7 +67,7 @@
 - [ ] Per-patient assignments, granular permissions, managed database storage, and independent security review remain release blockers.
 - [x] An administrator-only session deletion endpoint is implemented in the Node API and Worker API; it requires a reason and writes audit events before and after deletion.
 - [x] Participant can delete the current session's local browser copy from the completion screen; the action is scoped to that session and does not claim remote deletion.
-- [x] Administrator dashboard exposes per-session remote deletion with a required reason; browser workflow test added, CI verification pending.
+- [x] Administrator dashboard exposes per-session remote deletion with a required reason; dedicated Playwright workflow test passed on commit `3fac414081e80fc52e48a4f19a90d3180bfe2bec` (run `52692577077`).
 - [ ] Patient-wide/local-history deletion UI, retention schedules, export/correction workflows, backup-expiry handling, and deployment-specific legal/privacy review remain outstanding.
 - [ ] Consent wording and privacy/legal requirements have been reviewed for the deployment jurisdiction.
 - [ ] Security review includes rate limiting, operational monitoring, and protection of sensitive session records.
