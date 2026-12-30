@@ -1237,6 +1237,7 @@ assert.equal(
 
 // Room 15 event metadata must survive local browser-session persistence.
 const localPersistenceSession = new SessionManager();
+localPersistenceSession.context = { sessionDate: "2026-12-30T00:00:00.000Z", device: "test_device", language: "en", displayPixels: "360x800", inputMethods: ["keyboard", "touch"], browserContextNote: "test fixture" };
 localPersistenceSession.playerConsent = true;
 localPersistenceSession.tracker.setEnabled(true);
 localPersistenceSession.tracker.log("OBJECT_INTERACTION", {
