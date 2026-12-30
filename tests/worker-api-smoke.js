@@ -181,6 +181,9 @@ try {
     [patientDeleteTarget]);
   assert.equal(patientDeleteAudit.rowCount, 2);
   assert.equal(patientDeleteAudit.rows.some(row => row.details?.reason === "Approved CI patient deletion"), true);
+  response = await call("/api/sessions", { method: "POST", token: authorToken,
+    body: { completed: true, report: { sessionId: patientDeleteSession + "-retry", playerCode: patientDeleteTarget, events: [] } } });
+  assert.equal(response.status, 404, "Deleted patient codes must not accept new session uploads");
 
   // Grant the first clinician access; the second clinician must remain isolated.
   response = await call("/api/patients/" + patient + "/assignment", { method: "PATCH", token: adminToken,
