@@ -26,9 +26,12 @@ Provision a managed PostgreSQL database first. Apply the schema manually using a
 
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f server/migrations/001_initial_postgres.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f server/migrations/002_enable_rls.sql
 ```
 
-The API does not automatically apply migrations. Confirm all six expected tables exist before starting the API in PostgreSQL mode. Configure encrypted automated backups and perform a restore test before accepting any real records.
+Apply both migrations in order. Migration 002 enables RLS on all six application tables and revokes table privileges from Supabase's `anon` and `authenticated` roles when those roles exist. It intentionally defines no client-facing policies: the YOL API connects using a separate private database role. Review that role's effective privileges independently and grant only the operations required by the API; do not assume RLS constrains a table owner or a role with `BYPASSRLS`.
+
+The API does not automatically apply migrations. Confirm all six expected tables exist and RLS is enabled on each before starting the API in PostgreSQL mode. Configure encrypted automated backups and perform a restore test before accepting any real records.
 
 If importing existing JSON records, follow the dry-run-first procedure in README.md. Stop uploads, take a separate copy of the complete source data directory, preview the import, create and verify a database backup, then apply and reconcile record counts. Do not delete the source JSON files after import.
 
