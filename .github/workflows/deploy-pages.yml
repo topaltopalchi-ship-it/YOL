@@ -23,10 +23,14 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
       - name: Install dependencies
         run: npm install
       - name: Build game
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_DATA_UPLOAD_ENABLED: ${{ vars.VITE_DATA_UPLOAD_ENABLED }}
+          VITE_AUTHOR_TOKEN: ${{ vars.VITE_AUTHOR_TOKEN }}
         run: npm run build
       - name: Upload site
         uses: actions/upload-pages-artifact@v3

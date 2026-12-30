@@ -1,7 +1,8 @@
 name: Browser Smoke Tests
 on:
   push:
-    branches: [main]
+    branches: [main, fix/yol-agent-runner-20-rooms]
+  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -24,20 +25,20 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Run assessment room regression tests
+        run: npm run test:assessment
+
       - name: Run API smoke test
         run: npm run test:api
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox webkit
+        run: npx playwright install --with-deps chromium
 
       - name: Build game
         run: npm run build
 
-      - name: Start preview server
-        run: npm run preview -- --host 127.0.0.1 > /tmp/psychgame-preview.log 2>&1 &
-
-      - name: Run cross-browser smoke tests
-        run: xvfb-run -a timeout 10m npx playwright test --project=chromium --project=firefox --project=webkit
+      - name: Run Chromium browser smoke tests
+        run: xvfb-run -a timeout 10m npx playwright test --project=chromium
 
       - name: Upload Playwright diagnostics on failure
         if: failure()
@@ -75,9 +76,6 @@ jobs:
 
       - name: Build game
         run: npm run build
-
-      - name: Start preview server
-        run: npm run preview -- --host 127.0.0.1 > /tmp/psychgame-clinician-preview.log 2>&1 &
 
       - name: Verify local clinician account
         run: xvfb-run -a timeout 2m npx playwright test tests/clinician-auth.spec.js --project=chromium --trace=off

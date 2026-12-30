@@ -1,27 +1,29 @@
 import { BehaviorTracker } from "../psychology/BehaviorTracker.js";
 import { BehaviorAnalyzer } from "../psychology/BehaviorAnalyzer.js";
 import { SpecialistReport } from "../psychology/SpecialistReport.js";
-import { buildTrainingRecommendations } from "../training/TrainingRecommendations.js";
 import { PsychGameConfig } from "../config/PsychGameConfig.js";
 
 export class SessionManager {
   constructor() {
     this.tracker = new BehaviorTracker();
-    this.tracker.setEnabled(PsychGameConfig.dataCollectionEnabled);
+    this.context = null;
+    this.interruptions = [];
+    this.visibilityStartedAt = null;
     this.analyzer = new BehaviorAnalyzer();
     this.playerCode = this.resolvePlayerCode();
     this.sessionStart = new Date().toISOString();
-    // Consent is opt-in: telemetry stays disabled until the player explicitly accepts.\n    this.playerConsent = false;
+    // One seed per session reproduces every randomized task schedule for review.
+    this.assessmentSeed = this.tracker.getSessionId();
+    // Consent is opt-in: telemetry stays disabled until the player explicitly accepts.
+    this.playerConsent = false;
     this.storageKey = `psychgame_${this.playerCode}`;
-    this.trainingPlanKey = `psychgame_training_${this.playerCode}`;
     this.lastRemoteUpload = 0;
     this.completedUploadStarted = false;
+    this.remoteUploadPromise = null;
+    this.remoteUploadController = null;
+    this.localSessionDeleted = false;
     this.tracker.onEvent = () => this.saveSession();
     window.addEventListener("pagehide", () => this.saveSession());
-    window.addEventListener("psychgame-training-phase-completed", () => this.saveSession({ completed: true }));
-    window.addEventListener("psychgame-training-room-complete", (event) => {
-      if (event?.detail?.trainingResult) this.saveSession({ completed: true });
-    });
   }
 
   resolvePlayerCode() {
@@ -51,84 +53,94 @@ export class SessionManager {
     }
   }
 
-  setConsent(value = true) { this.playerConsent = Boolean(value) && PsychGameConfig.dataCollectionEnabled; this.tracker.setEnabled(this.playerConsent); if (this.playerConsent) this.saveSession(); }
+  setConsent(value = true) {
+    this.playerConsent = !this.localSessionDeleted && Boolean(value) && PsychGameConfig.dataCollectionEnabled;
+    this.tracker.setEnabled(this.playerConsent);
+    if (this.playerConsent) {
+      this.captureInterruptions();
+      this.saveSession();
+    } else {
+      // Stop an in-flight transfer as soon as consent is withdrawn.
+      this.remoteUploadController?.abort();
+      if (this.interruptionListener) document.removeEventListener("visibilitychange", this.interruptionListener);
+      this.interruptionListener = null;
+      this.visibilityStartedAt = null;
+    }
+  }
   hasConsent() { return this.playerConsent; }
   getConsentPromise() { return Promise.resolve(this.playerConsent); }
   getPlayerCode() { return this.playerCode; }
   getSessionId() { return this.tracker.getSessionId(); }
+  getAssessmentSeed() { return this.assessmentSeed; }
   getTracker() { return this.tracker; }
 
   getAnalysis() { this.analyzer = new BehaviorAnalyzer(this.tracker.getEvents()); return this.analyzer.getReport(); }
   getPhase1Profile() { return this.analyzer.buildPhase1Profile(); }
 
-  getTrainingRecommendations() {
-    const analysis = this.getAnalysis();
-    const phase1Profile = this.getPhase1Profile();
-    const report = SpecialistReport.build({playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,events:this.tracker.getEvents(),analysis,phase1Profile});
-    return buildTrainingRecommendations({...report,playerCode:this.playerCode,sessionId:this.getSessionId(),phase1Profile});
-  }
-
-  getTrainingPlan() {
+  captureContext() {
+    const sessionDate = new Date().toISOString();
+    let device = "unknown";
+    let inputMethods = [];
     try {
-      const raw = localStorage.getItem(this.trainingPlanKey);
-      if (!raw) return null;
-      const plan = JSON.parse(raw);
-      if (!plan || plan.playerCode !== this.playerCode) return null;
-      return plan;
-    } catch (_) { return null; }
+      const ua = String(navigator.userAgent || "");
+      const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1);
+      device = mobile ? "touch_device" : "desktop_device";
+      if (navigator.userAgent.includes("Firefox")) inputMethods = ["keyboard", "mouse"];
+      else if (navigator.userAgent.includes("Chrome") || navigator.userAgent.includes("Safari")) inputMethods = ["keyboard", "mouse", "touch"];
+      else inputMethods = ["keyboard"];
+      if (mobile) inputMethods = ["touch", "keyboard"];
+    } catch (_) {}
+    const language = typeof navigator.language === "string" ? navigator.language : null;
+    const display = (() => {
+      try {
+        if (typeof window.devicePixelRatio !== "number") return null;
+        return Math.round(window.innerWidth * window.devicePixelRatio) + "x" + Math.round(window.innerHeight * window.devicePixelRatio) + (" (" + window.innerWidth + "x" + window.innerHeight + " CSS px, dpr " + window.devicePixelRatio + ")");
+      } catch (_) { return null; }
+    })();
+    return {
+      sessionDate,
+      device,
+      language,
+      displayPixels: display,
+      inputMethods,
+      browserContextNote: "Device, language and display size are recorded from the browser at report time. Input-method timing and interruptions are recorded only when events occur."
+    };
   }
 
-  saveTrainingPlan(plan) {
-    if (!plan || plan.playerCode !== this.playerCode) return false;
-    try {
-      localStorage.setItem(this.trainingPlanKey, JSON.stringify(plan));
-      this.saveSession();
-      return true;
-    } catch (_) { return false; }
-  }
-
-  isTrainingPlanApproved() {
-    return this.getTrainingPlan()?.status === "APPROVED" && this.getTrainingPlan()?.approvedBy === "specialist";
-  }
-
-  getTrainingResult() {
-    try { const raw=localStorage.getItem(`psychgame_training_results_${this.playerCode}`); return raw ? JSON.parse(raw) : null; } catch (_) { return null; }
-  }
-
-  getTrainingProgress() {
-    try {
-      const runtimeKey=`psychgame_training_runtime_${this.playerCode}`;
-      const recoveryKey=`psychgame_training_recovery_${this.playerCode}`;
-      const raw=sessionStorage.getItem(runtimeKey)||localStorage.getItem(recoveryKey);
-      if(!raw)return null;
-      const runtime=JSON.parse(raw);
-      return {sessionId:runtime?.sessionId??null,startedAt:runtime?.startedAt??null,roomId:runtime?.roomId??null,assignments:Array.isArray(runtime?.assignments)?runtime.assignments.map(item=>({targetId:item.targetId,level:item.level,attempts:item.attempts||0,successes:item.successes||0,failures:item.failures||0,completed:Boolean(item.completed),exhausted:Boolean(item.exhausted),aborted:Boolean(item.aborted)})):[]};
-    } catch (_) { return null; }
-  }
-
-  getTrainingConsistency() {
-    const result=this.getTrainingResult(); const progress=this.getTrainingProgress();
-    if(!result)return {status:"running",consistent:true,mismatches:[]};
-    if(!progress)return {status:"missing_runtime",consistent:false,mismatches:["runtime"]};
-    const mismatches=[]; if(result.trainingSessionId&&progress.sessionId!==result.trainingSessionId)mismatches.push("sessionId");
-    const resultAssignments=Array.isArray(result.assignments)?result.assignments:[]; const runtimeAssignments=Array.isArray(progress.assignments)?progress.assignments:[];
-    if(resultAssignments.length!==runtimeAssignments.length)mismatches.push("assignmentCount");
-    const runtimeByTarget=new Map(runtimeAssignments.map(item=>[item.targetId,item]));
-    for(const expected of resultAssignments){const actual=runtimeByTarget.get(expected.targetId);if(!actual){mismatches.push(`assignment:${expected.targetId}`);continue;}for(const field of ["targetId","level","attempts","successes","failures","completed","exhausted","aborted"]){if(actual[field]!==expected[field]){mismatches.push(`assignment:${expected.targetId}:${field}`);break;}}}
-    return {status:result.status||"completed",consistent:mismatches.length===0,mismatches};
+  captureInterruptions() {
+    // Interruption metadata is collected only after explicit opt-in consent.
+    if (!this.playerConsent || this.interruptionListener) return;
+    this.interruptionListener = () => {
+      if (document.visibilityState === "hidden") {
+        this.visibilityStartedAt = performance.now();
+      } else if (this.visibilityStartedAt !== null) {
+        this.interruptions.push({
+          eventIndex: null,
+          type: "SESSION_TAB_HIDDEN",
+          hiddenDurationMs: Math.round(performance.now() - this.visibilityStartedAt),
+          at: new Date().toISOString()
+        });
+        this.visibilityStartedAt = null;
+        this.saveSession();
+      }
+    };
+    document.addEventListener("visibilitychange", this.interruptionListener);
   }
 
   getSessionData() {
-    return {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,consent:this.playerConsent,events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile(),trainingRecommendations:this.getTrainingRecommendations(),trainingPlan:this.getTrainingPlan(),trainingPlanApproved:this.isTrainingPlanApproved(),trainingResult:this.getTrainingResult(),trainingProgress:this.getTrainingProgress(),trainingConsistency:this.getTrainingConsistency()};
+    this.context = this.context || this.captureContext();
+    return {playerCode:this.playerCode,sessionId:this.getSessionId(),sessionStart:this.sessionStart,sessionDate:this.context?.sessionDate ?? this.sessionStart,consent:this.playerConsent,device:this.context?.device ?? null,language:this.context?.language ?? null,displayPixels:this.context?.displayPixels ?? null,inputMethods:this.context?.inputMethods ?? [],browserContextNote:this.context?.browserContextNote ?? null,interruptions:this.interruptions,events:this.tracker.getEvents(),analysis:this.getAnalysis(),phase1Profile:this.getPhase1Profile()};
   }
 
   getReport(){return SpecialistReport.build(this.getSessionData());}
   saveSession({completed=false}={}) {
-    if (!PsychGameConfig.dataCollectionEnabled || !this.playerConsent) return;
+    if (!PsychGameConfig.dataCollectionEnabled || !this.playerConsent || this.localSessionDeleted) return;
     try {
+      this.context = this.context || this.captureContext();
+
       const data = this.getSessionData();
       localStorage.setItem(this.storageKey, JSON.stringify(data));
-      // Keep a small history on this device only; no remote upload is performed.
+      // Keep a small history on this device even when remote upload is enabled.
       try {
         const historyKey = "yol_local_sessions_v1";
         let history = [];
@@ -148,7 +160,112 @@ export class SessionManager {
       console.warn("PsychGame session save failed", error);
     }
   }
-  resetTrainingUploadState(){this.completedUploadStarted=false;this.lastRemoteUpload=0;}
-  uploadCompletedSession(){if(!PsychGameConfig.dataCollectionEnabled || !this.playerConsent)return Promise.resolve({skipped:true,reason:"consent-not-granted"});this.saveSession({completed:true});this.completedUploadStarted=true;return Promise.resolve({saved:true,localOnly:true});}
+  deleteLocalSessionData() {
+    // This removes only this session's browser copies; it cannot erase a remote upload.
+    this.remoteUploadController?.abort();
+    this.playerConsent = false;
+    this.tracker.setEnabled(false);
+    this.tracker.events.length = 0;
+    this.interruptions = [];
+    this.context = null;
+    this.localSessionDeleted = true;
+    const sessionId = this.getSessionId();
+    let deletedCurrent = false;
+    try {
+      const raw = localStorage.getItem(this.storageKey);
+      if (raw) {
+        try {
+          const stored = JSON.parse(raw);
+          if (stored?.sessionId === sessionId && stored?.playerCode === this.playerCode) {
+            localStorage.removeItem(this.storageKey);
+            deletedCurrent = true;
+          }
+        } catch {
+          // Do not remove an unreadable record whose ownership cannot be verified.
+        }
+      }
+      const historyKey = "yol_local_sessions_v1";
+      const rawHistory = localStorage.getItem(historyKey);
+      let deletedHistory = false;
+      if (rawHistory !== null) {
+        const history = JSON.parse(rawHistory);
+        if (Array.isArray(history)) {
+          const filtered = history.filter((entry) =>
+            !(entry?.sessionId === sessionId && entry?.playerCode === this.playerCode)
+          );
+          deletedHistory = filtered.length !== history.length;
+          if (deletedHistory) localStorage.setItem(historyKey, JSON.stringify(filtered));
+        }
+      }
+      return { success: true, localOnly: true, deletedCurrent, deletedHistory };
+    } catch (error) {
+      console.warn("YOL local session deletion failed", error);
+      return { success: false, localOnly: true, deletedCurrent, error: "local-storage-error" };
+    }
+  }
+
+  async uploadCompletedSession() {
+    if (this.localSessionDeleted) return { skipped: true, reason: "local-session-deleted" };
+    if (!PsychGameConfig.dataCollectionEnabled || !this.playerConsent) {
+      return { skipped: true, reason: "consent-not-granted" };
+    }
+
+    this.saveSession({ completed: true });
+
+    if (!PsychGameConfig.dataUploadEnabled) {
+      return { saved: true, localOnly: true, reason: "remote-upload-disabled" };
+    }
+    if (!PsychGameConfig.apiUrl) {
+      return { saved: true, localOnly: true, reason: "api-url-not-configured" };
+    }
+    if (this.completedUploadStarted) {
+      return { saved: true, uploaded: true, duplicate: true };
+    }
+    if (this.remoteUploadPromise) return this.remoteUploadPromise;
+
+    this.remoteUploadPromise = (async () => {
+      const controller = new AbortController();
+      this.remoteUploadController = controller;
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      try {
+        const headers = { "Content-Type": "application/json" };
+        if (PsychGameConfig.authorToken) {
+          headers.Authorization = `Bearer ${PsychGameConfig.authorToken}`;
+        }
+        const response = await fetch(`${PsychGameConfig.apiUrl}/api/sessions`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ report: this.getReport(), completed: true }),
+          credentials: "omit",
+          signal: controller.signal
+        });
+        if (!this.playerConsent) {
+          return { saved: true, uploaded: false, reason: "consent-revoked" };
+        }
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const error = new Error(payload.error || `Session upload failed (HTTP ${response.status})`);
+          error.status = response.status;
+          throw error;
+        }
+        this.completedUploadStarted = true;
+        return { saved: true, uploaded: true, id: payload.id || this.getSessionId() };
+      } catch (error) {
+        console.warn("[YOL] Completed session upload failed; local copy was preserved.", error);
+        return {
+          saved: true,
+          uploaded: false,
+          reason: !this.playerConsent ? "consent-revoked" : error?.name === "AbortError" ? "upload-timeout" : "upload-failed",
+          status: Number(error?.status) || null
+        };
+      } finally {
+        clearTimeout(timeout);
+        if (this.remoteUploadController === controller) this.remoteUploadController = null;
+        this.remoteUploadPromise = null;
+      }
+    })();
+
+    return this.remoteUploadPromise;
+  }
   exportSession(){return JSON.stringify(this.getReport(),null,2);}
 }
