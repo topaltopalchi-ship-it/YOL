@@ -471,23 +471,33 @@ export class SpecialistReport {
       })() : null;
       const responseInhibitionSummary = roomNumber === 15 ? (() => {
         const goTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "go");
-        const noGoTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "no_go");
+        const stopTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "stop");
+        const legacyNoGoTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "no_go");
         const goResponses = responses.filter(event => event.responseInhibitionTrialType === "go");
-        const noGoResponses = responses.filter(event => event.responseInhibitionTrialType === "no_go");
+        const stopResponses = responses.filter(event => event.responseInhibitionTrialType === "stop");
         const goLatencies = goResponses.filter(event => isValidLatency(event.responseLatencyMs)).map(event => event.responseLatencyMs);
+        const stopCueLateness = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED" && event.responseInhibitionTrialType === "stop" && isValidLatency(event.stopCueOnsetLatenessMs)).map(event => event.stopCueOnsetLatenessMs);
         const mean = goLatencies.length ? goLatencies.reduce((sum, value) => sum + value, 0) / goLatencies.length : null;
         return {
-          goTrialCount: goTrials.length, noGoTrialCount: noGoTrials.length,
+          goTrialCount: goTrials.length,
+          stopTrialCount: stopTrials.length,
+          legacyNoGoTrialCount: legacyNoGoTrials.length,
           goHitCount: goResponses.filter(event => event.correct === true).length,
           goCommissionErrorCount: goResponses.filter(event => event.correct === false).length,
           goOmissionCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_go_response").length,
-          noGoCommissionErrorCount: noGoResponses.filter(event => event.correct === false).length,
-          correctWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.responseInhibitionTrialType === "no_go" && event.correct === true).length,
+          stopResponseBeforeCueCount: stopResponses.filter(event => event.responseType === "stop_trial_response_before_cue").length,
+          stopResponseAfterCueCount: stopResponses.filter(event => event.responseType === "stop_trial_response_after_cue").length,
+          successfulStopCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true).length,
+          legacyNoGoCommissionErrorCount: roomEvents.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.responseInhibitionTrialType === "no_go" && event.correct === false).length,
+          legacyCorrectWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.responseInhibitionTrialType === "no_go" && event.correct === true).length,
           goResponseLatencyMeanMs: mean === null ? null : Math.round(mean),
           goResponseLatencyStandardDeviationMs: mean === null ? null : Math.round(Math.sqrt(goLatencies.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / goLatencies.length)),
-          noGoRate: startedTrials.length ? Math.round(noGoTrials.length / startedTrials.length * 1000) / 1000 : null,
-          scheduleIntegrity: goTrials.length === 20 && noGoTrials.length === 10 ? "expected_2_to_1_go_no_go_mix" : "incomplete_or_unexpected_mix",
-          interpretationNote: "Descriptive prototype counts only; trial count, response window and task parameters are not clinically validated."
+          meanStopCueOnsetLatenessMs: stopCueLateness.length ? Math.round(stopCueLateness.reduce((sum, value) => sum + value, 0) / stopCueLateness.length) : null,
+          stopSignalDelayMs: stopTrials.length ? 250 : null,
+          ssrt: null,
+          clinicalThreshold: null,
+          scheduleIntegrity: goTrials.length === 20 && stopTrials.length === 10 ? "expected_2_to_1_go_stop_mix" : legacyNoGoTrials.length ? "legacy_go_no_go_version" : "incomplete_or_unexpected_mix",
+          interpretationNote: "Descriptive pilot counts only. This 30-trial prototype does not estimate SSRT and is not clinically validated; historical no-go events remain separately identified."
         };
       })() : null;
       const responseLatencySummary = roomNumber === 14 ? (() => {
