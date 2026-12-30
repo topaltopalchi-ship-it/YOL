@@ -92,6 +92,14 @@ jobs:
           if not p.exists():
               raise SystemExit("Expected generated android/app/build.gradle was not found")
           s = p.read_text()
+          store_file = os.environ.get("ANDROID_KEYSTORE_FILE", "").strip()
+          store_password = os.environ.get("ANDROID_KEYSTORE_PASSWORD", "")
+          key_alias = os.environ.get("ANDROID_KEY_ALIAS", "")
+          key_password = os.environ.get("ANDROID_KEY_PASSWORD", "")
+          if not all([store_file, store_password, key_alias, key_password]):
+              raise SystemExit("Release signing secrets are incomplete; refusing to write a null/empty Gradle storeFile.")
+          if not Path(store_file).is_file():
+              raise SystemExit(f"Release keystore does not exist: {store_file}")
           signing = """
               signingConfigs {
                   release {
@@ -110,7 +118,8 @@ jobs:
           pattern = r"(buildTypes\s*\{[\s\S]*?\brelease\s*\{)"
           if not re.search(pattern, s):
               raise SystemExit("Could not find release build type in app/build.gradle")
-          s = re.sub(pattern, r'\1\n            signingConfig signingConfigs.release', s, count=1)
+          if "signingConfig signingConfigs.release" not in s:
+              s = re.sub(pattern, r'\1\n            signingConfig signingConfigs.release', s, count=1)
           p.write_text(s)
           PY
 
