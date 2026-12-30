@@ -814,6 +814,7 @@ export class SpecialistReport {
         }
         if (room.withheldResponses) observations.push(roomId === "ROOM_15" ? (fa ? `خودداری موفق پس از علامت توقف: ${room.withheldResponses}` : `Successful stop-signal withholding: ${room.withheldResponses}`) : (fa ? `خودداری از پاسخ در نوبت‌های بدون هدف: ${room.withheldResponses}` : `Withheld responses on no-target trials: ${room.withheldResponses}`));
         if (room.omittedResponses) observations.push(fa ? `پاسخ ثبت‌نشده (حذف یا پایان زمان): ${room.omittedResponses}` : `No response recorded (omission or timeout): ${room.omittedResponses}`);
+        if (roomId === "ROOM_15" && room.responseInhibitionSummary?.invalidatedTrialCount > 0) observations.push(fa ? `نوبت‌های نامعتبر به‌دلیل وقفه در نمایش صفحه: ${room.responseInhibitionSummary.invalidatedTrialCount}` : `Trials invalidated after page-visibility interruption: ${room.responseInhibitionSummary.invalidatedTrialCount}`);
         if (room.recheckCount) observations.push(fa ? `تعداد بازبینی اطلاعات: ${room.recheckCount}` : `Information rechecks: ${room.recheckCount}`);
         if (room.prematureResponseCount) observations.push(fa ? `پاسخ‌های زودهنگام: ${room.prematureResponseCount}` : `Premature responses: ${room.prematureResponseCount}`);
         if (room.meanResponseLatencyMs !== null) observations.push(fa ? `میانگین زمان پاسخ: ${room.meanResponseLatencyMs} میلی‌ثانیه` : `Mean response latency: ${room.meanResponseLatencyMs} ms`);
