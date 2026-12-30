@@ -107,6 +107,33 @@ try {
   }
   assert.equal((await storage.getAccount(clinician)).active, true, "Failed deactivation must preserve account status");
   assert.equal(await storage.findAuthSession(atomicTokenHash) !== null, true, "Failed deactivation must preserve sessions");
+
+  // Patient creation and assignment must roll back together with their audit event.
+  const atomicPatientCode = "PT-ATOMIC-" + suffix.toUpperCase();
+  try {
+    await storage.createPatientWithAudit({
+      code: atomicPatientCode, name: "Atomic audit rollback patient",
+      assignedClinicians: [clinician], createdBy: admin
+    }, { action: "CI_FAIL_ATOMIC", actor: admin, target: atomicPatientCode });
+    assert.fail("Expected patient creation audit failure");
+  } catch (error) {
+    assert.match(error.message, /intentional atomic audit failure/);
+  }
+  assert.equal(await storage.getPatient(atomicPatientCode), null, "Patient creation must roll back with failed audit");
+
+  await storage.createPatient({ code: atomicPatientCode, name: "Atomic assignment rollback patient", createdBy: admin });
+  try {
+    await storage.assignPatientWithAudit({
+      code: atomicPatientCode, username: clinician, assigned: true, actorUsername: admin,
+      auditEntry: { action: "CI_FAIL_ATOMIC", actor: admin, target: atomicPatientCode }
+    });
+    assert.fail("Expected patient assignment audit failure");
+  } catch (error) {
+    assert.match(error.message, /intentional atomic audit failure/);
+  }
+  assert.deepEqual((await storage.getPatient(atomicPatientCode)).assignedClinicians, [],
+    "Patient assignment must roll back with failed audit");
+
   await pool.query("DROP TRIGGER " + atomicTrigger + " ON audit_log");
   await pool.query("DROP FUNCTION " + atomicFunction + "()");
   atomicTriggerCreated = false;
@@ -200,7 +227,7 @@ try {
       await pool.query("DROP FUNCTION IF EXISTS " + failFunction + "()").catch(() => {});
     }
     await pool.query("DELETE FROM assessment_sessions WHERE id = ANY($1::text[])", [[sessionId, rollbackSessionId]]);
-    await pool.query("DELETE FROM patients WHERE code = $1", [patientCode]);
+    await pool.query("DELETE FROM patients WHERE code = ANY($1::text[])", [[patientCode, "PT-ATOMIC-" + suffix.toUpperCase()]]);
     await pool.query("DELETE FROM auth_sessions WHERE username = ANY($1::text[])", [[admin, clinician]]);
     await pool.query("DELETE FROM clinicians WHERE username = ANY($1::text[])", [[admin, clinician]]);
   } finally {
