@@ -225,6 +225,10 @@ test("all twenty assessment rooms run in order and produce the final completion 
   expect(afterDeletion.history).toEqual([
     { playerCode: "OTHER-PATIENT", sessionId: "KEEP-OTHER-SESSION" }
   ]);
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  const uploadAfterDeletion = await page.evaluate(() => window.psychGame.uploadCompletedSession());
+  expect(uploadAfterDeletion).toEqual({ skipped: true, reason: "local-session-deleted" });
+  expect(await page.evaluate(key => localStorage.getItem(key), localKeys.key)).toBeNull();
 });
 
 
