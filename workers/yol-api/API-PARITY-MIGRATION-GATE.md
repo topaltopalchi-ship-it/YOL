@@ -1,6 +1,6 @@
 # YOL Worker API parity and migration gate
 
-Status: all 16 HTTP route handlers are present in source. CI source-contract, Node compatibility, PostgreSQL transaction, Worker API deletion/rollback, and browser smoke checks pass on the current PR head; live Cloudflare/Hyperdrive operation and production configuration remain unverified. A Cloudflare integration bot reported **“Deployment successful”** for Worker `yol-api` at commit `08a2cb95edeb79f0c53a8a8b81449357b98b5623` on 2026-12-30, linking to a production build. This confirms a deployment-pipeline report only; it does **not** establish that the public endpoint is healthy, that Hyperdrive targets the intended YOL database, that secrets and CORS are correct, or that the routes work in the live Worker runtime. The Worker remains **not production-ready** pending those checks.
+Status (2026-12-30): PR #22 has been merged into `main` at merge commit `77aa321981c3eebb16377e5d33e2149db60e30b7`. The PR API validation and browser smoke workflows passed before merge. Post-merge Chromium smoke testing is still running; the GitHub Pages build succeeded but deployment failed because Pages is not enabled/configured for this repository. Live Cloudflare/Hyperdrive operation and production configuration remain unverified. A Cloudflare integration bot reported **“Deployment successful”** for Worker `yol-api` at commit `08a2cb95edeb79f0c53a8a8b81449357b98b5623` on 2026-12-30, linking to a production build. This confirms a deployment-pipeline report only; it does **not** establish that the public endpoint is healthy, that Hyperdrive targets the intended YOL database, that secrets and CORS are correct, or that the routes work in the live Worker runtime. The Worker remains **not production-ready** pending those checks.
 
 ## Verified architecture
 
@@ -68,7 +68,7 @@ These remaining deployment and runtime gaps are explicit release blockers, not c
 
 ## Deployment guard
 
-Do not deploy the Worker for app traffic until the Hyperdrive ID, secrets, runtime integration tests, CPU budget, database privileges, and privacy gates are verified. Keep the PR unmerged and `main` unchanged until the owner explicitly approves.
+Do not deploy the Worker for app traffic until the Hyperdrive ID, secrets, runtime integration tests, CPU budget, database privileges, and privacy gates are verified. PR #22 is merged, but merging source code does not authorize production traffic or clear these release blockers.
 
 ## Local checks
 
