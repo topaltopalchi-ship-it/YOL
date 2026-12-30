@@ -77,6 +77,12 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/android/yol-release.jks"
           chmod 600 "$GITHUB_WORKSPACE/android/yol-release.jks"
 
+      - name: Build installable debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
       - name: Configure Gradle release signing
         if: env.HAS_SIGNING_KEY == 'true'
         env:
@@ -123,12 +129,6 @@ jobs:
               s = re.sub(pattern, r'\1\n            signingConfig signingConfigs.release', s, count=1)
           p.write_text(s)
           PY
-
-      - name: Build installable debug APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
 
       - name: Build signed release APK
         if: env.HAS_SIGNING_KEY == 'true'
