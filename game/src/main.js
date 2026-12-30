@@ -243,8 +243,8 @@ window.psychGame = {
     audioUnlocked = false;
     unlockGameAudio();
   },
-  interact: () => interaction.interact(),
-  interactAt: (x, y) => interaction.interactAt(x, y),
+  interact: (options = {}) => interaction.interact(options),
+  interactAt: (x, y, pointerType = "mouse") => interaction.interactAt(x, y, pointerType),
   getPlayerCode: () => session.getPlayerCode(),
   deleteLocalSessionData: () => session.deleteLocalSessionData(),
   ...(browserSmoke ? {
@@ -252,7 +252,7 @@ window.psychGame = {
       const target = interaction.interactables.find((object) => object?.userData?.objectId === objectId);
       if (!target) return false;
       interaction.currentTarget = target;
-      interaction.interact({ source: "BROWSER_SMOKE" });
+      interaction.interact({ source: "BROWSER_SMOKE", inputModality: "browser_smoke" });
       return true;
     },
     uploadCompletedSession: () => session.uploadCompletedSession(),
