@@ -460,6 +460,29 @@ export class PostgresStorage {
     });
   }
 
+  async deletePatientDataWithAudit(code, { actor, requestIp = "unknown", reason }) {
+    return this.transaction(async client => {
+      const patient = await client.query("SELECT code FROM patients WHERE code = $1 FOR UPDATE", [code]);
+      if (!patient.rowCount) return null;
+      const sessions = await client.query(
+        "SELECT id FROM assessment_sessions WHERE player_code = $1 FOR UPDATE", [code]);
+      const deletedSessions = sessions.rowCount;
+      const audit = async action => {
+        await client.query(
+          `INSERT INTO audit_log (id, occurred_at, action, actor, target, ip_address, details)
+           VALUES ($1, now(), $2, $3, $4, $5, $6::jsonb)`,
+          [randomUUID(), action, actor || "anonymous", code, String(requestIp).slice(0, 80),
+            JSON.stringify({ reason, deletedSessions })]);
+      };
+      await audit("PATIENT_DATA_DELETE_REQUESTED");
+      await client.query("DELETE FROM assessment_sessions WHERE player_code = $1", [code]);
+      const deleted = await client.query("DELETE FROM patients WHERE code = $1 RETURNING code", [code]);
+      if (!deleted.rowCount) return null;
+      await audit("PATIENT_DATA_DELETED");
+      return { code, deletedSessions };
+    });
+  }
+
   async getSession(id) {
     const result = await this.pool.query("SELECT * FROM assessment_sessions WHERE id = $1", [id]);
     return mapSession(result.rows[0]);
