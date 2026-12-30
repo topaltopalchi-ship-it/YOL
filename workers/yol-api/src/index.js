@@ -287,6 +287,7 @@ export default {
           return json(400, { error: "A deletion reason of 8 to 500 characters is required" }, origin);
         }
         const deleted = await withTransaction(env, async client => {
+          await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [code]);
           const patient = await client.query("SELECT code FROM patients WHERE code = $1 FOR UPDATE", [code]);
           if (!patient.rowCount) return null;
           const sessions = await client.query(
@@ -378,17 +379,26 @@ export default {
         const playerCode = report.playerCode;
         const completed = Boolean(payload.completed);
         const receivedAt = new Date().toISOString();
-        const result = await query(env,
-          `INSERT INTO assessment_sessions (id, player_code, received_at, completed, report)
-           VALUES ($1,$2,$3,$4,$5::jsonb)
-           ON CONFLICT (id) DO UPDATE SET
-             player_code = EXCLUDED.player_code,
-             received_at = EXCLUDED.received_at,
-             completed = EXCLUDED.completed,
-             report = EXCLUDED.report
-           WHERE assessment_sessions.completed = false OR EXCLUDED.completed = true
-           RETURNING id`,
-          [id, playerCode, receivedAt, completed, JSON.stringify(report)]);
+        const result = await withTransaction(env, async client => {
+          await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [playerCode]);
+          const patient = await client.query("SELECT code FROM patients WHERE code = $1 FOR KEY SHARE", [playerCode]);
+          if (!patient.rowCount) {
+            const error = new Error("Patient not found");
+            error.status = 404;
+            throw error;
+          }
+          return client.query(
+            `INSERT INTO assessment_sessions (id, player_code, received_at, completed, report)
+             VALUES ($1,$2,$3,$4,$5::jsonb)
+             ON CONFLICT (id) DO UPDATE SET
+               player_code = EXCLUDED.player_code,
+               received_at = EXCLUDED.received_at,
+               completed = EXCLUDED.completed,
+               report = EXCLUDED.report
+             WHERE assessment_sessions.completed = false OR EXCLUDED.completed = true
+             RETURNING id`,
+            [id, playerCode, receivedAt, completed, JSON.stringify(report)]);
+        });
         if (!result.rowCount) return json(200, { ok: true, id, preservedCompleted: true }, origin);
         return json(201, { ok: true, id, created: true }, origin);
       } catch (error) {
