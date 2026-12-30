@@ -68,6 +68,14 @@ export class WorkerAuthService {
     }));
   }
 
+  async recordAuditWithClient(client, action, actor, target, request, details = {}) {
+    const cfIp = request.headers.get("CF-Connecting-IP") || "unknown";
+    await client.query(
+      `INSERT INTO audit_log (id, occurred_at, action, actor, target, ip_address, details)
+       VALUES ($1, now(), $2, $3, $4, $5, $6::jsonb)`,
+      [randomUUID(), action, actor || "anonymous", target || null, cfIp.slice(0, 80), JSON.stringify(details || {})]);
+  }
+
   async recordAudit(action, actor, target, request, details = {}) {
     const cfIp = request.headers.get("CF-Connecting-IP") || "unknown";
     await query(this.env,
@@ -139,10 +147,11 @@ export class WorkerAuthService {
          VALUES ($1,$2,$3,true,now(),$4,$5,$6) RETURNING *`,
         [randomUUID(), normalized, firstAccount ? "admin" : role,
           firstAccount ? "bootstrap" : actor.username, passwordData.salt, passwordData.passwordHash]);
-      return mapAccount(result.rows[0]);
+      const created = mapAccount(result.rows[0]);
+      await this.recordAuditWithClient(client, firstAccount ? "BOOTSTRAP_ADMIN_CREATED" : "CLINICIAN_CREATED",
+        firstAccount ? "bootstrap" : actor.username, normalized, request, { role: created.role });
+      return created;
     });
-    await this.recordAudit(firstAccount ? "BOOTSTRAP_ADMIN_CREATED" : "CLINICIAN_CREATED",
-      firstAccount ? "bootstrap" : actor.username, normalized, request, { role: created.role });
     return safeAccount(created);
   }
 
@@ -163,8 +172,8 @@ export class WorkerAuthService {
       await client.query(
         "INSERT INTO auth_sessions (token_hash, username, created_at, expires_at) VALUES ($1,$2,$3,$4)",
         [tokenHash(token), normalized, new Date(now), new Date(now + SESSION_TTL_MS)]);
+      await this.recordAuditWithClient(client, "LOGIN_SUCCESS", normalized, normalized, request);
     });
-    await this.recordAudit("LOGIN_SUCCESS", normalized, normalized, request);
     return {
       token, expiresInSeconds: Math.floor(SESSION_TTL_MS / 1000),
       user: { id: account.id, username: account.username, role: account.role }
@@ -189,11 +198,13 @@ export class WorkerAuthService {
     const header = request.headers.get("Authorization") || "";
     const token = header.startsWith("Bearer ") ? header.slice(7) : "";
     if (!token || token.length > 256) return false;
-    const result = await query(this.env,
-      "DELETE FROM auth_sessions WHERE token_hash = $1 RETURNING username", [tokenHash(token)]);
-    const username = result.rows[0]?.username;
-    if (username) await this.recordAudit("LOGOUT", username, username, request);
-    return Boolean(username);
+    return withTransaction(this.env, async client => {
+      const result = await client.query(
+        "DELETE FROM auth_sessions WHERE token_hash = $1 RETURNING username", [tokenHash(token)]);
+      const username = result.rows[0]?.username;
+      if (username) await this.recordAuditWithClient(client, "LOGOUT", username, username, request);
+      return Boolean(username);
+    });
   }
 
   async deactivate(username, actor, request) {
@@ -211,9 +222,9 @@ export class WorkerAuthService {
       await client.query("UPDATE clinicians SET active = false, deactivated_at = now(), deactivated_by = $2 WHERE username = $1",
         [normalized, actor.username]);
       await client.query("DELETE FROM auth_sessions WHERE username = $1", [normalized]);
+      await this.recordAuditWithClient(client, "CLINICIAN_DEACTIVATED", actor.username, normalized, request);
       return { username: normalized, active: false };
     });
-    await this.recordAudit("CLINICIAN_DEACTIVATED", actor.username, normalized, request);
     return result;
   }
 }
