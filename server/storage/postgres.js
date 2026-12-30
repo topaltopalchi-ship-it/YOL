@@ -419,6 +419,13 @@ export class PostgresStorage {
 
   async upsertSession(record) {
     return this.transaction(async client => {
+      await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [record.playerCode]);
+      const patient = await client.query("SELECT code FROM patients WHERE code = $1 FOR KEY SHARE", [record.playerCode]);
+      if (!patient.rowCount) {
+        const error = new Error("Patient not found");
+        error.status = 404;
+        throw error;
+      }
       const result = await client.query(
         `INSERT INTO assessment_sessions (id, player_code, received_at, completed, report)
          VALUES ($1,$2,$3,$4,$5::jsonb)
@@ -462,6 +469,7 @@ export class PostgresStorage {
 
   async deletePatientDataWithAudit(code, { actor, requestIp = "unknown", reason }) {
     return this.transaction(async client => {
+      await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [code]);
       const patient = await client.query("SELECT code FROM patients WHERE code = $1 FOR UPDATE", [code]);
       if (!patient.rowCount) return null;
       const sessions = await client.query(
