@@ -132,6 +132,35 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f server/migrations/001_initial_postgres.sql
           psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $yol$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+              CREATE ROLE anon NOLOGIN;
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+              CREATE ROLE authenticated NOLOGIN;
+            END IF;
+          END
+          $yol$;
+          SQL
+          psql -v ON_ERROR_STOP=1 -f server/migrations/002_enable_rls.sql
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $yol$
+          BEGIN
+            IF (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public'
+                  AND c.relname IN ('clinicians','auth_sessions','patients','patient_assignments','assessment_sessions','audit_log')
+                  AND c.relrowsecurity) <> 6 THEN
+              RAISE EXCEPTION 'RLS is not enabled on all six YOL tables';
+            END IF;
+            IF has_table_privilege('anon', 'public.patients', 'SELECT')
+              OR has_table_privilege('authenticated', 'public.patients', 'SELECT') THEN
+              RAISE EXCEPTION 'Supabase Data API roles unexpectedly have patient SELECT privileges';
+            END IF;
+          END
+          $yol$;
+          SQL
+          psql -v ON_ERROR_STOP=1 <<'SQL'
           BEGIN;
           INSERT INTO clinicians (id, username, role, active, created_at, created_by, password_salt, password_hash)
           VALUES ('00000000-0000-4000-8000-000000000001', 'ci-admin', 'admin', true, now(), 'bootstrap', 'salt', 'hash');
