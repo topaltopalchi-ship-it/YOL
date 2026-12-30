@@ -51,7 +51,7 @@ export class SpecialistPanel {
       const modality = room.inputModalityCounts || {};
       const hasModality = Object.values(modality).some(count => Number(count) > 0);
       const modalitySummary = hasModality
-        ? `K ${modality.keyboard || 0} · M ${modality.mouse || 0} · T ${modality.touch || 0} · P ${modality.pen || 0} · ? ${modality.unknown || 0}`
+        ? `K ${modality.keyboard || 0} · M ${modality.mouse || 0} · T ${modality.touch || 0} · P ${modality.pen || 0} · B ${modality.browserSmoke || 0} · ? ${modality.unknown || 0}`
         : "—";
       const interruption = room.responseInhibitionSummary || {};
       const interruptionSummary = roomId === "ROOM_15"
@@ -96,7 +96,7 @@ export class SpecialistPanel {
         <p style="line-height:1.7;color:#cbd5e1">${this.escape(english.observedBehavior || "No room observations recorded.")}</p>
         <div style="overflow-x:auto">
           <table style="width:100%;border-collapse:collapse;font-size:13px">
-            <thead><tr><th>Room</th><th>Investigation area</th><th>Task type</th><th>Responses</th><th>Matched</th><th>Withheld</th><th>Rechecks</th><th>Mean latency (ms)</th><th>Input modality (K/M/T/P/?)</th><th>Interrupted / invalidated (Room 15)</th><th>Status</th></tr></thead>
+            <thead><tr><th>Room</th><th>Investigation area</th><th>Task type</th><th>Responses</th><th>Matched</th><th>Withheld</th><th>Rechecks</th><th>Mean latency (ms)</th><th>Input modality (K/M/T/P/B/?)</th><th>Interrupted / invalidated (Room 15)</th><th>Status</th></tr></thead>
             <tbody>${roomRows || '<tr><td colspan="11">No assessment observations recorded.</td></tr>'}</tbody>
           </table>
         </div>
