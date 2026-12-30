@@ -822,6 +822,16 @@ assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goTr
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopTrialCount, 10);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goHitCount, 20);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.successfulStopCount, 10);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.actualStopSignalDelayCount, 10, "actual SSD must be counted once per stop trial");
+const preCueReport = SpecialistReport.build({ events: preCueEvents });
+assert.equal(preCueReport.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopResponseBeforeCueCount, 1);
+const postCueReport = SpecialistReport.build({ events: postCueEvents });
+assert.equal(postCueReport.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopResponseAfterCueCount, 1);
+const successfulStopAnalysis = new BehaviorAnalyzer([
+  { type: "ASSESSMENT_NO_RESPONSE", roomId: "ROOM_15", responseInhibitionTrialType: "stop", responseType: "successful_stop_withholding", correct: true }
+]).analyze();
+assert.equal(successfulStopAnalysis.rooms.ROOM_15.successfulStopCount, 1);
+assert.equal(successfulStopAnalysis.rooms.ROOM_15.omittedCount, 0);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopResponseBeforeCueCount, 0);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopResponseAfterCueCount, 0);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.scheduleIntegrity, "expected_2_to_1_go_stop_mix");
