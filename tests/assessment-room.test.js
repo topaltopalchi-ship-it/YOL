@@ -353,6 +353,31 @@ assert.notDeepEqual(seededRoomA.responseInhibitionSchedule, seededRoomC.response
 assert.equal(seededRoomA.responseInhibitionSchedule.filter(trial => trial.trialType === "go").length, 20);
 assert.equal(seededRoomA.responseInhibitionSchedule.filter(trial => trial.trialType === "stop").length, 10);
 assert.equal(seededRoomA.assessmentSeed, "REPRO-SEED");
+
+const preCueEvents = [];
+const preCueRoom = new AssessmentRoom(scene, { log(type, payload) { preCueEvents.push({ type, ...payload }); } }, 15, { seed: "STOP-PRE-CUE" });
+preCueRoom.responseInhibitionSchedule[0] = { trialType: "stop" };
+preCueRoom.start();
+assert.equal(preCueRoom.stopSignalCue.visible, false, "the separate stop cue must be hidden at go-stimulus onset");
+assert.notEqual(preCueRoom.cue.material.color.getHex(), 0x252b32, "stop trials must begin with a visible go stimulus, not a dark no-go cue");
+preCueRoom.choose("ASSESSMENT_OPTION_A");
+const preCueResponse = preCueEvents.find(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_15");
+assert.equal(preCueResponse.responseType, "stop_trial_response_before_cue");
+assert.equal(preCueResponse.stopCuePresented, false);
+assert.equal(preCueResponse.correct, false);
+
+const postCueEvents = [];
+const postCueRoom = new AssessmentRoom(scene, { log(type, payload) { postCueEvents.push({ type, ...payload }); } }, 15, { seed: "STOP-POST-CUE" });
+postCueRoom.responseInhibitionSchedule[0] = { trialType: "stop" };
+postCueRoom.start();
+postCueRoom.stopSignalCuePlannedAt = 0;
+postCueRoom.update();
+assert.equal(postCueRoom.stopSignalCue.visible, true, "the separate stop cue must become visible after its planned delay");
+postCueRoom.choose("ASSESSMENT_OPTION_A");
+const postCueResponse = postCueEvents.find(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_15");
+assert.equal(postCueResponse.responseType, "stop_trial_response_after_cue");
+assert.equal(postCueResponse.stopCuePresented, true);
+assert.equal(postCueResponse.correct, false);
 const room18SeedA = new AssessmentRoom(scene, tracker, 18, { seed: "DIVIDED-ATTENTION-SEED" });
 const room18SeedB = new AssessmentRoom(scene, tracker, 18, { seed: "DIVIDED-ATTENTION-SEED" });
 const room18SeedC = new AssessmentRoom(scene, tracker, 18, { seed: "OTHER-DIVIDED-ATTENTION-SEED" });
