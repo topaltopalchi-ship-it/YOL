@@ -159,6 +159,44 @@ export class SessionManager {
       console.warn("PsychGame session save failed", error);
     }
   }
+  deleteLocalSessionData() {
+    // This removes only this session's browser copies; it cannot erase a remote upload.
+    this.remoteUploadController?.abort();
+    const sessionId = this.getSessionId();
+    let deletedCurrent = false;
+    try {
+      const raw = localStorage.getItem(this.storageKey);
+      if (raw) {
+        try {
+          const stored = JSON.parse(raw);
+          if (stored?.sessionId === sessionId && stored?.playerCode === this.playerCode) {
+            localStorage.removeItem(this.storageKey);
+            deletedCurrent = true;
+          }
+        } catch {
+          // Do not remove an unreadable record whose ownership cannot be verified.
+        }
+      }
+      const historyKey = "yol_local_sessions_v1";
+      const rawHistory = localStorage.getItem(historyKey);
+      let deletedHistory = false;
+      if (rawHistory !== null) {
+        const history = JSON.parse(rawHistory);
+        if (Array.isArray(history)) {
+          const filtered = history.filter((entry) =>
+            !(entry?.sessionId === sessionId && entry?.playerCode === this.playerCode)
+          );
+          deletedHistory = filtered.length !== history.length;
+          if (deletedHistory) localStorage.setItem(historyKey, JSON.stringify(filtered));
+        }
+      }
+      return { success: true, localOnly: true, deletedCurrent, deletedHistory };
+    } catch (error) {
+      console.warn("YOL local session deletion failed", error);
+      return { success: false, localOnly: true, deletedCurrent, error: "local-storage-error" };
+    }
+  }
+
   async uploadCompletedSession() {
     if (!PsychGameConfig.dataCollectionEnabled || !this.playerConsent) {
       return { skipped: true, reason: "consent-not-granted" };
