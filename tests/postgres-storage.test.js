@@ -31,6 +31,23 @@ const auditActor = "postgres-test-" + suffix;
 try {
   assert.equal(await storage.ping(), true);
 
+  // Bootstrap must remain atomic too: a failed first-admin audit must leave the database empty.
+  const atomicBootstrapAdmin = "atomic-bootstrap-admin-" + suffix;
+  await pool.query("CREATE FUNCTION " + atomicFunction + "() RETURNS trigger LANGUAGE plpgsql AS $yoltest$ BEGIN IF NEW.action = 'CI_FAIL_ATOMIC' THEN RAISE EXCEPTION 'intentional atomic audit failure'; END IF; RETURN NEW; END $yoltest$");
+  await pool.query("CREATE TRIGGER " + atomicTrigger + " BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION " + atomicFunction + "()");
+  atomicTriggerCreated = true;
+  try {
+    await storage.createInitialAdminWithAudit({
+      username: atomicBootstrapAdmin, role: "admin", active: true, createdBy: "bootstrap",
+      salt: "test-salt", passwordHash: "test-hash"
+    }, { action: "CI_FAIL_ATOMIC", actor: "bootstrap", target: atomicBootstrapAdmin });
+    assert.fail("Expected initial-admin audit failure");
+  } catch (error) {
+    assert.match(error.message, /intentional atomic audit failure/);
+  }
+  assert.equal(await storage.getAccount(atomicBootstrapAdmin), null, "Failed bootstrap must roll back initial admin creation");
+  assert.equal(await storage.countAccounts(), 0, "Failed bootstrap must leave the account table empty");
+
   const adminAccount = await storage.createAccount({
     username: admin, role: "admin", active: true,
     createdBy: "test", salt: "test-salt", passwordHash: "test-hash"
@@ -48,9 +65,6 @@ try {
   // Every auth/account mutation must roll back when its audit insert fails.
   const atomicClinician = "atomic-clinician-" + suffix;
   const atomicTokenHash = createHash("sha256").update("atomic-" + suffix).digest("hex");
-  await pool.query("CREATE FUNCTION " + atomicFunction + "() RETURNS trigger LANGUAGE plpgsql AS $yoltest$ BEGIN IF NEW.action = 'CI_FAIL_ATOMIC' THEN RAISE EXCEPTION 'intentional atomic audit failure'; END IF; RETURN NEW; END $yoltest$");
-  await pool.query("CREATE TRIGGER " + atomicTrigger + " BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION " + atomicFunction + "()");
-  atomicTriggerCreated = true;
   try {
     const failedAccount = await storage.createAccountWithAudit({
       username: atomicClinician, role: "clinician", active: true, createdBy: admin,
