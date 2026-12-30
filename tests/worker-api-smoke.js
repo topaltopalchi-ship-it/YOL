@@ -73,7 +73,7 @@ try {
   assert.equal(response.status, 400);
 
   await pool.query(`CREATE FUNCTION ${fn}() RETURNS trigger LANGUAGE plpgsql AS $$
-    BEGIN IF NEW.action IN ('SESSION_DELETED', 'PATIENT_CREATED') THEN RAISE EXCEPTION 'intentional CI audit failure'; END IF;
+    BEGIN IF NEW.action IN ('SESSION_DELETED', 'PATIENT_CREATED', 'CLINICIAN_CREATED', 'LOGIN_SUCCESS', 'LOGOUT', 'CLINICIAN_DEACTIVATED', 'PATIENT_ASSIGNED', 'PATIENT_UNASSIGNED') THEN RAISE EXCEPTION 'intentional CI audit failure'; END IF;
     RETURN NEW; END $$`);
   await pool.query(`CREATE TRIGGER ${trigger} BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION ${fn}()`);
   triggerCreated = true;
@@ -89,6 +89,37 @@ try {
   assert.equal((await pool.query("SELECT id FROM assessment_sessions WHERE id=$1", [session])).rowCount, 1);
   assert.equal((await pool.query("SELECT id FROM audit_log WHERE target=$1 AND action IN ('SESSION_DELETE_REQUESTED','SESSION_DELETED')", [session])).rowCount, 0);
 
+  const rollbackClinician = clinician + "-rollback";
+  response = await call("/api/clinicians", { method: "POST", token: adminToken,
+    body: { username: rollbackClinician, password: "YOL-worker-rollback-password!", role: "clinician" } });
+  assert.equal(response.status, 500);
+  assert.equal((await pool.query("SELECT username FROM clinicians WHERE username=$1", [rollbackClinician])).rowCount, 0);
+
+  response = await call("/api/auth/login", { method: "POST",
+    body: { username: admin, password: "YOL-worker-admin-password!" } });
+  assert.equal(response.status, 500);
+  response = await call("/api/auth/me", { token: adminToken });
+  assert.equal(response.status, 200);
+
+  response = await call("/api/auth/logout", { method: "POST", token: clinicianToken });
+  assert.equal(response.status, 500);
+  response = await call("/api/auth/me", { token: clinicianToken });
+  assert.equal(response.status, 200);
+
+  response = await call("/api/clinicians/" + encodeURIComponent(clinician), { method: "PATCH", token: adminToken, body: {} });
+  assert.equal(response.status, 500);
+  assert.equal((await pool.query("SELECT username FROM clinicians WHERE username=$1 AND active=true", [clinician])).rowCount, 1);
+  assert.equal((await pool.query("SELECT token_hash FROM auth_sessions WHERE username=$1", [clinician])).rowCount, 1);
+
+  response = await call("/api/patients/" + patient + "/assignment", { method: "PATCH", token: adminToken,
+    body: { username: clinician, assigned: true } });
+  assert.equal(response.status, 500);
+  assert.equal((await pool.query("SELECT patient_code FROM patient_assignments WHERE patient_code=$1 AND clinician_username=$2", [patient, clinician])).rowCount, 0);
+  await pool.query("INSERT INTO patient_assignments (patient_code, clinician_username, assigned_by) VALUES ($1,$2,$3)", [patient, clinician, admin]);
+  response = await call("/api/patients/" + patient + "/assignment", { method: "PATCH", token: adminToken,
+    body: { username: clinician, assigned: false } });
+  assert.equal(response.status, 500);
+  assert.equal((await pool.query("SELECT patient_code FROM patient_assignments WHERE patient_code=$1 AND clinician_username=$2", [patient, clinician])).rowCount, 1);
   await pool.query(`DROP TRIGGER ${trigger} ON audit_log`);
   await pool.query(`DROP FUNCTION ${fn}()`);
   triggerCreated = false;
@@ -110,7 +141,7 @@ try {
     await pool.query(`DROP TRIGGER IF EXISTS ${trigger} ON audit_log`).catch(() => {});
     await pool.query(`DROP FUNCTION IF EXISTS ${fn}()`).catch(() => {});
   }
-  await pool.query("DELETE FROM audit_log WHERE actor = ANY($1::text[]) OR target = $2", [[admin, clinician], session]).catch(() => {});
+  await pool.query("DELETE FROM audit_log WHERE actor = ANY($1::text[]) OR target = $2", [[admin, clinician, rollbackClinician], session]).catch(() => {});
   await pool.query("DELETE FROM assessment_sessions WHERE id=$1", [session]).catch(() => {});
   await pool.query("DELETE FROM patients WHERE code = ANY($1::text[])", [[patient, rollbackPatient]]).catch(() => {});
   await pool.query("DELETE FROM auth_sessions WHERE username = ANY($1::text[])", [[admin, clinician]]).catch(() => {});
