@@ -491,8 +491,8 @@ assert.equal(report.specialistReportFa.contextAndConfounders.notCollected.length
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
 assert.match(report.specialistReportEn.observedBehavior, /not clinically validated instruments|not clinically validated/i);
 assert.equal(report.decisionCount, 328);
-assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.27.0");
-assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.27.0");
+assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.31.0");
+assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.31.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.assessmentSeed, logged.find(event => event.type === "ROOM_ENTER" && event.roomId === "ROOM_01").assessmentSeed);
 assert.ok(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.preferenceOnly, true);
