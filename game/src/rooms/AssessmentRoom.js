@@ -647,6 +647,7 @@ export class AssessmentRoom {
       responseLatencyMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs } : {}),
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType } : {}),
+      ...(this.roomNumber === 1 ? { responseSelectionTrialType: this.noGo ? "target_absent" : "target_present", targetPresent: !this.noGo } : {}),
       recheckCount: this.roomNumber === 5 ? this.recheckCount : undefined,
       rule: this.noGo ? "NO_GO" : this.rule,
       ...(this.uncertaintyTrial ? { informationQuality: this.uncertaintyTrial.informationQuality } : {}),
@@ -857,13 +858,14 @@ export class AssessmentRoom {
     }
     if (this.noGo && !this.noGoRecorded && now >= this.noGoDeadline) {
       this.noGoRecorded = true;
-      this.responses.push({ trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: null, correct: true, responseType: "correct_withholding", responseLatencyMs: null, rule: "NO_GO", ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "no_go" } : {}) });
+      this.responses.push({ trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: null, correct: true, responseType: "correct_withholding", responseLatencyMs: null, rule: "NO_GO", ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "no_go" } : {}), ...(this.roomNumber === 1 ? { responseSelectionTrialType: "target_absent", targetPresent: false } : {}) });
       this.tracker.log("ASSESSMENT_NO_RESPONSE", {
         roomId: this.roomId, trialIndex: this.trialIndex + 1,
         taskType: this.getTaskType(), taskVersion: this.taskVersion,
         stimulusClass: this.roomNumber === 9 ? "non_target" : null,
         ...(this.responseLatencyTrial ? { responseLatencyTrialType: "catch", foreperiodMs: this.responseLatencyTrial.foreperiodMs, stimulusOnsetLatenessMs: this.stimulusOnsetLatenessMs } : {}),
         ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "no_go" } : {}),
+        ...(this.roomNumber === 1 ? { responseSelectionTrialType: "target_absent", targetPresent: false } : {}),
         responseType: "correct_withholding", correct: true, responseLatencyMs: null
       });
       this.trialIndex += 1;
@@ -880,6 +882,8 @@ export class AssessmentRoom {
         ...(this.roomNumber === 9 ? { stimulusClass: "target" } : {}),
         ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs } : {}),
         ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: "go" } : {}),
+        ...(this.roomNumber === 1 ? { responseSelectionTrialType: "target_present", targetPresent: true } : {}),
+        ...(this.roomNumber === 1 ? { responseSelectionTrialType: "target_present", targetPresent: true } : {}),
         responseType, correct, responseLatencyMs: null
       });
       this.responses.push({
