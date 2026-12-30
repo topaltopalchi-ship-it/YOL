@@ -47,7 +47,17 @@ export class SpecialistPanel {
     const quality = report.dataQuality || {};
     const allRoomRows = (english.roomObservations || []).map(room => `
       <tr><td>${this.escape(room.roomId)}</td><td>${room.observed ? "Observed" : "Not observed"}</td><td>${room.completed ? "Completed" : "Incomplete"}</td><td>${this.escape(room.eventCount ?? 0)}</td><td>${this.escape(room.durationMs ?? "—")}</td></tr>`).join("");
-    const roomRows = Object.entries(report.assessmentRoomSummary || {}).map(([roomId, room]) => `
+    const roomRows = Object.entries(report.assessmentRoomSummary || {}).map(([roomId, room]) => {
+      const modality = room.inputModalityCounts || {};
+      const hasModality = Object.values(modality).some(count => Number(count) > 0);
+      const modalitySummary = hasModality
+        ? `K ${modality.keyboard || 0} · M ${modality.mouse || 0} · T ${modality.touch || 0} · P ${modality.pen || 0} · ? ${modality.unknown || 0}`
+        : "—";
+      const interruption = room.responseInhibitionSummary || {};
+      const interruptionSummary = roomId === "ROOM_15"
+        ? `${interruption.interruptedTrialCount || 0} / ${interruption.invalidatedTrialCount || 0}`
+        : "—";
+      return `
       <tr>
         <td>${this.escape(roomId)}</td>
         <td>${this.escape(room.investigationArea || "—")}</td>
@@ -57,8 +67,11 @@ export class SpecialistPanel {
         <td>${this.escape(room.withheldResponses ?? 0)}</td>
         <td>${this.escape(room.recheckCount ?? 0)}</td>
         <td>${this.escape(room.meanResponseLatencyMs ?? "—")}</td>
+        <td>${this.escape(modalitySummary)}</td>
+        <td>${this.escape(interruptionSummary)}</td>
         <td>${this.escape(room.completionStatus || "not_observed")}</td>
-      </tr>`).join("");
+      </tr>`;
+    }).join("");
 
     return `
       <section style="padding:14px;border:1px solid #334155;border-radius:10px;margin-bottom:14px">
@@ -83,8 +96,8 @@ export class SpecialistPanel {
         <p style="line-height:1.7;color:#cbd5e1">${this.escape(english.observedBehavior || "No room observations recorded.")}</p>
         <div style="overflow-x:auto">
           <table style="width:100%;border-collapse:collapse;font-size:13px">
-            <thead><tr><th>Room</th><th>Investigation area</th><th>Task type</th><th>Responses</th><th>Matched</th><th>Withheld</th><th>Rechecks</th><th>Mean latency (ms)</th><th>Status</th></tr></thead>
-            <tbody>${roomRows || '<tr><td colspan="9">No assessment observations recorded.</td></tr>'}</tbody>
+            <thead><tr><th>Room</th><th>Investigation area</th><th>Task type</th><th>Responses</th><th>Matched</th><th>Withheld</th><th>Rechecks</th><th>Mean latency (ms)</th><th>Input modality (K/M/T/P/?)</th><th>Interrupted / invalidated (Room 15)</th><th>Status</th></tr></thead>
+            <tbody>${roomRows || '<tr><td colspan="11">No assessment observations recorded.</td></tr>'}</tbody>
           </table>
         </div>
       </section>
