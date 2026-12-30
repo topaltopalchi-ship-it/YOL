@@ -21,6 +21,7 @@ export class SessionManager {
     this.completedUploadStarted = false;
     this.remoteUploadPromise = null;
     this.remoteUploadController = null;
+    this.localSessionDeleted = false;
     this.tracker.onEvent = () => this.saveSession();
     window.addEventListener("pagehide", () => this.saveSession());
   }
@@ -133,7 +134,7 @@ export class SessionManager {
 
   getReport(){return SpecialistReport.build(this.getSessionData());}
   saveSession({completed=false}={}) {
-    if (!PsychGameConfig.dataCollectionEnabled || !this.playerConsent) return;
+    if (!PsychGameConfig.dataCollectionEnabled || !this.playerConsent || this.localSessionDeleted) return;
     try {
       this.context = this.context || this.captureContext();
 
@@ -162,6 +163,7 @@ export class SessionManager {
   deleteLocalSessionData() {
     // This removes only this session's browser copies; it cannot erase a remote upload.
     this.remoteUploadController?.abort();
+    this.localSessionDeleted = true;
     const sessionId = this.getSessionId();
     let deletedCurrent = false;
     try {
