@@ -285,9 +285,15 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       continue;
     }
     if (roomNumber === 15) {
-      room.noGoDeadline = room.noGo ? 0 : room.noGoDeadline;
-      if (room.noGo) room.update();
-      else room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+      if (room.responseInhibitionTrial.trialType === "stop") {
+        room.stopSignalCuePlannedAt = 0;
+        room.update();
+        assert.equal(room.stopSignalCue.visible, true, "Room 15 stop cue must appear as a separate delayed cue");
+        room.stopSignalDeadline = 0;
+        room.update();
+      } else {
+        room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+      }
       continue;
     }
     if (roomNumber === 18) {
@@ -327,9 +333,9 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
 assert.equal(dispatched.length, 22);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 328);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 27);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "stop").every(event => event.correct === true && event.responseType === "successful_stop_withholding" && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.14.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.21.0", "1.23.0", "1.24.0", "1.25.0", "1.26.0", "1.27.0", "1.28.0", "1.29.0", "1.30.0", "1.7.0", "1.8.0", "1.9.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.12.0", "1.14.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.21.0", "1.23.0", "1.24.0", "1.25.0", "1.26.0", "1.27.0", "1.28.0", "1.29.0", "1.30.0", "1.7.0", "1.8.0", "1.9.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_09" && event.taskVersion).every(event => event.taskVersion === "1.17.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_10" && event.taskVersion).every(event => event.taskVersion === "1.25.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
@@ -344,6 +350,8 @@ const seededRoomB = new AssessmentRoom(scene, tracker, 15, { seed: "REPRO-SEED" 
 const seededRoomC = new AssessmentRoom(scene, tracker, 15, { seed: "OTHER-SEED" });
 assert.deepEqual(seededRoomA.responseInhibitionSchedule, seededRoomB.responseInhibitionSchedule, "the same seed must reproduce the same trial order");
 assert.notDeepEqual(seededRoomA.responseInhibitionSchedule, seededRoomC.responseInhibitionSchedule, "a different seed must produce a different trial order");
+assert.equal(seededRoomA.responseInhibitionSchedule.filter(trial => trial.trialType === "go").length, 20);
+assert.equal(seededRoomA.responseInhibitionSchedule.filter(trial => trial.trialType === "stop").length, 10);
 assert.equal(seededRoomA.assessmentSeed, "REPRO-SEED");
 const room18SeedA = new AssessmentRoom(scene, tracker, 18, { seed: "DIVIDED-ATTENTION-SEED" });
 const room18SeedB = new AssessmentRoom(scene, tracker, 18, { seed: "DIVIDED-ATTENTION-SEED" });
@@ -786,12 +794,12 @@ const catchPrematureReport = SpecialistReport.build({
 assert.equal(catchPrematureReport.assessmentRoomSummary.ROOM_14.responseLatencySummary.catchFalseAlarmCount, 1);
 assert.equal(catchPrematureReport.assessmentRoomSummary.ROOM_14.responseLatencySummary.correctCatchWithholdingCount, 3);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goTrialCount, 20);
-assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoTrialCount, 10);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopTrialCount, 10);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goHitCount, 20);
-assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.correctWithholdingCount, 10);
-assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoCommissionErrorCount, 0);
-assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.scheduleIntegrity, "expected_2_to_1_go_no_go_mix");
-assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoCommissionErrorCount, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.successfulStopCount, 10);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopResponseBeforeCueCount, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopResponseAfterCueCount, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.scheduleIntegrity, "expected_2_to_1_go_stop_mix");
 assert.equal(report.assessmentRoomSummary.ROOM_16.responseCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.scenarioCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.formACount, 6);
