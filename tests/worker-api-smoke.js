@@ -9,6 +9,7 @@ const admin = "worker-admin-" + suffix;
 const clinician = "worker-clinician-" + suffix;
 const patient = "WK-" + suffix.toUpperCase();
 const session = "worker-delete-" + suffix;
+const rollbackPatient = "WKR-" + suffix.toUpperCase();
 const bootstrapToken = randomUUID();
 const authorToken = randomUUID();
 const connectionString = "postgresql://" + encodeURIComponent(process.env.PGUSER || "yol") + ":" +
@@ -72,10 +73,16 @@ try {
   assert.equal(response.status, 400);
 
   await pool.query(`CREATE FUNCTION ${fn}() RETURNS trigger LANGUAGE plpgsql AS $$
-    BEGIN IF NEW.action = 'SESSION_DELETED' THEN RAISE EXCEPTION 'intentional CI audit failure'; END IF;
+    BEGIN IF NEW.action IN ('SESSION_DELETED', 'PATIENT_CREATED') THEN RAISE EXCEPTION 'intentional CI audit failure'; END IF;
     RETURN NEW; END $$`);
   await pool.query(`CREATE TRIGGER ${trigger} BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION ${fn}()`);
   triggerCreated = true;
+  response = await call("/api/patients", { method: "POST", token: adminToken,
+    body: { code: rollbackPatient, name: "Worker audit rollback integration test" } });
+  assert.equal(response.status, 500);
+  assert.equal((await pool.query("SELECT code FROM patients WHERE code=$1", [rollbackPatient])).rowCount, 0);
+  assert.equal((await pool.query("SELECT id FROM audit_log WHERE target=$1 AND action='PATIENT_CREATED'", [rollbackPatient])).rowCount, 0);
+
   response = await call("/api/sessions/" + session, { method: "DELETE", token: adminToken,
     body: { reason: "CI rollback verification" } });
   assert.equal(response.status, 500);
@@ -105,7 +112,7 @@ try {
   }
   await pool.query("DELETE FROM audit_log WHERE actor = ANY($1::text[]) OR target = $2", [[admin, clinician], session]).catch(() => {});
   await pool.query("DELETE FROM assessment_sessions WHERE id=$1", [session]).catch(() => {});
-  await pool.query("DELETE FROM patients WHERE code=$1", [patient]).catch(() => {});
+  await pool.query("DELETE FROM patients WHERE code = ANY($1::text[])", [[patient, rollbackPatient]]).catch(() => {});
   await pool.query("DELETE FROM auth_sessions WHERE username = ANY($1::text[])", [[admin, clinician]]).catch(() => {});
   await pool.query("DELETE FROM clinicians WHERE username = ANY($1::text[])", [[admin, clinician]]).catch(() => {});
   await pool.end();
