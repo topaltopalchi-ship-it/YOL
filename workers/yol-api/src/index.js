@@ -51,6 +51,26 @@ async function enforceLimit(binding, key) {
   }
 }
 
+function normalizeOrigin(value) {
+  try {
+    return new URL(String(value || "").trim()).origin;
+  } catch {
+    return "";
+  }
+}
+
+function allowedOrigins(env) {
+  // CORS_ORIGIN accepts a comma- or newline-separated exact-origin allowlist.
+  // Capacitor Android is configured with androidScheme: "https", whose local
+  // WebView origin is https://localhost.
+  const configured = String(env.CORS_ORIGIN || "")
+    .split(/[,\r\n]+/)
+    .map(normalizeOrigin)
+    .filter(Boolean);
+  configured.push("https://localhost");
+  return new Set(configured);
+}
+
 function requestIp(request) {
   return (request.headers.get("CF-Connecting-IP") || "unknown").slice(0, 80);
 }
@@ -68,12 +88,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
-    const allowedOrigin = String(env.CORS_ORIGIN || "");
-    if (origin && (!allowedOrigin || allowedOrigin === "*" || origin !== allowedOrigin)) {
-      return json(403, { error: "Origin not allowed" });
+    const allowed = allowedOrigins(env);
+    const normalizedOrigin = normalizeOrigin(origin);
+    if (origin && !allowed.has(normalizedOrigin)) {
+      // Return a readable, non-sensitive 403 to the calling app instead of a
+      // browser-level "Failed to fetch" caused by a missing CORS header.
+      return json(403, { error: "Origin not allowed", code: "CORS_ORIGIN_DENIED" }, origin);
     }
     if (request.method === "OPTIONS") {
-      if (origin && !allowedOrigin) return json(403, { error: "Origin not allowed" });
       return new Response(null, { status: 204, headers: {
         ...JSON_HEADERS,
         ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
