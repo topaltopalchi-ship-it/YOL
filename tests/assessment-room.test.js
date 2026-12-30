@@ -760,7 +760,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_14.meanStimulusDelayMs, 1100);
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.simple.count, 8);
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.choice.count, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.catchTrialCount, 4);
-assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.correctCatchWithholdingCount, 3, "the baseline fixture already contains one catch false alarm");
+assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.correctCatchWithholdingCount, 4, "all four catch trials in the baseline fixture record correct withholding");
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.anticipatoryResponseCount, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.stimulusPresentationCount, 24);
 const catchTrialForPrematureTest = logged.find(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.roomId === "ROOM_14" && event.responseLatencyTrialType === "catch");
