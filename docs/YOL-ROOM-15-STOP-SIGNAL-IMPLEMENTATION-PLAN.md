@@ -64,7 +64,8 @@ Historical version `1.10.0` remains interpreted as the previous go/no-go task. N
 9. Specialist reports distinguish go hits, go omissions, failed stops, successful stops, and visibility-invalidated trials in Persian and English. **Source implementation complete; running-app review remains.**
 10. Regression tests prove Room 01 and the other 19 rooms retain their existing behavior. **CI verification remains pending for the latest head.**
 11. Object interaction events record keyboard, mouse, touch, pen, browser-smoke, or unknown modality; the specialist report summarizes observed modality counts. **Implemented with unit coverage; device latency is not calibrated.**
-12. Room 15 input-modality and visibility-interruption events survive local browser storage/history and server persistence/retrieval. **Local storage, PostgreSQL JSONB, and Worker API round-trip regression fixtures added; latest CI pending.**
+12. Room 15 input-modality and visibility-interruption events survive local browser storage/history and server persistence/retrieval. **Local storage, PostgreSQL JSONB, and Worker API round-trip regression fixtures added.**
+13. Clinician report table and text export display Room 15 input modality and interruption/invalidation counts; full JSON retains original event payload. **Browser regression assertions added; current-head CI pending.**
 
 ## Scientific and release boundary
 
