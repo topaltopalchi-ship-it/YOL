@@ -79,41 +79,7 @@ try {
   }
   assert.equal(await storage.getAccount(atomicClinician), null, "Account creation must roll back with failed audit");
 
-  await pool.query("CREATE FUNCTION " + patientDeleteFunction + "() RETURNS trigger LANGUAGE plpgsql AS $yoltest$ BEGIN IF NEW.action = 'PATIENT_DATA_DELETED' THEN RAISE EXCEPTION 'intentional patient deletion audit failure'; END IF; RETURN NEW; END $yoltest$");
-  await pool.query("CREATE TRIGGER " + patientDeleteTrigger + " BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION " + patientDeleteFunction + "()");
-  patientDeleteTriggerCreated = true;
-  assert.equal((await storage.getPatient(patientCode))?.code, patientCode, "Patient fixture must exist before deletion");
-  const failedPatientDeletion = await storage.deletePatientDataWithAudit(patientCode, {
-    actor: admin, requestIp: "127.0.0.1", reason: "Patient deletion rollback test"
-  }).then(() => null, error => error);
-  assert.ok(failedPatientDeletion, "Expected patient deletion audit failure to reject the transaction");
-  assert.notEqual(await storage.getPatient(patientCode), null, "Patient must remain after audit rollback");
-  assert.notEqual(await storage.getSession(rollbackSessionId), null, "All patient sessions must remain after audit rollback");
-  assert.deepEqual((await storage.getPatient(patientCode)).assignedClinicians, [clinician],
-    "Patient assignments must remain after audit rollback");
-  const rolledBackPatientEvents = await pool.query(
-    "SELECT action FROM audit_log WHERE target = $1 AND action IN ('PATIENT_DATA_DELETE_REQUESTED','PATIENT_DATA_DELETED')",
-    [patientCode]);
-  assert.equal(rolledBackPatientEvents.rowCount, 0, "Both patient deletion audit events must roll back");
-  await pool.query("DROP TRIGGER " + patientDeleteTrigger + " ON audit_log");
-  await pool.query("DROP FUNCTION " + patientDeleteFunction + "()");
-  patientDeleteTriggerCreated = false;
-  const patientDeletion = await storage.deletePatientDataWithAudit(patientCode, {
-    actor: admin, requestIp: "127.0.0.1", reason: "Approved patient deletion"
-  });
-  assert.deepEqual(patientDeletion, { code: patientCode, deletedSessions: 1 });
-  assert.equal(await storage.getPatient(patientCode), null);
-  assert.equal(await storage.getSession(rollbackSessionId), null);
-  const completedPatientEvents = await pool.query(
-    "SELECT action, details FROM audit_log WHERE target = $1 AND action IN ('PATIENT_DATA_DELETE_REQUESTED','PATIENT_DATA_DELETED')",
-    [patientCode]);
-  assert.equal(completedPatientEvents.rowCount, 2);
-  assert.equal(completedPatientEvents.rows.some(row => row.details?.reason === "Approved patient deletion"), true);
-  const rejectedResurrection = await storage.upsertSession({
-    id: rollbackSessionId + "-retry", playerCode: patientCode, completed: true,
-    report: { sessionId: rollbackSessionId + "-retry", playerCode: patientCode, events: [] }
-  }).then(() => null, error => error);
-  assert.equal(rejectedResurrection?.status, 404, "Deleted patient codes must not accept new session uploads");
+
 
   await storage.createAuthSession({ tokenHash: atomicTokenHash, username: clinician, createdAt: Date.now(), expiresAt: Date.now() + 60000 });
   try {
@@ -231,6 +197,42 @@ try {
   await pool.query("DROP TRIGGER " + failTrigger + " ON audit_log");
   await pool.query("DROP FUNCTION " + failFunction + "()");
   failTriggerCreated = false;
+
+  await pool.query("CREATE FUNCTION " + patientDeleteFunction + "() RETURNS trigger LANGUAGE plpgsql AS $yoltest$ BEGIN IF NEW.action = 'PATIENT_DATA_DELETED' THEN RAISE EXCEPTION 'intentional patient deletion audit failure'; END IF; RETURN NEW; END $yoltest$");
+  await pool.query("CREATE TRIGGER " + patientDeleteTrigger + " BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION " + patientDeleteFunction + "()");
+  patientDeleteTriggerCreated = true;
+  assert.equal((await storage.getPatient(patientCode))?.code, patientCode, "Patient fixture must exist before deletion");
+  const failedPatientDeletion = await storage.deletePatientDataWithAudit(patientCode, {
+    actor: admin, requestIp: "127.0.0.1", reason: "Patient deletion rollback test"
+  }).then(() => null, error => error);
+  assert.ok(failedPatientDeletion, "Expected patient deletion audit failure to reject the transaction");
+  assert.notEqual(await storage.getPatient(patientCode), null, "Patient must remain after audit rollback");
+  assert.notEqual(await storage.getSession(rollbackSessionId), null, "All patient sessions must remain after audit rollback");
+  assert.deepEqual((await storage.getPatient(patientCode)).assignedClinicians, [clinician],
+    "Patient assignments must remain after audit rollback");
+  const rolledBackPatientEvents = await pool.query(
+    "SELECT action FROM audit_log WHERE target = $1 AND action IN ('PATIENT_DATA_DELETE_REQUESTED','PATIENT_DATA_DELETED')",
+    [patientCode]);
+  assert.equal(rolledBackPatientEvents.rowCount, 0, "Both patient deletion audit events must roll back");
+  await pool.query("DROP TRIGGER " + patientDeleteTrigger + " ON audit_log");
+  await pool.query("DROP FUNCTION " + patientDeleteFunction + "()");
+  patientDeleteTriggerCreated = false;
+  const patientDeletion = await storage.deletePatientDataWithAudit(patientCode, {
+    actor: admin, requestIp: "127.0.0.1", reason: "Approved patient deletion"
+  });
+  assert.deepEqual(patientDeletion, { code: patientCode, deletedSessions: 1 });
+  assert.equal(await storage.getPatient(patientCode), null);
+  assert.equal(await storage.getSession(rollbackSessionId), null);
+  const completedPatientEvents = await pool.query(
+    "SELECT action, details FROM audit_log WHERE target = $1 AND action IN ('PATIENT_DATA_DELETE_REQUESTED','PATIENT_DATA_DELETED')",
+    [patientCode]);
+  assert.equal(completedPatientEvents.rowCount, 2);
+  assert.equal(completedPatientEvents.rows.some(row => row.details?.reason === "Approved patient deletion"), true);
+  const rejectedResurrection = await storage.upsertSession({
+    id: rollbackSessionId + "-retry", playerCode: patientCode, completed: true,
+    report: { sessionId: rollbackSessionId + "-retry", playerCode: patientCode, events: [] }
+  }).then(() => null, error => error);
+  assert.equal(rejectedResurrection?.status, 404, "Deleted patient codes must not accept new session uploads");
 
   await storage.createAuthSession({
     tokenHash, username: clinician, createdAt: Date.now(),
