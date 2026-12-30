@@ -50,4 +50,4 @@ assert.ok(source.includes("patient_assignments"), "Patient assignment isolation 
 assert.ok(!source.includes("OFFSET 5000"), "Session ingestion must not silently purge older assessment records");
 assert.ok(!source.includes("OFFSET 10000"), "API operations must not silently prune audit history");
 assert.ok(!storageSource.includes("OFFSET 10000"), "PostgreSQL storage must not silently prune audit history");
-console.log("Worker route contract verified: 15 route handlers");
+console.log("Worker route contract verified: 16 route handlers");
