@@ -887,7 +887,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_19.cognitiveFlexibilitySummary.ru
 assert.equal(report.assessmentRoomSummary.ROOM_19.cognitiveFlexibilitySummary.repeat.trialCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_19.cognitiveFlexibilitySummary.switch.trialCount, 5);
 assert.equal(report.assessmentRoomSummary.ROOM_19.cognitiveFlexibilitySummary.interpretationStatus, "descriptive_prototype_only");
-const room19Response = logged.find(event => event.roomId === "ROOM_19" && event.type === "ASSESSMENT_RESPONSE");
+const room19Response = logged.find(event => event.roomId === "ROOM_19" && event.type === "ASSESSMENT_RESPONSE" && ["repeat", "switch"].includes(event.ruleTransitionType));
 assert.ok(room19Response && Number.isInteger(room19Response.trialIndex), "Room 19 fixture must include a response with a trial index");
 const room19Trial = logged.find(event => event.roomId === "ROOM_19" && event.type === "ASSESSMENT_TRIAL_STARTED" && event.trialIndex === room19Response.trialIndex);
 assert.ok(room19Trial && ["repeat", "switch"].includes(room19Trial.ruleTransitionType), "Room 19 trial fixture must expose its transition type");
