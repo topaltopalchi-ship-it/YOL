@@ -38,10 +38,16 @@ assert.ok(source.includes('SESSION_DELETE_REQUESTED') && source.includes('SESSIO
   "Session deletion must be audited before and after deletion");
 assert.ok(source.includes('url.pathname.startsWith("/api/patients/") && url.pathname.endsWith("/assignment") && request.method === "PATCH"'),
   "Missing PATCH /api/patients/:code/assignment");
+assert.ok(source.includes('url.pathname.startsWith("/api/patients/") && request.method === "DELETE"'),
+  "Missing DELETE /api/patients/:code");
+assert.ok(source.includes("PATIENT_DATA_DELETE_REQUESTED") && source.includes("PATIENT_DATA_DELETED"),
+  "Patient-wide deletion must be audited before and after deletion");
+assert.ok(storageSource.includes("deletePatientDataWithAudit"),
+  "Node PostgreSQL storage must expose transactional patient-wide deletion");
 assert.ok(source.includes("env.AUTHOR_TOKEN"), "Session ingestion must require AUTHOR_TOKEN");
 assert.ok(source.includes("auth.authenticate(request)"), "Protected routes must authenticate");
 assert.ok(source.includes("patient_assignments"), "Patient assignment isolation must be enforced");
 assert.ok(!source.includes("OFFSET 5000"), "Session ingestion must not silently purge older assessment records");
 assert.ok(!source.includes("OFFSET 10000"), "API operations must not silently prune audit history");
 assert.ok(!storageSource.includes("OFFSET 10000"), "PostgreSQL storage must not silently prune audit history");
-console.log("Worker route contract verified: 14 route handlers");
+console.log("Worker route contract verified: 15 route handlers");
