@@ -27,6 +27,9 @@ const atomicFunction = atomicTrigger + "_fn";
 let atomicTriggerCreated = false;
 const tokenHash = createHash("sha256").update(randomUUID()).digest("hex");
 const auditActor = "postgres-test-" + suffix;
+const patientDeleteTrigger = "ci_fail_patient_delete_" + suffix;
+const patientDeleteFunction = patientDeleteTrigger + "_fn";
+let patientDeleteTriggerCreated = false;
 
 try {
   assert.equal(await storage.ping(), true);
@@ -76,9 +79,6 @@ try {
   }
   assert.equal(await storage.getAccount(atomicClinician), null, "Account creation must roll back with failed audit");
 
-  const patientDeleteTrigger = "ci_fail_patient_delete_" + suffix;
-  const patientDeleteFunction = patientDeleteTrigger + "_fn";
-  let patientDeleteTriggerCreated = false;
   await pool.query("CREATE FUNCTION " + patientDeleteFunction + "() RETURNS trigger LANGUAGE plpgsql AS $yoltest$ BEGIN IF NEW.action = 'PATIENT_DATA_DELETED' AND NEW.target = '" + patientCode + "' THEN RAISE EXCEPTION 'intentional patient deletion audit failure'; END IF; RETURN NEW; END $yoltest$");
   await pool.query("CREATE TRIGGER " + patientDeleteTrigger + " BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION " + patientDeleteFunction + "()");
   patientDeleteTriggerCreated = true;
