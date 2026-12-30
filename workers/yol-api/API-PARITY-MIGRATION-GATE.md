@@ -45,6 +45,16 @@ Source presence does not establish runtime parity. The route-contract test check
 - Request body size limits and generic server errors.
 - Cloudflare Rate Limiting bindings fail closed when unavailable. These limits are approximate per Cloudflare location, not strict global counters.
 
+## Source-audit findings (2026-12-30)
+
+The following issues were confirmed by reading the current Worker source. They are not covered by the passing route-contract and deletion-rollback tests and must be addressed before real patient data:
+
+- **Audit atomicity gap:** patient creation and patient-assignment changes commit their data transaction before writing the corresponding audit event. Account creation/deactivation and login/logout also write audit records separately from the primary operation. If the audit insert fails, the API can return an error after the primary change has already committed, leaving an incomplete audit trail. Move each security-relevant mutation and its audit insert into one database transaction and add rollback/failure-injection tests.
+- **RLS evidence gap:** the checked-in migration `server/migrations/001_initial_postgres.sql` creates the six tables but does not enable RLS or define grants/policies. Documentation says RLS is enabled in the live Supabase project; that live configuration has not been verified from repository evidence. Export and review the actual project policies/grants and confirm the API database role's effective privileges before production use.
+- **Runtime evidence gap:** passing Node-based Worker smoke tests and Wrangler config checks do not prove live Hyperdrive connectivity, Cloudflare runtime CPU headroom, correct secret binding, or per-clinician isolation in the deployed Worker.
+
+These are explicit release blockers, not claims that an exploit has been demonstrated.
+
 ## Remaining release blockers
 
 1. Verify that the existing Hyperdrive ID in `wrangler.jsonc` belongs to the intended YOL Supabase project; replace it only if it does not. Verify connectivity and database role privileges.
