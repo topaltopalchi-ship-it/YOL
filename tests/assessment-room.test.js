@@ -35,6 +35,21 @@ globalThis.localStorage = {
 const scene = { add() {}, remove() {} };
 const tracker = { log(type, payload) { logged.push({ type, ...payload }); } };
 
+const room1InstrumentationEvents = [];
+const room1InstrumentationTracker = { log(type, payload) { room1InstrumentationEvents.push({ type, ...payload }); } };
+const room1Instrumentation = new AssessmentRoom(scene, room1InstrumentationTracker, 1, { seed: "room-01-event-contract" });
+room1Instrumentation.start();
+for (let trialIndex = 1; trialIndex < room1Instrumentation.trialCount; trialIndex += 1) {
+  room1Instrumentation.trialIndex = trialIndex;
+  room1Instrumentation.beginTrial();
+}
+const room1StartedEvents = room1InstrumentationEvents.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED");
+assert.equal(room1StartedEvents.length, 20, "Room 01 must emit one started event for every planned trial");
+assert.ok(room1StartedEvents.every(event =>
+  event.responseSelectionTrialType === (event.rule === "NO_GO" ? "target_absent" : "target_present") &&
+  event.targetPresent === (event.rule !== "NO_GO")
+), "Room 01 trial events must explicitly identify target-present and target-absent trials");
+
 const integrationEvents = [];
 const integrationTracker = { log(type, payload) { integrationEvents.push({ type, ...payload }); } };
 const interaction = new InteractionSystem({}, integrationTracker);
@@ -155,7 +170,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     const optionUnknown = room.objects.ASSESSMENT_OPTION_UNKNOWN.position;
     assert.ok(Math.abs(optionA.x) <= 0.6 && Math.abs(optionB.x) <= 0.6 && Math.abs(optionC.x) <= 0.6 && Math.abs(optionUnknown.x) <= 0.6, "Room 01 mobile options must fit within the portrait screen width");
     assert.notEqual(optionA.y, optionC.y, "Room 01 mobile options must use two visible rows");
-    assert.equal(room.taskVersion, "1.27.0");
+    assert.equal(room.taskVersion, "1.31.0");
     assert.equal(room.responseSelectionSchedule.length, 20);
     assert.equal(room.responseSelectionSchedule.filter(trial => trial.noGo).length, 5);
     assert.equal(room.responseSelectionSchedule.filter(trial => !trial.noGo).length, 15);
@@ -329,7 +344,7 @@ assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 27);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.14.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.21.0", "1.23.0", "1.24.0", "1.25.0", "1.26.0", "1.27.0", "1.28.0", "1.29.0", "1.30.0", "1.7.0", "1.8.0", "1.9.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.14.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.21.0", "1.23.0", "1.24.0", "1.25.0", "1.26.0", "1.28.0", "1.29.0", "1.30.0", "1.31.0", "1.7.0", "1.8.0", "1.9.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_09" && event.taskVersion).every(event => event.taskVersion === "1.17.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_10" && event.taskVersion).every(event => event.taskVersion === "1.25.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
@@ -476,8 +491,8 @@ assert.equal(report.specialistReportFa.contextAndConfounders.notCollected.length
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
 assert.match(report.specialistReportEn.observedBehavior, /not clinically validated instruments|not clinically validated/i);
 assert.equal(report.decisionCount, 328);
-assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.27.0");
-assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.27.0");
+assert.equal(report.roomDetails.ROOM_01.taskVersion, "1.31.0");
+assert.equal(report.assessmentRoomSummary.ROOM_01.taskVersion, "1.31.0");
 assert.equal(report.assessmentRoomSummary.ROOM_01.assessmentSeed, logged.find(event => event.type === "ROOM_ENTER" && event.roomId === "ROOM_01").assessmentSeed);
 assert.ok(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary);
 assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.preferenceOnly, true);
