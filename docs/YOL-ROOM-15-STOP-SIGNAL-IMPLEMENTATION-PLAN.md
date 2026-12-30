@@ -37,13 +37,13 @@ Stop-signal presentation is recorded as a distinct `ASSESSMENT_STIMULUS_PRESENTE
 
 The current pilot does **not yet** capture background-tab interruption/visibility state or input modality, and does not invalidate trials for timing interruptions. These are explicit remaining requirements.
 
-The existing generic `NO_GO` and `correct_withholding` labels must not be reused for Room 15 stop trials.
+The legacy `NO_GO` and `correct_withholding` labels remain valid only for historical go/no-go records; new Room 15 stop trials use `stop_trial_response_before_cue`, `stop_trial_response_after_cue`, and `successful_stop_withholding`.
 
 ## Runtime and reporting dependencies
 
 Repository audit completed on 2026-12-30: the report consumer is `game/src/psychology/SpecialistReport.js` (Room 15 summary at the `responseInhibitionSummary` block), the generic analyzer is `game/src/psychology/BehaviorAnalyzer.js`, and regression coverage is in `tests/assessment-room.test.js`. The existing report currently derives `goTrialCount`, `noGoTrialCount`, `goHitCount`, `goCommissionErrorCount`, `goOmissionCount`, `noGoCommissionErrorCount`, `correctWithholdingCount`, go latency mean/SD, and a fixed 20:10 schedule-integrity label. The generic analyzer also aggregates all `correct_withholding` events as withheld outcomes. These consumers must be migrated without changing the interpretation of historical version `1.10.0` data.\n\nThe first implementation slice now updates:
 - `AssessmentRoom.js`: distinct delayed stop cue, fixed 250 ms planned SSD, actual cue-onset logging, pre-cue/post-cue response classification, successful withholding after the full 1,000 ms post-cue window, and task version `1.31.0`.
-- `SpecialistReport.js`: separate go/stop counts and outcomes, timing-lateness summary, explicit `ssrt: null`, and compatibility fields for historical go/no-go records.
+- `SpecialistReport.js`: separate go/stop counts and outcomes, actual SSD/onset-lateness summary, explicit `ssrt: null`, historical go/no-go compatibility, and correctly labelled Persian/English stop-withholding summaries.
 - `BehaviorAnalyzer.js`: successful stop withholding is no longer misclassified as a generic omission.
 - `tests/assessment-room.test.js`: schedule/version checks, cue visibility, successful withholding, and early/late response fixtures.
 
