@@ -168,11 +168,14 @@ function showConsentGate() {
     padding:"20px", background:"rgba(3,5,8,.88)", backdropFilter:"blur(10px)",
     direction:"rtl", fontFamily:"Tahoma,Arial,sans-serif", color:"#fff"
   });
+  const dataHandlingNotice = PsychGameConfig.dataUploadEnabled
+    ? "داده‌ها ابتدا در همین دستگاه ذخیره می‌شوند؛ در صورت فعال بودن ارسال اینترنتی، ممکن است برای بررسی متخصص به سرور منتقل شوند."
+    : "این نسخه آفلاین است؛ داده‌های بازی فقط روی همین دستگاه ذخیره می‌شوند و از داخل برنامه به سرور ارسال نمی‌شوند.";
   overlay.innerHTML = `
     <div style="width:min(520px,92vw);padding:24px;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(12,15,20,.96);box-shadow:0 20px 60px rgba(0,0,0,.45)">
       <div style="font-size:19px;font-weight:700;margin-bottom:12px">قبل از شروع</div>
       <div style="font-size:13px;line-height:1.9;color:rgba(255,255,255,.78)">
-        این بازی برخی رویدادهای مربوط به نحوه بازی و انتخاب‌های شما را برای بررسی تخصصی ثبت می‌کند. داده‌ها ابتدا در همین دستگاه ذخیره می‌شوند؛ اگر ارسال اینترنتی در نسخه‌ای که استفاده می‌کنید فعال باشد، ممکن است به سرور مشخص‌شده برای بررسی متخصص منتقل شوند. این داده‌ها به‌تنهایی نتیجه روان‌شناختی یا تشخیص پزشکی نیستند. با انتخاب «موافقم»، ثبت این رویدادها را می‌پذیرید.
+        این بازی برخی رویدادهای مربوط به نحوه بازی و انتخاب‌های شما را برای بررسی تخصصی ثبت می‌کند. ${dataHandlingNotice} این داده‌ها به‌تنهایی نتیجه روان‌شناختی یا تشخیص پزشکی نیستند. با انتخاب «موافقم»، ثبت این رویدادها را می‌پذیرید.
       </div>
       <div style="display:flex;gap:10px;justify-content:flex-start;flex-wrap:wrap;margin-top:20px">
         <button id="pg-consent-accept" type="button" style="padding:11px 18px;border:0;border-radius:10px;background:#a74b3c;color:#fff;font:inherit;cursor:pointer">موافقم و شروع بازی</button>
