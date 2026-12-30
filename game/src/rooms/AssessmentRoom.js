@@ -649,7 +649,9 @@ export class AssessmentRoom {
         stopCuePresented: this.stopSignalCueActualAt !== null,
         plannedStopCueOnsetMs: isStopTrial ? 250 : null,
         actualStopCueOnsetMs: isStopTrial && this.stopSignalCueActualAt !== null ? Math.round(this.stopSignalCueActualAt - this.trialStartedAt) : null,
-        stopSignalDelayMs: isStopTrial ? 250 : null,
+        plannedStopSignalDelayMs: isStopTrial ? 250 : null,
+        actualStopSignalDelayMs: isStopTrial && this.stopSignalCueActualAt !== null ? Math.round(this.stopSignalCueActualAt - this.trialStartedAt) : null,
+        stopSignalDelayMs: isStopTrial && this.stopSignalCueActualAt !== null ? Math.round(this.stopSignalCueActualAt - this.trialStartedAt) : null,
         responseLatencyRelativeToStopCueMs: isStopTrial && this.stopSignalCueActualAt !== null ? Math.round(performance.now() - this.stopSignalCueActualAt) : null,
         responseScored: true
       };
