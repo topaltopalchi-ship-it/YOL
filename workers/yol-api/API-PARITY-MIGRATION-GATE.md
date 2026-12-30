@@ -1,6 +1,6 @@
 # YOL Worker API parity and migration gate
 
-Status: all 15 HTTP route handlers are present in source. CI source-contract, Node compatibility, PostgreSQL transaction, Worker API deletion/rollback, and browser smoke checks pass on the current PR head; live Cloudflare/Hyperdrive operation and production configuration remain unverified. A Cloudflare integration bot reported **“Deployment successful”** for Worker `yol-api` at commit `08a2cb95edeb79f0c53a8a8b81449357b98b5623` on 2026-12-30, linking to a production build. This confirms a deployment-pipeline report only; it does **not** establish that the public endpoint is healthy, that Hyperdrive targets the intended YOL database, that secrets and CORS are correct, or that the routes work in the live Worker runtime. The Worker remains **not production-ready** pending those checks.
+Status: all 16 HTTP route handlers are present in source. CI source-contract, Node compatibility, PostgreSQL transaction, Worker API deletion/rollback, and browser smoke checks pass on the current PR head; live Cloudflare/Hyperdrive operation and production configuration remain unverified. A Cloudflare integration bot reported **“Deployment successful”** for Worker `yol-api` at commit `08a2cb95edeb79f0c53a8a8b81449357b98b5623` on 2026-12-30, linking to a production build. This confirms a deployment-pipeline report only; it does **not** establish that the public endpoint is healthy, that Hyperdrive targets the intended YOL database, that secrets and CORS are correct, or that the routes work in the live Worker runtime. The Worker remains **not production-ready** pending those checks.
 
 ## Verified architecture
 
@@ -13,7 +13,7 @@ Status: all 15 HTTP route handlers are present in source. CI source-contract, No
 
 ## Route implementation status
 
-All 15 route handlers are present in `workers/yol-api/src/index.js`:
+All 16 route handlers are present in `workers/yol-api/src/index.js`:
 
 | Route | Source implementation |
 |---|---|
@@ -32,6 +32,7 @@ All 15 route handlers are present in `workers/yol-api/src/index.js`:
 | POST /api/patients | Authenticated patient creation |
 | GET /api/patients | Authenticated, assignment-aware patient list |
 | PATCH /api/patients/:code/assignment | Admin-only assignment management |
+| DELETE /api/patients/:code | Admin-only transactional deletion of patient, all linked assessment sessions, and cascading clinician assignments; immutable audit events record the reason and session count |
 
 Source presence does not establish runtime parity. The route-contract test checks route declarations, not database behavior.
 
