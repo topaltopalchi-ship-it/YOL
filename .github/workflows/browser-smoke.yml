@@ -37,7 +37,7 @@ jobs:
       - name: Build game
         run: npm run build
 
-      - name: Run cross-browser smoke tests
+      - name: Run Chromium browser smoke tests
         run: xvfb-run -a timeout 10m npx playwright test --project=chromium
 
       - name: Upload Playwright diagnostics on failure
