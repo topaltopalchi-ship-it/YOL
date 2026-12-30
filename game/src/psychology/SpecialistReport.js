@@ -471,23 +471,45 @@ export class SpecialistReport {
       })() : null;
       const responseInhibitionSummary = roomNumber === 15 ? (() => {
         const goTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "go");
-        const noGoTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "no_go");
+        const stopTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "stop");
+        const legacyNoGoTrials = startedTrials.filter(event => event.responseInhibitionTrialType === "no_go");
         const goResponses = responses.filter(event => event.responseInhibitionTrialType === "go");
-        const noGoResponses = responses.filter(event => event.responseInhibitionTrialType === "no_go");
+        const stopResponses = responses.filter(event => event.responseInhibitionTrialType === "stop");
         const goLatencies = goResponses.filter(event => isValidLatency(event.responseLatencyMs)).map(event => event.responseLatencyMs);
+        const stopCueLateness = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED" && event.responseInhibitionTrialType === "stop" && isValidLatency(event.stopCueOnsetLatenessMs)).map(event => event.stopCueOnsetLatenessMs);
+        const actualStopSignalDelayByTrial = new Map();
+        for (const event of roomEvents) {
+          if (event.responseInhibitionTrialType === "stop" && Number.isSafeInteger(Number(event.trialIndex)) && isValidLatency(event.actualStopSignalDelayMs)) actualStopSignalDelayByTrial.set(Number(event.trialIndex), Number(event.actualStopSignalDelayMs));
+        }
+        const actualStopSignalDelays = [...actualStopSignalDelayByTrial.values()];
         const mean = goLatencies.length ? goLatencies.reduce((sum, value) => sum + value, 0) / goLatencies.length : null;
         return {
-          goTrialCount: goTrials.length, noGoTrialCount: noGoTrials.length,
+          goTrialCount: goTrials.length,
+          stopTrialCount: stopTrials.length,
+          noGoTrialCount: legacyNoGoTrials.length,
+          legacyNoGoTrialCount: legacyNoGoTrials.length,
           goHitCount: goResponses.filter(event => event.correct === true).length,
           goCommissionErrorCount: goResponses.filter(event => event.correct === false).length,
           goOmissionCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_go_response").length,
-          noGoCommissionErrorCount: noGoResponses.filter(event => event.correct === false).length,
+          stopResponseBeforeCueCount: stopResponses.filter(event => event.responseType === "stop_trial_response_before_cue").length,
+          stopResponseAfterCueCount: stopResponses.filter(event => event.responseType === "stop_trial_response_after_cue").length,
+          successfulStopCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true).length,
+          interruptedTrialCount: roomEvents.filter(event => event.type === "ASSESSMENT_TRIAL_INTERRUPTED" && event.interruptionReason === "document_hidden").length,
+          invalidatedTrialCount: roomEvents.filter(event => event.type === "ASSESSMENT_TRIAL_INVALIDATED" && event.invalidationReason === "visibility_interruption").length,
+          legacyNoGoCommissionErrorCount: roomEvents.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.responseInhibitionTrialType === "no_go" && event.correct === false).length,
+          noGoCommissionErrorCount: roomEvents.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.responseInhibitionTrialType === "no_go" && event.correct === false).length,
+          legacyCorrectWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.responseInhibitionTrialType === "no_go" && event.correct === true).length,
           correctWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.responseInhibitionTrialType === "no_go" && event.correct === true).length,
           goResponseLatencyMeanMs: mean === null ? null : Math.round(mean),
           goResponseLatencyStandardDeviationMs: mean === null ? null : Math.round(Math.sqrt(goLatencies.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / goLatencies.length)),
-          noGoRate: startedTrials.length ? Math.round(noGoTrials.length / startedTrials.length * 1000) / 1000 : null,
-          scheduleIntegrity: goTrials.length === 20 && noGoTrials.length === 10 ? "expected_2_to_1_go_no_go_mix" : "incomplete_or_unexpected_mix",
-          interpretationNote: "Descriptive prototype counts only; trial count, response window and task parameters are not clinically validated."
+          meanStopCueOnsetLatenessMs: stopCueLateness.length ? Math.round(stopCueLateness.reduce((sum, value) => sum + value, 0) / stopCueLateness.length) : null,
+          plannedStopSignalDelayMs: stopTrials.length ? 250 : null,
+          meanActualStopSignalDelayMs: actualStopSignalDelays.length ? Math.round(actualStopSignalDelays.reduce((sum, value) => sum + value, 0) / actualStopSignalDelays.length) : null,
+          actualStopSignalDelayCount: actualStopSignalDelays.length,
+          ssrt: null,
+          clinicalThreshold: null,
+          scheduleIntegrity: goTrials.length === 20 && stopTrials.length === 10 ? "expected_2_to_1_go_stop_mix" : legacyNoGoTrials.length ? "legacy_go_no_go_version" : "incomplete_or_unexpected_mix",
+          interpretationNote: "Descriptive pilot counts only. This 30-trial prototype does not estimate SSRT and is not clinically validated; historical no-go events remain separately identified."
         };
       })() : null;
       const responseLatencySummary = roomNumber === 14 ? (() => {
@@ -653,10 +675,18 @@ export class SpecialistReport {
         investigationArea: entry?.investigationArea ?? null,
         taskTypes: [...new Set(outcomes.map(event => event.taskType).filter(Boolean))],
         taskVersion: entry?.taskVersion ?? null,
+        inputModalityCounts: {
+          keyboard: roomEvents.filter(event => event.type === "OBJECT_INTERACTION" && event.inputModality === "keyboard").length,
+          mouse: roomEvents.filter(event => event.type === "OBJECT_INTERACTION" && event.inputModality === "mouse").length,
+          touch: roomEvents.filter(event => event.type === "OBJECT_INTERACTION" && event.inputModality === "touch").length,
+          pen: roomEvents.filter(event => event.type === "OBJECT_INTERACTION" && event.inputModality === "pen").length,
+          browserSmoke: roomEvents.filter(event => event.type === "OBJECT_INTERACTION" && event.inputModality === "browser_smoke").length,
+          unknown: roomEvents.filter(event => event.type === "OBJECT_INTERACTION" && (!event.inputModality || event.inputModality === "unknown")).length
+        },
         trialOutcomes: outcomes.length,
         responseCount: responses.length,
-        withheldResponses: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.correct === true).length,
-        omittedResponses: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && (event.responseType !== "correct_withholding" || event.correct !== true)).length,
+        withheldResponses: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && ((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length,
+        omittedResponses: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && !((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length,
         noResponseEventCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length,
         omittedGoResponseCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_go_response").length,
         unscoredTimeoutCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_response_timeout" && event.correct == null).length,
@@ -694,8 +724,8 @@ export class SpecialistReport {
       correctResponses: scoredAssessmentOutcomes.filter(event => event.correct).length,
       incorrectResponses: scoredAssessmentOutcomes.filter(event => event.correct === false).length,
       unscoredOutcomes: allAssessmentOutcomes.filter(event => event.correct === null || event.correct === undefined).length,
-      withheldResponses: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.correct === true).length,
-      omittedResponses: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && (event.responseType !== "correct_withholding" || event.correct !== true)).length,
+      withheldResponses: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && ((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length,
+      omittedResponses: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && !((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length,
       noResponseEventCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length,
       omittedGoResponseCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_go_response").length,
       unscoredTimeoutCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_response_timeout" && event.correct == null).length,
@@ -790,8 +820,15 @@ export class SpecialistReport {
             ? `در ${room.trialOutcomes} نوبت: ${room.correctResponses} پاسخ درست، ${room.incorrectResponses} پاسخ نادرست، ${room.unscoredResponses} بدون نمره.`
             : `Across ${room.trialOutcomes} trials: ${room.correctResponses} correct, ${room.incorrectResponses} incorrect, ${room.unscoredResponses} unscored.`);
         }
-        if (room.withheldResponses) observations.push(fa ? `خودداری از پاسخ در نوبت‌های بدون هدف: ${room.withheldResponses}` : `Withheld responses on no-target trials: ${room.withheldResponses}`);
+        if (room.withheldResponses) observations.push(roomId === "ROOM_15" ? (fa ? `خودداری موفق پس از علامت توقف: ${room.withheldResponses}` : `Successful stop-signal withholding: ${room.withheldResponses}`) : (fa ? `خودداری از پاسخ در نوبت‌های بدون هدف: ${room.withheldResponses}` : `Withheld responses on no-target trials: ${room.withheldResponses}`));
         if (room.omittedResponses) observations.push(fa ? `پاسخ ثبت‌نشده (حذف یا پایان زمان): ${room.omittedResponses}` : `No response recorded (omission or timeout): ${room.omittedResponses}`);
+        if (room.inputModalityCounts && Object.values(room.inputModalityCounts).some(count => count > 0)) {
+          const modality = room.inputModalityCounts;
+          observations.push(fa
+            ? `روش ثبت‌شدهٔ تعامل: صفحه‌کلید ${modality.keyboard}، ماوس ${modality.mouse}، لمس ${modality.touch}، قلم ${modality.pen}، نامشخص ${modality.unknown}.`
+            : `Recorded interaction modality: keyboard ${modality.keyboard}, mouse ${modality.mouse}, touch ${modality.touch}, pen ${modality.pen}, unknown ${modality.unknown}.`);
+        }
+        if (roomId === "ROOM_15" && room.responseInhibitionSummary?.invalidatedTrialCount > 0) observations.push(fa ? `نوبت‌های نامعتبر به‌دلیل وقفه در نمایش صفحه: ${room.responseInhibitionSummary.invalidatedTrialCount}` : `Trials invalidated after page-visibility interruption: ${room.responseInhibitionSummary.invalidatedTrialCount}`);
         if (room.recheckCount) observations.push(fa ? `تعداد بازبینی اطلاعات: ${room.recheckCount}` : `Information rechecks: ${room.recheckCount}`);
         if (room.prematureResponseCount) observations.push(fa ? `پاسخ‌های زودهنگام: ${room.prematureResponseCount}` : `Premature responses: ${room.prematureResponseCount}`);
         if (room.meanResponseLatencyMs !== null) observations.push(fa ? `میانگین زمان پاسخ: ${room.meanResponseLatencyMs} میلی‌ثانیه` : `Mean response latency: ${room.meanResponseLatencyMs} ms`);
@@ -882,10 +919,11 @@ export class SpecialistReport {
           "browser language",
           "display size in pixels",
           "input methods available",
+          "interaction modality for each recorded object interaction (keyboard, mouse, touch, pen, browser smoke, or unknown)",
           "page-hidden interruptions and their durations"
         ],
         notCollected: [
-          "input-method reaction times",
+          "input-method-specific reaction times or calibrated device latency",
           "interruptions before tracking started",
           "objective environmental noise levels",
           "objective sleep or fatigue measures"
@@ -957,6 +995,7 @@ export class SpecialistReport {
           "زبان مرورگر",
           "اندازهٔ صفحه‌نمایش به پیکسل",
           "روش‌های ورود موجود",
+          "روش تعامل ثبت‌شده برای هر رویداد (صفحه‌کلید، ماوس، لمس، قلم، آزمون مرورگر یا نامشخص)",
           "وقفه‌های ماندن صفحه و مدت آن‌ها"
         ],
         notCollected: [

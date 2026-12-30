@@ -17,7 +17,7 @@ export class InteractionSystem {
     this.interactionCounts = {};
 
     window.addEventListener("keydown", (event) => {
-      if (event.code === "KeyE") this.interact();
+      if (event.code === "KeyE") this.interact({ source: "KEYBOARD", inputModality: "keyboard" });
     });
     window.addEventListener("psychgame-game-complete", () => {
       this.currentTarget = null;
@@ -108,7 +108,7 @@ export class InteractionSystem {
     this.lookStartTime = null;
   }
 
-  interactAt(clientX, clientY) {
+  interactAt(clientX, clientY, pointerType = "mouse") {
     if (this.gameFinished || this.completed || this.room?.completed) return false;
     const x = (clientX / window.innerWidth) * 2 - 1;
     const y = -(clientY / window.innerHeight) * 2 + 1;
@@ -121,7 +121,8 @@ export class InteractionSystem {
     window.dispatchEvent(new CustomEvent("psychgame-target", {
       detail: { objectId: target.userData.objectId }
     }));
-    this.interact({ source: "POINTER" });
+    const inputModality = pointerType === "touch" || pointerType === "pen" ? pointerType : "mouse";
+    this.interact({ source: "POINTER", inputModality });
     return true;
   }
 
@@ -141,7 +142,8 @@ export class InteractionSystem {
       attempt,
       reactionTimeMs,
       roomId: `ROOM_${String(this.roomNumber).padStart(2, "0")}`,
-      source: options.source || "KEYBOARD_OR_CENTER"
+      source: options.source || "UNKNOWN",
+      inputModality: ["keyboard", "mouse", "touch", "pen", "browser_smoke"].includes(options.inputModality) ? options.inputModality : "unknown"
     });
 
     if (objectId === "ASSESSMENT_RECHECK") {

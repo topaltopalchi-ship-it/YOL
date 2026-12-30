@@ -29,7 +29,8 @@ export class BehaviorAnalyzer {
         incorrectCount: scored.filter(event => !event.correct).length,
         unscoredCount: outcomes.filter(event => event.correct === null || event.correct === undefined).length,
         withheldCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.correct === true).length,
-        omittedCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && (event.responseType !== "correct_withholding" || event.correct !== true)).length,
+        successfulStopCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true).length,
+        omittedCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && !((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length,
         recheckCount: events.filter(event => event.type === "ASSESSMENT_INFORMATION_RECHECK").length,
         meanResponseLatencyMs: latencies.length
           ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length)
@@ -59,7 +60,8 @@ export class BehaviorAnalyzer {
         incorrectCount: scored.filter(event => !event.correct).length,
         unscoredCount: outcomes.filter(event => event.correct === null || event.correct === undefined).length,
         withheldCount: this.events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.correct === true).length,
-        omittedCount: this.events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && (event.responseType !== "correct_withholding" || event.correct !== true)).length,
+        successfulStopCount: this.events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true).length,
+        omittedCount: this.events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && !((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length,
         meanResponseLatencyMs: latencies.length
           ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length)
           : null

@@ -7,6 +7,7 @@ import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 import { BehaviorAnalyzer } from "../game/src/psychology/BehaviorAnalyzer.js";
 import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";
 import { SessionManager } from "../game/src/session/SessionManager.js";
+import { SpecialistPanel } from "../game/src/ui/SpecialistPanel.js";
 
 const roomNumbers = Object.keys(ASSESSMENT_ROOM_SPECS).map(Number).sort((a, b) => a - b);
 assert.deepEqual(roomNumbers, Array.from({ length: 20 }, (_, index) => index + 1));
@@ -14,6 +15,7 @@ assert.deepEqual(Object.keys(ROOM_ENVIRONMENT_THEMES).map(Number).sort((a, b) =>
 
 const logged = [];
 const dispatched = [];
+const windowListeners = {};
 globalThis.document = {
   getElementById() {
     return { textContent: "", style: {} };
@@ -22,7 +24,7 @@ globalThis.document = {
 globalThis.window = {
   innerWidth: 360,
   innerHeight: 800,
-  addEventListener() {},
+  addEventListener(type, handler) { (windowListeners[type] ||= []).push(handler); },
   dispatchEvent(event) { dispatched.push(event); }
 };
 globalThis.localStorage = {
@@ -31,6 +33,22 @@ globalThis.localStorage = {
   setItem(key, value) { this.values.set(key, String(value)); },
   removeItem(key) { this.values.delete(key); }
 };
+
+const specialistPanel = new SpecialistPanel({});
+specialistPanel.report = {
+  specialistReportEn: { title: "YOL Specialist Assessment Report", roomObservations: [], scopeLimitations: [] },
+  dataQuality: { observedRooms: ["ROOM_15"], missingRooms: [], note: "" },
+  assessmentRoomSummary: {
+    ROOM_15: {
+      inputModalityCounts: { keyboard: 1, mouse: 2, touch: 3, pen: 0, browserSmoke: 5, unknown: 4 },
+      responseInhibitionSummary: { interruptedTrialCount: 2, invalidatedTrialCount: 1 }
+    }
+  }
+};
+const specialistDashboard = specialistPanel.renderDashboard();
+assert.match(specialistDashboard, /Input modality/);
+assert.match(specialistDashboard, /K 1 · M 2 · T 3 · P 0 · B 5 · \? 4/);
+assert.match(specialistDashboard, /2 \/ 1/, "Room 15 interruption and invalidation counts must be visible to clinicians");
 
 const scene = { add() {}, remove() {} };
 const tracker = { log(type, payload) { logged.push({ type, ...payload }); } };
@@ -285,9 +303,15 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
       continue;
     }
     if (roomNumber === 15) {
-      room.noGoDeadline = room.noGo ? 0 : room.noGoDeadline;
-      if (room.noGo) room.update();
-      else room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+      if (room.responseInhibitionTrial.trialType === "stop") {
+        room.stopSignalCuePlannedAt = 0;
+        room.update();
+        assert.equal(room.stopSignalCue.visible, true, "Room 15 stop cue must appear as a separate delayed cue");
+        room.stopSignalDeadline = 0;
+        room.update();
+      } else {
+        room.choose(["ASSESSMENT_OPTION_A", "ASSESSMENT_OPTION_B", "ASSESSMENT_OPTION_C"][room.expectedOption]);
+      }
       continue;
     }
     if (roomNumber === 18) {
@@ -327,9 +351,9 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
 assert.equal(dispatched.length, 22);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_RESPONSE").length, 328);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length, 27);
-assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "no_go").every(event => event.correct === true && event.taskType === "RESPONSE_INHIBITION"), true);
+assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseInhibitionTrialType === "stop").every(event => event.correct === true && event.responseType === "successful_stop_withholding" && event.taskType === "RESPONSE_INHIBITION"), true);
 assert.equal(logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").filter(event => event.responseType === "omitted_go_response").every(event => event.correct === false), true);
-assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.10.0", "1.12.0", "1.14.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.21.0", "1.23.0", "1.24.0", "1.25.0", "1.26.0", "1.27.0", "1.28.0", "1.29.0", "1.30.0", "1.7.0", "1.8.0", "1.9.0"]);
+assert.deepEqual([...new Set(logged.filter(event => event.taskVersion).map(event => event.taskVersion))].sort(), ["1.12.0", "1.14.0", "1.16.0", "1.17.0", "1.18.0", "1.19.0", "1.21.0", "1.23.0", "1.24.0", "1.25.0", "1.26.0", "1.27.0", "1.28.0", "1.29.0", "1.30.0", "1.31.0", "1.7.0", "1.8.0", "1.9.0"]);
 assert.ok(logged.filter(event => event.roomId === "ROOM_09" && event.taskVersion).every(event => event.taskVersion === "1.17.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_10" && event.taskVersion).every(event => event.taskVersion === "1.25.0"));
 assert.ok(logged.filter(event => event.roomId === "ROOM_12" && event.taskVersion).every(event => event.taskVersion === "1.8.0"));
@@ -344,7 +368,83 @@ const seededRoomB = new AssessmentRoom(scene, tracker, 15, { seed: "REPRO-SEED" 
 const seededRoomC = new AssessmentRoom(scene, tracker, 15, { seed: "OTHER-SEED" });
 assert.deepEqual(seededRoomA.responseInhibitionSchedule, seededRoomB.responseInhibitionSchedule, "the same seed must reproduce the same trial order");
 assert.notDeepEqual(seededRoomA.responseInhibitionSchedule, seededRoomC.responseInhibitionSchedule, "a different seed must produce a different trial order");
+assert.equal(seededRoomA.responseInhibitionSchedule.filter(trial => trial.trialType === "go").length, 20);
+assert.equal(seededRoomA.responseInhibitionSchedule.filter(trial => trial.trialType === "stop").length, 10);
 assert.equal(seededRoomA.assessmentSeed, "REPRO-SEED");
+
+const preCueEvents = [];
+const preCueRoom = new AssessmentRoom(scene, { log(type, payload) { preCueEvents.push({ type, ...payload }); } }, 15, { seed: "STOP-PRE-CUE" });
+preCueRoom.responseInhibitionSchedule[0] = { trialType: "stop" };
+preCueRoom.start();
+assert.equal(preCueRoom.stopSignalCue.visible, false, "the separate stop cue must be hidden at go-stimulus onset");
+assert.notEqual(preCueRoom.cue.material.color.getHex(), 0x252b32, "stop trials must begin with a visible go stimulus, not a dark no-go cue");
+preCueRoom.choose("ASSESSMENT_OPTION_A");
+const preCueResponse = preCueEvents.find(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_15");
+assert.equal(preCueResponse.responseType, "stop_trial_response_before_cue");
+assert.equal(preCueResponse.stopCuePresented, false);
+assert.equal(preCueResponse.correct, false);
+
+const postCueEvents = [];
+const postCueRoom = new AssessmentRoom(scene, { log(type, payload) { postCueEvents.push({ type, ...payload }); } }, 15, { seed: "STOP-POST-CUE" });
+postCueRoom.responseInhibitionSchedule[0] = { trialType: "stop" };
+postCueRoom.start();
+postCueRoom.stopSignalCuePlannedAt = 0;
+postCueRoom.update();
+assert.equal(postCueRoom.stopSignalCue.visible, true, "the separate stop cue must become visible after its planned delay");
+postCueRoom.choose("ASSESSMENT_OPTION_A");
+const postCueResponse = postCueEvents.find(event => event.type === "ASSESSMENT_RESPONSE" && event.roomId === "ROOM_15");
+assert.equal(postCueResponse.responseType, "stop_trial_response_after_cue");
+assert.equal(postCueResponse.stopCuePresented, true);
+assert.equal(postCueResponse.correct, false);
+
+const interruptedEvents = [];
+const interruptedRoom = new AssessmentRoom(scene, { log(type, payload) { interruptedEvents.push({ type, ...payload }); } }, 15, { seed: "STOP-VISIBILITY-INTERRUPTION" });
+interruptedRoom.responseInhibitionSchedule[0] = { trialType: "stop" };
+interruptedRoom.start();
+interruptedRoom.handleVisibilityChange("hidden");
+assert.equal(interruptedRoom.room15TrialInterrupted, true, "hidden-tab interruption must suspend the active Room 15 trial");
+interruptedRoom.choose("ASSESSMENT_OPTION_A");
+assert.equal(interruptedEvents.some(event => event.type === "ASSESSMENT_RESPONSE" && event.trialIndex === 1), false, "responses during a hidden-tab interruption must be ignored");
+interruptedRoom.handleVisibilityChange("visible");
+assert.equal(interruptedRoom.trialIndex, 1, "the interrupted trial must be invalidated and skipped on resume");
+assert.equal(interruptedRoom.room15TrialInterrupted, false);
+assert.ok(interruptedEvents.some(event => event.type === "ASSESSMENT_TRIAL_INTERRUPTED" && event.trialIndex === 1));
+assert.ok(interruptedEvents.some(event => event.type === "ASSESSMENT_TRIAL_INVALIDATED" && event.trialIndex === 1));
+assert.equal(interruptedEvents.some(event => event.type === "ASSESSMENT_RESPONSE" && event.trialIndex === 1), false);
+
+const interruptedReport = SpecialistReport.build({
+  playerCode: "PLAYER-ROOM15-INTERRUPTED",
+  sessionId: "room15-interrupted",
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_15" },
+    { type: "OBJECT_INTERACTION", roomId: "ROOM_15", objectId: "ASSESSMENT_OPTION_A", inputModality: "keyboard" },
+    { type: "OBJECT_INTERACTION", roomId: "ROOM_15", objectId: "ASSESSMENT_OPTION_B", inputModality: "mouse" },
+    { type: "OBJECT_INTERACTION", roomId: "ROOM_15", objectId: "ASSESSMENT_OPTION_C", inputModality: "touch" },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_15", trialIndex: 1, responseInhibitionTrialType: "stop" },
+    { type: "ASSESSMENT_TRIAL_INTERRUPTED", roomId: "ROOM_15", trialIndex: 1, interruptionReason: "document_hidden" },
+    { type: "ASSESSMENT_TRIAL_INVALIDATED", roomId: "ROOM_15", trialIndex: 1, invalidationReason: "visibility_interruption" }
+  ]
+});
+assert.equal(interruptedReport.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.interruptedTrialCount, 1);
+assert.equal(interruptedReport.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.invalidatedTrialCount, 1);
+assert.deepEqual(interruptedReport.assessmentRoomSummary.ROOM_15.inputModalityCounts, { keyboard: 1, mouse: 1, touch: 1, pen: 0, browserSmoke: 0, unknown: 0 });
+
+const modalityEvents = [];
+const modalityRoom = { choose() {} };
+const modalityInteraction = new InteractionSystem({}, { log(type, payload) { modalityEvents.push({ type, ...payload }); } });
+modalityInteraction.room = modalityRoom;
+modalityInteraction.roomNumber = 15;
+modalityInteraction.currentTarget = { userData: { objectId: "ASSESSMENT_OPTION_A" } };
+for (const handler of windowListeners.keydown || []) handler({ code: "KeyE" });
+assert.equal(modalityEvents.at(-1).inputModality, "keyboard", "KeyE interactions must be tagged as keyboard input");
+const pointerTarget = { userData: { objectId: "ASSESSMENT_OPTION_B" } };
+modalityInteraction.interactables = [pointerTarget];
+modalityInteraction.raycaster = { setFromCamera() {}, intersectObjects() { return [{ object: pointerTarget }]; } };
+assert.equal(modalityInteraction.interactAt(100, 100, "touch"), true);
+assert.equal(modalityEvents.at(-1).inputModality, "touch", "touch pointer interactions must preserve their modality");
+assert.equal(modalityInteraction.interactAt(100, 100, "mouse"), true);
+assert.equal(modalityEvents.at(-1).inputModality, "mouse", "mouse pointer interactions must preserve their modality");
+
 const room18SeedA = new AssessmentRoom(scene, tracker, 18, { seed: "DIVIDED-ATTENTION-SEED" });
 const room18SeedB = new AssessmentRoom(scene, tracker, 18, { seed: "DIVIDED-ATTENTION-SEED" });
 const room18SeedC = new AssessmentRoom(scene, tracker, 18, { seed: "OTHER-DIVIDED-ATTENTION-SEED" });
@@ -427,12 +527,12 @@ assert.equal(report.specialistReportEn.roomObservations.length, 20);
 assert.equal(report.specialistReportEn.crossRoomSummary.trialOutcomeCount, 355);
 assert.equal(report.specialistReportFa.schemaVersion, 3);
 assert.equal(report.specialistReportEn.schemaVersion, 3);
-assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 6);
+assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 7);
 assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("device")));
 assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("session date")));
 assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("interruptions")));
 assert.equal(report.specialistReportEn.contextAndConfounders.notCollected.length > 0, true);
-assert.equal(report.specialistReportFa.contextAndConfounders.collected.length, 6);
+assert.equal(report.specialistReportFa.contextAndConfounders.collected.length, 7);
 assert.ok(report.specialistReportFa.contextAndConfounders.notCollected.length > 0);
 assert.match(report.specialistReportEn.interpretationBoundary, /screening/i);
 assert.match(report.specialistReportEn.purpose, /does not diagnose, screen, guide, or predict treatment/);
@@ -460,18 +560,18 @@ const contextReport = SpecialistReport.build({
   ],
   events: logged
 });
-assert.equal(contextReport.specialistReportEn.contextAndConfounders.collected.length, 6);
-assert.equal(contextReport.specialistReportFa.contextAndConfounders.collected.length, 6);
+assert.equal(contextReport.specialistReportEn.contextAndConfounders.collected.length, 7);
+assert.equal(contextReport.specialistReportFa.contextAndConfounders.collected.length, 7);
 assert.match(contextReport.specialistReportEn.interpretationBoundary, /screening/i);
 assert.match(contextReport.specialistReportFa.interpretationBoundary, /غربالگری/);
 
 assert.equal(report.specialistReportEn.contextAndConfounders.collectionStatus, "not_systematically_collected");
-assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 6);
+assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 7);
 assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("device")));
 assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("session date")));
 assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("interruptions")));
 assert.equal(report.specialistReportEn.contextAndConfounders.notCollected.length > 0, true);
-assert.equal(report.specialistReportFa.contextAndConfounders.collected.length, 6);
+assert.equal(report.specialistReportFa.contextAndConfounders.collected.length, 7);
 assert.equal(report.specialistReportFa.contextAndConfounders.notCollected.length > 0, true);
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
 assert.match(report.specialistReportEn.observedBehavior, /not clinically validated instruments|not clinically validated/i);
@@ -685,8 +785,8 @@ assert.equal(partialReport.assessmentRoomSummary.ROOM_05.dataSufficiency.missing
 assert.equal(partialReport.assessmentRoomSummary.ROOM_05.completionStatus, "incomplete");
 assert.ok(partialReport.specialistReportFa.specialistReviewGuide.rooms.find(entry => entry.roomId === "ROOM_05").observations.some(text => /کفایت داده ناقص/.test(text)));
 assert.equal(partialReport.specialistReportEn.crossRoomSummary.roomsWithSufficientDataCount, 0);
-const correctWithholdingCount = logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding").length;
-const omissionCount = logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType !== "correct_withholding").length;
+const correctWithholdingCount = logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && ((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length;
+const omissionCount = logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && !((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length;
 assert.equal(correctWithholdingCount, 27);
 assert.equal(omissionCount, 0);
 assert.equal(report.specialistReportEn.crossRoomSummary.withheldResponses, correctWithholdingCount);
@@ -699,7 +799,7 @@ const omittedGoEvent = logged.find(event => event.roomId === "ROOM_15" && event.
 const omittedEvents = logged.map(event => event === omittedGoEvent ? { ...event, type: "ASSESSMENT_NO_RESPONSE", selectedOption: null, correct: false, responseType: "omitted_go_response", responseLatencyMs: null } : event);
 const omittedReport = SpecialistReport.build({ playerCode: "PLAYER-OMITTED", sessionId: "omitted-smoke", events: omittedEvents.map((event, eventIndex) => ({ ...event, eventIndex, elapsedMs: eventIndex * 100 })) });
 const room15Summary = omittedReport.assessmentRoomSummary.ROOM_15;
-assert.equal(room15Summary.withheldResponses, logged.filter(event => event.roomId === "ROOM_15" && event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding").length);
+assert.equal(room15Summary.withheldResponses, logged.filter(event => event.roomId === "ROOM_15" && event.type === "ASSESSMENT_NO_RESPONSE" && ((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length);
 assert.equal(room15Summary.omittedResponses, 1);
 assert.equal(omittedReport.specialistReportEn.crossRoomSummary.withheldResponses, correctWithholdingCount);
 assert.equal(omittedReport.specialistReportEn.crossRoomSummary.omittedResponses, 1);
@@ -786,12 +886,23 @@ const catchPrematureReport = SpecialistReport.build({
 assert.equal(catchPrematureReport.assessmentRoomSummary.ROOM_14.responseLatencySummary.catchFalseAlarmCount, 1);
 assert.equal(catchPrematureReport.assessmentRoomSummary.ROOM_14.responseLatencySummary.correctCatchWithholdingCount, 3);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goTrialCount, 20);
-assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoTrialCount, 10);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopTrialCount, 10);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goHitCount, 20);
-assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.correctWithholdingCount, 10);
-assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoCommissionErrorCount, 0);
-assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.scheduleIntegrity, "expected_2_to_1_go_no_go_mix");
-assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.noGoCommissionErrorCount, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.successfulStopCount, 10);
+assert.equal(report.assessmentRoomSummary.ROOM_15.withheldResponses, 10);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.actualStopSignalDelayCount, 10, "actual SSD must be counted once per stop trial");
+const preCueReport = SpecialistReport.build({ events: preCueEvents });
+assert.equal(preCueReport.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopResponseBeforeCueCount, 1);
+const postCueReport = SpecialistReport.build({ events: postCueEvents });
+assert.equal(postCueReport.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopResponseAfterCueCount, 1);
+const successfulStopAnalysis = new BehaviorAnalyzer([
+  { type: "ASSESSMENT_NO_RESPONSE", roomId: "ROOM_15", responseInhibitionTrialType: "stop", responseType: "successful_stop_withholding", correct: true }
+]).analyze();
+assert.equal(successfulStopAnalysis.rooms.ROOM_15.successfulStopCount, 1);
+assert.equal(successfulStopAnalysis.rooms.ROOM_15.omittedCount, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopResponseBeforeCueCount, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopResponseAfterCueCount, 0);
+assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.scheduleIntegrity, "expected_2_to_1_go_stop_mix");
 assert.equal(report.assessmentRoomSummary.ROOM_16.responseCount, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.scenarioCount, 6);
 assert.equal(report.assessmentRoomSummary.ROOM_16.neutralRoutePreferenceSummary.formACount, 6);
@@ -1123,6 +1234,35 @@ assert.equal(
   "only explicitly correct catch-trial withholding events may count as correct"
 );
 
+
+// Room 15 event metadata must survive local browser-session persistence.
+const localPersistenceSession = new SessionManager();
+localPersistenceSession.context = { sessionDate: "2026-12-30T00:00:00.000Z", device: "test_device", language: "en", displayPixels: "360x800", inputMethods: ["keyboard", "touch"], browserContextNote: "test fixture" };
+localPersistenceSession.playerConsent = true;
+localPersistenceSession.tracker.setEnabled(true);
+localPersistenceSession.tracker.log("OBJECT_INTERACTION", {
+  roomId: "ROOM_15", taskVersion: "1.31.0", inputModality: "touch"
+});
+localPersistenceSession.tracker.log("ASSESSMENT_TRIAL_INTERRUPTED", {
+  roomId: "ROOM_15", interruptionReason: "document_hidden", elapsedTrialMs: 420
+});
+localPersistenceSession.tracker.log("ASSESSMENT_TRIAL_INVALIDATED", {
+  roomId: "ROOM_15", invalidationReason: "visibility_interruption", interruptionDurationMs: 830
+});
+const localStoredSession = JSON.parse(localStorage.getItem(localPersistenceSession.storageKey));
+assert.deepEqual(
+  localStoredSession.events.map(({ type, roomId, taskVersion, inputModality, interruptionReason, invalidationReason, interruptionDurationMs }) =>
+    ({ type, roomId, taskVersion, inputModality, interruptionReason, invalidationReason, interruptionDurationMs })),
+  [
+    { type: "OBJECT_INTERACTION", roomId: "ROOM_15", taskVersion: "1.31.0", inputModality: "touch", interruptionReason: undefined, invalidationReason: undefined, interruptionDurationMs: undefined },
+    { type: "ASSESSMENT_TRIAL_INTERRUPTED", roomId: "ROOM_15", taskVersion: undefined, inputModality: undefined, interruptionReason: "document_hidden", invalidationReason: undefined, interruptionDurationMs: undefined },
+    { type: "ASSESSMENT_TRIAL_INVALIDATED", roomId: "ROOM_15", taskVersion: undefined, inputModality: undefined, interruptionReason: undefined, invalidationReason: "visibility_interruption", interruptionDurationMs: 830 }
+  ],
+  "Room 15 modality and interruption fields must survive localStorage serialization"
+);
+const localHistory = JSON.parse(localStorage.getItem("yol_local_sessions_v1"));
+assert.ok(localHistory.some(entry => entry.sessionId === localPersistenceSession.getSessionId() && entry.events.length === 3),
+  "Room 15 event metadata must also survive local session history persistence");
 
 // Consent revocation must abort an active remote session transfer immediately.
 const consentSession = new SessionManager();

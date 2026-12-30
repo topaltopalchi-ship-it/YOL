@@ -319,7 +319,11 @@ test("specialist signs in with an individual server account and reads a remote r
           id: "REMOTE-SESSION-01", playerCode: "P-90001", completed: true,
           report: {
             playerCode: "P-90001", sessionId: "REMOTE-SESSION-01", sessionStart: "2026-12-22T10:00:00.000Z",
-            events: [], eventCount: 0, completedRooms: ["ROOM_01"],
+            events: [
+              { eventIndex: 0, type: "OBJECT_INTERACTION", roomId: "ROOM_15", taskVersion: "1.31.0", inputModality: "touch" },
+              { eventIndex: 1, type: "ASSESSMENT_TRIAL_INTERRUPTED", roomId: "ROOM_15", interruptionReason: "document_hidden", elapsedTrialMs: 420 },
+              { eventIndex: 2, type: "ASSESSMENT_TRIAL_INVALIDATED", roomId: "ROOM_15", invalidationReason: "visibility_interruption", interruptionDurationMs: 830 }
+            ], eventCount: 3, completedRooms: ["ROOM_01", "ROOM_15"],
             assessmentRoomSummary: { ROOM_01: { investigationArea: "response_selection_inhibition", responseCount: 4, correctResponses: 3, meanResponseLatencyMs: 520, completionStatus: "completed" } },
             specialistReportFa: { scope: "گزارش توصیفی ۲۰ اتاق برای بازبینی متخصص.", interpretationBoundary: "این گزارش تشخیص مستقل نیست.", contextAndConfounders: { interpretationNote: "عوامل زمینه‌ای به‌صورت نظام‌مند گردآوری نشده‌اند." } },
             dataQuality: { observedRooms: ["ROOM_01"], missingRooms: [] },
@@ -330,6 +334,11 @@ test("specialist signs in with an individual server account and reads a remote r
               crossRoomSummary: { roomsWithSufficientDataCount: 1, roomsNotObservedCount: 19, roomsIncompleteCount: 0, roomsWithUnknownTrialPlanCount: 0, roomsWithDuplicateOutcomeEventsCount: 1, duplicateOutcomeEventCount: 2 },
               assessmentRooms: {
                 ROOM_01: { investigationArea: "response_selection_inhibition", responseCount: 4, correctResponses: 3, meanResponseLatencyMs: 520, completionStatus: "completed" },
+                ROOM_15: {
+                  responseCount: 30, completionStatus: "completed",
+                  inputModalityCounts: { keyboard: 2, mouse: 1, touch: 3, pen: 0, browserSmoke: 4, unknown: 1, textExportMarker: "ROOM15_MODALITY_EXPORT_INCLUDED" },
+                  responseInhibitionSummary: { interruptedTrialCount: 3, invalidatedTrialCount: 2, textExportMarker: "ROOM15_INTERRUPTION_EXPORT_INCLUDED" }
+                },
                 ROOM_05: { responseCount: 12, repeatedCheckingSummary: { textExportMarker: "ROOM05_CHECKING_EXPORT_INCLUDED" }, completionStatus: "completed" },
                 ROOM_06: { responseCount: 12, ambiguityIntegrationSummary: { textExportMarker: "ROOM06_AMBIGUITY_EXPORT_INCLUDED" }, completionStatus: "completed" },
                 ROOM_18: { responseCount: 18, dividedAttentionSummary: { primaryAccuracyCost: 0.1, secondaryAccuracyCost: 0.2, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" },
@@ -374,6 +383,9 @@ test("specialist signs in with an individual server account and reads a remote r
   await expect(page.locator("#reportCard")).toContainText("بررسی یکپارچگی");
   await expect(page.locator("#reportCard")).toContainText("ROOM05_CHECKING_EXPORT_INCLUDED");
   await expect(page.locator("#reportCard")).toContainText("ROOM06_AMBIGUITY_EXPORT_INCLUDED");
+  await expect(page.locator("#reportCard")).toContainText("روش ورودی (K/M/T/P/B/?)");
+  await expect(page.locator("#reportCard")).toContainText("K 2 · M 1 · T 3 · P 0 · B 4 · ? 1");
+  await expect(page.locator("#reportCard")).toContainText("3 / 2");
   await expect(page.locator("#reportCard #exportJson")).toBeVisible();
   const printState = await page.evaluate(() => {
     const details = [...document.querySelectorAll("#reportCard details")];
@@ -393,6 +405,24 @@ test("specialist signs in with an individual server account and reads a remote r
   expect(printAfter.open).toEqual(printState.initial);
   expect(printAfter.printClass).toBe(false);
   await expect(page.locator("#reportCard")).toContainText("نمونه اولیه؛ صرفاً توصیفی");
+  await page.evaluate(() => {
+    window.__yolSharedPayload = null;
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async payload => { window.__yolSharedPayload = payload.text; }
+    });
+  });
+  page.once("dialog", async dialog => {
+    expect(dialog.message()).toContain("اطلاعات حساس");
+    await dialog.accept();
+  });
+  await page.locator("#reportCard #shareReport").click();
+  const sharedPayload = await page.evaluate(() => window.__yolSharedPayload);
+  expect(sharedPayload).toContain("شناسه پرونده، شناسه جلسه، زمان دقیق و مشخصات دستگاه حذف شده‌اند");
+  expect(sharedPayload).not.toContain("P-90001");
+  expect(sharedPayload).not.toContain("REMOTE-SESSION-01");
+  expect(sharedPayload).not.toContain("2026-12-22T10:00:00.000Z");
+
   const jsonDownloadPromise = page.waitForEvent("download");
   page.once("dialog", async dialog => {
     expect(dialog.message()).toContain("اطلاعات حساس");
@@ -400,7 +430,18 @@ test("specialist signs in with an individual server account and reads a remote r
   });
   await page.locator("#reportCard #exportJson").click();
   const jsonDownload = await jsonDownloadPromise;
-  expect(jsonDownload.suggestedFilename()).toMatch(/\.json$/);
+  expect(jsonDownload.suggestedFilename().endsWith(".json")).toBe(true);
+  const jsonStream = await jsonDownload.createReadStream();
+  let exportedJson = "";
+  for await (const chunk of jsonStream) exportedJson += chunk.toString("utf8");
+  const parsedExport = JSON.parse(exportedJson);
+  expect(parsedExport.events).toEqual([
+    { eventIndex: 0, type: "OBJECT_INTERACTION", roomId: "ROOM_15", taskVersion: "1.31.0", inputModality: "touch" },
+    { eventIndex: 1, type: "ASSESSMENT_TRIAL_INTERRUPTED", roomId: "ROOM_15", interruptionReason: "document_hidden", elapsedTrialMs: 420 },
+    { eventIndex: 2, type: "ASSESSMENT_TRIAL_INVALIDATED", roomId: "ROOM_15", invalidationReason: "visibility_interruption", interruptionDurationMs: 830 }
+  ]);
+  expect(parsedExport.specialistReportEn.assessmentRooms.ROOM_15.inputModalityCounts.touch).toBe(3);
+  expect(parsedExport.specialistReportEn.assessmentRooms.ROOM_15.responseInhibitionSummary.invalidatedTrialCount).toBe(2);
 
   const textDownloadPromise = page.waitForEvent("download");
   page.once("dialog", async dialog => {
@@ -415,6 +456,8 @@ test("specialist signs in with an individual server account and reads a remote r
   for await (const chunk of textStream) exportedText += chunk.toString("utf8");
   expect(exportedText).toContain("ROOM05_CHECKING_EXPORT_INCLUDED");
   expect(exportedText).toContain("ROOM06_AMBIGUITY_EXPORT_INCLUDED");
+  expect(exportedText).toContain("ROOM15_INTERRUPTION_EXPORT_INCLUDED");
+  expect(exportedText).toContain("ROOM15_MODALITY_EXPORT_INCLUDED");
 
   expect(seenAuthorization.length).toBeGreaterThanOrEqual(3);
   expect(seenAuthorization.every(value => value === "Bearer " + sessionToken)).toBe(true);
