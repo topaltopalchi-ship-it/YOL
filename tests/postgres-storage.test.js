@@ -109,6 +109,11 @@ try {
     [patientCode]);
   assert.equal(completedPatientEvents.rowCount, 2);
   assert.equal(completedPatientEvents.rows.some(row => row.details?.reason === "Approved patient deletion"), true);
+  const rejectedResurrection = await storage.upsertSession({
+    id: rollbackSessionId + "-retry", playerCode: patientCode, completed: true,
+    report: { sessionId: rollbackSessionId + "-retry", playerCode: patientCode, events: [] }
+  }).then(() => null, error => error);
+  assert.equal(rejectedResurrection?.status, 404, "Deleted patient codes must not accept new session uploads");
 
   await storage.createAuthSession({ tokenHash: atomicTokenHash, username: clinician, createdAt: Date.now(), expiresAt: Date.now() + 60000 });
   try {
