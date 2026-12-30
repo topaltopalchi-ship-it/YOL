@@ -246,6 +246,7 @@ window.psychGame = {
   interact: () => interaction.interact(),
   interactAt: (x, y) => interaction.interactAt(x, y),
   getPlayerCode: () => session.getPlayerCode(),
+  deleteLocalSessionData: () => session.deleteLocalSessionData(),
   ...(browserSmoke ? {
     interactObject: (objectId) => {
       const target = interaction.interactables.find((object) => object?.userData?.objectId === objectId);
@@ -328,6 +329,25 @@ function showCompletionNotice() {
   close.type = "button"; close.textContent = "متوجه شدم";
   Object.assign(close.style, { padding:"11px 22px", border:"1px solid #526071", borderRadius:"10px", background:"#182330", color:"#fff", font:"inherit", cursor:"pointer" });
   close.addEventListener("click", () => overlay.remove());
+  if (accepted) {
+    const deleteLocalButton = document.createElement("button");
+    deleteLocalButton.type = "button";
+    deleteLocalButton.id = "pg-delete-local-session";
+    deleteLocalButton.textContent = "حذف نسخه محلی اطلاعات همین جلسه";
+    Object.assign(deleteLocalButton.style, { padding:"11px 14px", border:"1px solid #9b5960", borderRadius:"10px", background:"#29171c", color:"#fff", font:"inherit", cursor:"pointer" });
+    deleteLocalButton.addEventListener("click", () => {
+      const confirmed = window.confirm("فقط نسخه‌های محلی همین جلسه از این مرورگر حذف می‌شوند. اگر اطلاعات قبلاً به سرور ارسال شده باشد، با این کار از سرور حذف نمی‌شود. ادامه می‌دهید؟");
+      if (!confirmed) return;
+      const result = session.deleteLocalSessionData();
+      if (result.success) {
+        message.textContent = "نسخه محلی اطلاعات همین جلسه حذف شد. این اقدام اطلاعات احتمالیِ ارسال‌شده به سرور را حذف نمی‌کند.";
+        deleteLocalButton.remove();
+      } else {
+        message.textContent = "حذف کامل نسخه محلی انجام نشد. فضای ذخیره‌سازی مرورگر را بررسی کنید.";
+      }
+    });
+    actions.append(deleteLocalButton);
+  }
   if (accepted && import.meta.env.VITE_YOL_EDITION !== "public") {
 
     const specialistButton = document.createElement("button");
