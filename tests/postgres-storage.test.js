@@ -157,11 +157,17 @@ try {
   const unassigned = await storage.assignPatient({ code: patientCode, username: admin, assigned: false, actorUsername: admin });
   assert.deepEqual(unassigned.assignedClinicians, [clinician]);
 
-  const report = { sessionId, playerCode: patientCode, events: [{ type: "ROOM_COMPLETED" }], completedRooms: ["ROOM_01"] };
+  const room15Events = [
+    { eventIndex: 0, type: "OBJECT_INTERACTION", roomId: "ROOM_15", taskVersion: "1.31.0", inputModality: "touch" },
+    { eventIndex: 1, type: "ASSESSMENT_TRIAL_INTERRUPTED", roomId: "ROOM_15", interruptionReason: "document_hidden", elapsedTrialMs: 420 },
+    { eventIndex: 2, type: "ASSESSMENT_TRIAL_INVALIDATED", roomId: "ROOM_15", invalidationReason: "visibility_interruption", interruptionDurationMs: 830 }
+  ];
+  const report = { sessionId, playerCode: patientCode, events: room15Events, completedRooms: ["ROOM_01", "ROOM_15"] };
   const saved = await storage.upsertSession({ id: sessionId, playerCode: patientCode, completed: true, report });
   assert.equal(saved.id, sessionId);
   const loaded = await storage.getSession(sessionId);
   assert.equal(loaded.report.sessionId, sessionId);
+  assert.deepEqual(loaded.report.events, room15Events, "Room 15 modality and interruption metadata must survive JSONB persistence");
   assert.equal(loaded.completed, true);
 
   const preserved = await storage.upsertSession({
