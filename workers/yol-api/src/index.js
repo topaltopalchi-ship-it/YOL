@@ -234,8 +234,8 @@ export default {
               [code, actor.username, actor.username]
             );
           }
+          await auth.recordAuditWithClient(client, "PATIENT_CREATED", actor.username, code, request);
         });
-        await auth.recordAudit("PATIENT_CREATED", actor.username, code, request);
         const patient = { code, name, createdAt, assignedClinicians: actor.role === "admin" ? [] : [actor.username] };
         return json(201, { ok: true, patient }, origin);
       } catch (error) {
@@ -300,10 +300,11 @@ export default {
           }
           const assignments = await client.query(
             "SELECT clinician_username FROM patient_assignments WHERE patient_code = $1 ORDER BY clinician_username", [code]);
+          await auth.recordAuditWithClient(client, assigned ? "PATIENT_ASSIGNED" : "PATIENT_UNASSIGNED",
+            actor.username, code, request, { clinician: username });
           return { code, assignedClinicians: assignments.rows.map(row => row.clinician_username) };
         });
         if (!result) return json(404, { error: "Patient not found" }, origin);
-        await auth.recordAudit(assigned ? "PATIENT_ASSIGNED" : "PATIENT_UNASSIGNED", actor.username, code, request, { clinician: username });
         return json(200, { patient: result }, origin);
       } catch (error) {
         return authFailure(error, "Patient assignment storage is unavailable", origin);
