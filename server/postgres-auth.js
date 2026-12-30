@@ -47,12 +47,16 @@ export class PostgresAuthService {
     return actual.length === expected.length && timingSafeEqual(actual, expected);
   }
 
-  async recordAudit(action, actor, target, req, details = {}) {
-    await this.storage.addAudit({
+  auditEntry(action, actor, target, req, details = {}) {
+    return {
       id: randomUUID(), timestamp: new Date().toISOString(), action,
       actor: actor || "anonymous", target: target || null,
       ip: String(req?.socket?.remoteAddress || "unknown").slice(0, 80), details
-    });
+    };
+  }
+
+  async recordAudit(action, actor, target, req, details = {}) {
+    await this.storage.addAudit(this.auditEntry(action, actor, target, req, details));
   }
 
   async bootstrapOrCreate({ username, password, role = "clinician", adminToken, actor, req }) {
@@ -96,9 +100,9 @@ export class PostgresAuthService {
         throw error;
       }
       try {
-        created = await this.storage.createInitialAdmin({
+        created = await this.storage.createInitialAdminWithAudit({
           id: randomUUID(), username: normalized, createdAt: new Date().toISOString(), ...passwordData
-        });
+        }, this.auditEntry("BOOTSTRAP_ADMIN_CREATED", "bootstrap", normalized, req, { role: "admin" }));
       } catch (error) {
         if (error.status) throw error;
         if (error.code === "23505") {
@@ -121,10 +125,10 @@ export class PostgresAuthService {
         throw error;
       }
       try {
-        created = await this.storage.createAccount({
+        created = await this.storage.createAccountWithAudit({
           id: randomUUID(), username: normalized, role, active: true,
           createdAt: new Date().toISOString(), createdBy: actor.username, ...passwordData
-        });
+        }, this.auditEntry("CLINICIAN_CREATED", actor.username, normalized, req, { role }));
       } catch (error) {
         if (error.code === "23505") {
           const conflict = new Error("Username already exists");
@@ -134,9 +138,7 @@ export class PostgresAuthService {
         throw error;
       }
     }
-    await this.recordAudit(firstAccount ? "BOOTSTRAP_ADMIN_CREATED" : "CLINICIAN_CREATED",
-      firstAccount ? "bootstrap" : actor.username, normalized, req, { role: created.role });
-    return safeAccount(created);
+     return safeAccount(created);
   }
 
   async login({ username, password, req }) {
@@ -154,11 +156,10 @@ export class PostgresAuthService {
     }
     const token = randomBytes(32).toString("base64url");
     const now = Date.now();
-    await this.storage.createAuthSession({
+    await this.storage.createAuthSessionWithAudit({
       tokenHash: hashToken(token), username: normalized,
       createdAt: now, expiresAt: now + SESSION_TTL_MS
-    });
-    await this.recordAudit("LOGIN_SUCCESS", normalized, normalized, req);
+    }, this.auditEntry("LOGIN_SUCCESS", normalized, normalized, req));
     return {
       token, expiresInSeconds: Math.floor(SESSION_TTL_MS / 1000),
       user: { id: account.id, username: account.username, role: account.role }
@@ -178,8 +179,8 @@ export class PostgresAuthService {
     const header = String(req.headers.authorization || "");
     const token = header.startsWith("Bearer ") ? header.slice(7) : "";
     if (!token || token.length > 256) return false;
-    const username = await this.storage.removeAuthSession(hashToken(token));
-    if (username) await this.recordAudit("LOGOUT", username, username, req);
+    const username = await this.storage.removeAuthSessionWithAudit(hashToken(token), username =>
+      this.auditEntry("LOGOUT", username, username, req));
     return Boolean(username);
   }
 
@@ -197,14 +198,14 @@ export class PostgresAuthService {
       throw error;
     }
     if (!account.active) return { username: normalized, active: false };
-    const result = await this.storage.deactivateAccount(normalized, actor.username);
+    const result = await this.storage.deactivateAccountWithAudit(normalized, actor.username,
+      this.auditEntry("CLINICIAN_DEACTIVATED", actor.username, normalized, req));
     if (!result) {
       const error = new Error("Clinician not found");
       error.status = 404;
       throw error;
     }
-    await this.recordAudit("CLINICIAN_DEACTIVATED", actor.username, normalized, req);
-    return result;
+     return result;
   }
 
   async listClinicians() {
