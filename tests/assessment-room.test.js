@@ -62,6 +62,7 @@ interaction.setRoom(roomTwo, 2);
 interaction.currentTarget = { userData: { objectId: "ASSESSMENT_OPTION_A" } };
 interaction.interact();
 assert.equal(roomTwo.responses.length, 1, "Room 02 assessment options must bypass legacy narrative handlers");
+assert.equal(dispatched.some(event => event.type === "psychgame-answer-recorded" && event.detail?.roomNumber === 2), true, "recorded answers must emit visible progress feedback");
 assert.equal(roomTwo.taskVersion, "1.28.0");
 assert.equal(roomTwo.selectiveAttentionSchedule.length, 18);
 assert.deepEqual([0, 1, 2].map(option => roomTwo.selectiveAttentionSchedule.filter(value => value === option).length), [6, 6, 6], "Room 02 must balance target colors");
