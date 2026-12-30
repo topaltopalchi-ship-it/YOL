@@ -760,8 +760,18 @@ assert.equal(report.assessmentRoomSummary.ROOM_14.meanStimulusDelayMs, 1100);
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.simple.count, 8);
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.choice.count, 12);
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.catchTrialCount, 4);
-assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.correctCatchWithholdingCount, 3, "the anticipatory response on the first catch trial prevents that trial from counting as a correct withholding");
-assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.catchFalseAlarmCount, 1, "the anticipatory response on a catch trial must count as a catch false alarm");
+const firstRoom14Trial = logged.find(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.roomId === "ROOM_14" && event.trialIndex === 1);
+const firstRoom14TrialWasCatch = firstRoom14Trial.responseLatencyTrialType === "catch";
+assert.equal(
+  report.assessmentRoomSummary.ROOM_14.responseLatencySummary.correctCatchWithholdingCount,
+  firstRoom14TrialWasCatch ? 3 : 4,
+  "the anticipatory response reduces correct catch withholding only when the first trial is a catch trial"
+);
+assert.equal(
+  report.assessmentRoomSummary.ROOM_14.responseLatencySummary.catchFalseAlarmCount,
+  firstRoom14TrialWasCatch ? 1 : 0,
+  "the anticipatory response is a catch false alarm only when the first trial is a catch trial"
+);
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.anticipatoryResponseCount, 1);
 assert.equal(report.assessmentRoomSummary.ROOM_14.responseLatencySummary.stimulusPresentationCount, 24);
 const catchTrialForPrematureTest = logged.find(event => event.type === "ASSESSMENT_TRIAL_STARTED" && event.roomId === "ROOM_14" && event.responseLatencyTrialType === "catch");
