@@ -199,6 +199,32 @@ test("all twenty assessment rooms run in order and produce the final completion 
   expect(snapshot).not.toBeNull();
   expect(snapshot.completedRooms).toHaveLength(20);
   expect(snapshot.events.some(event => String(event.type).startsWith("TRAINING_"))).toBe(false);
+
+  const localKeys = await page.evaluate(() => {
+    const code = window.psychGame.getPlayerCode();
+    const raw = localStorage.getItem(`psychgame_${code}`);
+    const current = JSON.parse(raw);
+    localStorage.setItem("yol_local_sessions_v1", JSON.stringify([
+      { playerCode: "OTHER-PATIENT", sessionId: "KEEP-OTHER-SESSION" },
+      { playerCode: code, sessionId: current.sessionId, completed: true }
+    ]));
+    return { key: `psychgame_${code}`, sessionId: current.sessionId };
+  });
+  page.once("dialog", async dialog => {
+    expect(dialog.message()).toContain("فقط نسخه‌های محلی همین جلسه");
+    await dialog.accept();
+  });
+  await expect(page.locator("#pg-delete-local-session")).toBeVisible();
+  await page.locator("#pg-delete-local-session").click();
+  await expect(page.locator("#pg-completion-notice")).toContainText("این اقدام اطلاعات احتمالیِ ارسال‌شده به سرور را حذف نمی‌کند");
+  const afterDeletion = await page.evaluate(key => ({
+    current: localStorage.getItem(key),
+    history: JSON.parse(localStorage.getItem("yol_local_sessions_v1") || "[]")
+  }), localKeys.key);
+  expect(afterDeletion.current).toBeNull();
+  expect(afterDeletion.history).toEqual([
+    { playerCode: "OTHER-PATIENT", sessionId: "KEEP-OTHER-SESSION" }
+  ]);
 });
 
 
