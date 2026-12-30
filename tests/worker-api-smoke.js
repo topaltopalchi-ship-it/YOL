@@ -216,9 +216,7 @@ try {
   await pool.query("INSERT INTO patient_assignments (patient_code, clinician_username, assigned_by) VALUES ($1,$2,$3)",
     [patientDeleteTarget, clinician, admin]);
 
-  await pool.query(`CREATE FUNCTION ${fn}() RETURNS trigger LANGUAGE plpgsql AS $yol$
-    BEGIN IF NEW.action IN ('SESSION_DELETED', 'PATIENT_DATA_DELETED', 'PATIENT_CREATED', 'CLINICIAN_CREATED', 'LOGIN_SUCCESS', 'LOGOUT', 'CLINICIAN_DEACTIVATED', 'PATIENT_ASSIGNED', 'PATIENT_UNASSIGNED') THEN RAISE EXCEPTION 'intentional CI audit failure'; END IF;
-);
+  );
   await pool.query(`CREATE TRIGGER ${trigger} BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION ${fn}()`);
   triggerCreated = true;
   response = await call("/api/patients", { method: "POST", token: adminToken,
