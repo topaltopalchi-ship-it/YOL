@@ -378,6 +378,35 @@ const postCueResponse = postCueEvents.find(event => event.type === "ASSESSMENT_R
 assert.equal(postCueResponse.responseType, "stop_trial_response_after_cue");
 assert.equal(postCueResponse.stopCuePresented, true);
 assert.equal(postCueResponse.correct, false);
+
+const interruptedEvents = [];
+const interruptedRoom = new AssessmentRoom(scene, { log(type, payload) { interruptedEvents.push({ type, ...payload }); } }, 15, { seed: "STOP-VISIBILITY-INTERRUPTION" });
+interruptedRoom.responseInhibitionSchedule[0] = { trialType: "stop" };
+interruptedRoom.start();
+interruptedRoom.handleVisibilityChange("hidden");
+assert.equal(interruptedRoom.room15TrialInterrupted, true, "hidden-tab interruption must suspend the active Room 15 trial");
+interruptedRoom.choose("ASSESSMENT_OPTION_A");
+assert.equal(interruptedEvents.some(event => event.type === "ASSESSMENT_RESPONSE" && event.trialIndex === 1), false, "responses during a hidden-tab interruption must be ignored");
+interruptedRoom.handleVisibilityChange("visible");
+assert.equal(interruptedRoom.trialIndex, 1, "the interrupted trial must be invalidated and skipped on resume");
+assert.equal(interruptedRoom.room15TrialInterrupted, false);
+assert.ok(interruptedEvents.some(event => event.type === "ASSESSMENT_TRIAL_INTERRUPTED" && event.trialIndex === 1));
+assert.ok(interruptedEvents.some(event => event.type === "ASSESSMENT_TRIAL_INVALIDATED" && event.trialIndex === 1));
+assert.equal(interruptedEvents.some(event => event.type === "ASSESSMENT_RESPONSE" && event.trialIndex === 1), false);
+
+const interruptedReport = SpecialistReport.build({
+  playerCode: "PLAYER-ROOM15-INTERRUPTED",
+  sessionId: "room15-interrupted",
+  events: [
+    { type: "ROOM_ENTER", roomId: "ROOM_15" },
+    { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_15", trialIndex: 1, responseInhibitionTrialType: "stop" },
+    { type: "ASSESSMENT_TRIAL_INTERRUPTED", roomId: "ROOM_15", trialIndex: 1, interruptionReason: "document_hidden" },
+    { type: "ASSESSMENT_TRIAL_INVALIDATED", roomId: "ROOM_15", trialIndex: 1, invalidationReason: "visibility_interruption" }
+  ]
+});
+assert.equal(interruptedReport.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.interruptedTrialCount, 1);
+assert.equal(interruptedReport.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.invalidatedTrialCount, 1);
+
 const room18SeedA = new AssessmentRoom(scene, tracker, 18, { seed: "DIVIDED-ATTENTION-SEED" });
 const room18SeedB = new AssessmentRoom(scene, tracker, 18, { seed: "DIVIDED-ATTENTION-SEED" });
 const room18SeedC = new AssessmentRoom(scene, tracker, 18, { seed: "OTHER-DIVIDED-ATTENTION-SEED" });
