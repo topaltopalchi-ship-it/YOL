@@ -79,3 +79,13 @@ Do not deploy the Worker for app traffic until the Hyperdrive ID, secrets, runti
 - `npx wrangler deploy --dry-run --config workers/yol-api/wrangler.jsonc`
 
 A Wrangler dry run is not a substitute for a live Hyperdrive integration test.
+
+## Node PostgreSQL adapter parity finding (2026-12-30)
+
+A follow-up source review of the Node PostgreSQL path found that the audit-atomicity blocker also remains in the Node implementation; the Worker fixes do not close this separate path:
+
+- `server/postgres-auth.js` calls account creation / bootstrap, auth-session creation or removal, and clinician deactivation through storage methods, then calls `recordAudit()` separately. The underlying `server/storage/postgres.js` methods each commit their own transaction (or issue a standalone query). An audit insert failure can therefore leave the primary account/session change committed without its corresponding audit event.
+- Patient creation and assignment in the Node PostgreSQL route already use `createPatientWithAudit()` and `assignPatientWithAudit()`, which insert the audit event in the same transaction. This closes those two Node PostgreSQL mutation paths, but does not close account, login, logout, or deactivation paths.
+- The current `tests/server-smoke.js` exercises the default JSON storage path. Its two-clinician isolation checks do not prove the PostgreSQL transaction behavior. A PostgreSQL-backed failure-injection test is still required for the remaining auth/account operations.
+
+Do not mark Node API audit atomicity complete until the PostgreSQL auth storage methods and failure-injection tests cover bootstrap/account creation, successful login, logout, and clinician deactivation. The existing JSON storage path has different persistence semantics and must not be used as evidence for PostgreSQL transaction guarantees.
