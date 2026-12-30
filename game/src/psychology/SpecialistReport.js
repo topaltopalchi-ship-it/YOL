@@ -477,7 +477,11 @@ export class SpecialistReport {
         const stopResponses = responses.filter(event => event.responseInhibitionTrialType === "stop");
         const goLatencies = goResponses.filter(event => isValidLatency(event.responseLatencyMs)).map(event => event.responseLatencyMs);
         const stopCueLateness = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED" && event.responseInhibitionTrialType === "stop" && isValidLatency(event.stopCueOnsetLatenessMs)).map(event => event.stopCueOnsetLatenessMs);
-        const actualStopSignalDelays = roomEvents.filter(event => event.responseInhibitionTrialType === "stop" && isValidLatency(event.actualStopSignalDelayMs)).map(event => event.actualStopSignalDelayMs);
+        const actualStopSignalDelayByTrial = new Map();
+        for (const event of roomEvents) {
+          if (event.responseInhibitionTrialType === "stop" && Number.isSafeInteger(Number(event.trialIndex)) && isValidLatency(event.actualStopSignalDelayMs)) actualStopSignalDelayByTrial.set(Number(event.trialIndex), Number(event.actualStopSignalDelayMs));
+        }
+        const actualStopSignalDelays = [...actualStopSignalDelayByTrial.values()];
         const mean = goLatencies.length ? goLatencies.reduce((sum, value) => sum + value, 0) / goLatencies.length : null;
         return {
           goTrialCount: goTrials.length,
