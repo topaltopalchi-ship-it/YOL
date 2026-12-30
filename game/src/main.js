@@ -152,11 +152,36 @@ targetPrompt.id = "pg-target";
 targetPrompt.textContent = "برای تعامل، به یک شیء نگاه کنید";
 targetPrompt.style.display = "none";
 hud.append(crosshair, hint, title, targetPrompt);
+const feedback = document.createElement("div");
+feedback.id = "pg-feedback";
+feedback.setAttribute("role", "status");
+feedback.setAttribute("aria-live", "polite");
+feedback.textContent = "";
+Object.assign(feedback.style, {
+  position: "fixed", left: "50%", top: "calc(env(safe-area-inset-top, 0px) + 58px)",
+  transform: "translateX(-50%)", zIndex: "12000", display: "none",
+  maxWidth: "88vw", padding: "10px 16px", borderRadius: "14px",
+  border: "1px solid rgba(151,205,170,.55)", background: "rgba(12,35,27,.94)",
+  color: "#e8fff0", font: "600 14px/1.6 Tahoma,Arial,sans-serif",
+  textAlign: "center", boxShadow: "0 8px 26px rgba(0,0,0,.4)",
+  pointerEvents: "none"
+});
+document.body.appendChild(feedback);
+let feedbackTimer = null;
+window.addEventListener("psychgame-answer-recorded", (event) => {
+  const detail = event.detail || {};
+  feedback.textContent = detail.completedTrials >= detail.totalTrials
+    ? "پاسخ ثبت شد؛ این بخش کامل شد."
+    : `پاسخ ثبت شد · نوبت ${detail.completedTrials + 1} از ${detail.totalTrials}`;
+  feedback.style.display = "block";
+  if (feedbackTimer) clearTimeout(feedbackTimer);
+  feedbackTimer = setTimeout(() => { feedback.style.display = "none"; }, 1500);
+});
 Object.assign(hud.style, { position:"fixed", inset:"0", pointerEvents:"none", zIndex:"5000", direction:"rtl", fontFamily:"Tahoma,Arial,sans-serif", color:"#eee" });
 document.body.appendChild(hud);
 
 const style = document.createElement("style");
-style.textContent = "#pg-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;color:rgba(255,255,255,.65);text-shadow:0 1px 5px #000}#pg-hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);padding:9px 16px;border:1px solid rgba(255,255,255,.14);border-radius:20px;background:rgba(5,7,10,.58);backdrop-filter:blur(8px);font-size:13px;color:rgba(255,255,255,.78)}#pg-title{position:absolute;top:18px;right:20px;padding:8px 12px;border-right:2px solid #a74b3c;background:rgba(5,7,10,.42);font-size:14px;color:rgba(255,255,255,.8)}#pg-target{position:absolute;left:50%;top:54%;transform:translateX(-50%);padding:8px 14px;border-radius:18px;background:rgba(5,7,10,.78);border:1px solid rgba(255,255,255,.2);font-size:13px;color:#fff;white-space:nowrap}@media(max-width:700px){#pg-hint{font-size:10px;bottom:9px;max-width:76%;text-align:center;opacity:.72;padding:7px 12px}#pg-title{font-size:11px;top:9px;right:9px;padding:6px 9px;opacity:.82}#pg-target{top:55%;font-size:11px;padding:7px 11px;max-width:72vw;overflow:hidden;text-overflow:ellipsis;opacity:.9}#pg-crosshair{font-size:17px;opacity:.7}}";
+style.textContent = "#pg-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;color:rgba(255,255,255,.65);text-shadow:0 1px 5px #000}#pg-hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);padding:9px 16px;border:1px solid rgba(255,255,255,.14);border-radius:20px;background:rgba(5,7,10,.58);backdrop-filter:blur(8px);font-size:13px;color:rgba(255,255,255,.78)}#pg-title{position:absolute;top:18px;right:20px;padding:8px 12px;border-right:2px solid #a74b3c;background:rgba(5,7,10,.42);font-size:14px;color:rgba(255,255,255,.8)}#pg-target{position:absolute;left:50%;top:54%;transform:translateX(-50%);padding:8px 14px;border-radius:18px;background:rgba(5,7,10,.78);border:1px solid rgba(255,255,255,.2);font-size:13px;color:#fff;white-space:nowrap}@media(max-width:700px){#pg-hint{font-size:13px;line-height:1.75;bottom:96px;max-width:90%;width:max-content;text-align:center;opacity:1;padding:10px 14px;background:rgba(5,7,10,.88);border-color:rgba(255,255,255,.28);color:#fff}#pg-title{font-size:12px;top:9px;right:9px;padding:7px 10px;opacity:1}#pg-target{top:58%;font-size:12px;padding:9px 13px;max-width:82vw;overflow:hidden;text-overflow:ellipsis;opacity:1;background:rgba(5,7,10,.92);border-color:rgba(255,255,255,.38)}#pg-crosshair{font-size:19px;opacity:1}#pg-feedback{font-size:14px;top:calc(env(safe-area-inset-top, 0px) + 54px)}}";
 document.head.appendChild(style);
 
 function showConsentGate() {
