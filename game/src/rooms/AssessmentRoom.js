@@ -86,7 +86,7 @@ export class AssessmentRoom {
     this.roomNumber = Number(roomNumber);
     const requestedSeed = options?.seed ?? tracker?.getSessionId?.();
     this.assessmentSeed = String(requestedSeed ?? `${Date.now()}-${Math.floor(Math.random() * 0xffffffff)}`);
-    this.taskVersion = this.roomNumber === 4 ? "1.30.0" : this.roomNumber === 3 ? "1.29.0" : this.roomNumber === 2 ? "1.28.0" : this.roomNumber === 1 ? "1.27.0" : this.roomNumber === 10 ? "1.25.0" : this.roomNumber === 20 ? "1.24.0" : this.roomNumber === 7 ? "1.23.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.16.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber === 8 ? "1.26.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
+    this.taskVersion = this.roomNumber === 4 ? "1.30.0" : this.roomNumber === 3 ? "1.29.0" : this.roomNumber === 2 ? "1.28.0" : this.roomNumber === 1 ? "1.31.0" : this.roomNumber === 10 ? "1.25.0" : this.roomNumber === 20 ? "1.24.0" : this.roomNumber === 7 ? "1.23.0" : this.roomNumber === 5 ? "1.21.0" : this.roomNumber === 6 ? "1.19.0" : this.roomNumber === 19 ? "1.14.0" : this.roomNumber === 18 ? "1.16.0" : this.roomNumber === 17 ? "1.12.0" : [13, 16].includes(this.roomNumber) ? "1.18.0"  : this.roomNumber === 15 ? "1.10.0" : this.roomNumber === 14 ? "1.9.0" : this.roomNumber === 12 ? "1.8.0" : this.roomNumber === 8 ? "1.26.0" : this.roomNumber <= 8 ? "1.16.0" : [9, 10].includes(this.roomNumber) ? "1.17.0" : "1.7.0";
     this.roomId = `ROOM_${String(this.roomNumber).padStart(2, "0")}`;
     this.random = createSeededRandom(`${this.assessmentSeed}:${this.roomId}`);
     this.spec = ASSESSMENT_ROOM_SPECS[this.roomNumber];
@@ -495,6 +495,7 @@ export class AssessmentRoom {
       stimulusDelayMs: this.stimulusDelayMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, timingClock: "performance.now" } : {}),
       ...(this.responseInhibitionTrial ? { responseInhibitionTrialType: this.responseInhibitionTrial.trialType, randomizedTrialIndex: this.trialIndex + 1 } : {}),
+      ...(this.roomNumber === 1 ? { responseSelectionTrialType: this.noGo ? "target_absent" : "target_present", targetPresent: !this.noGo } : {}),
       distractorIndex: this.roomNumber === 2 ? this.currentDistractorIndex : this.roomNumber === 11 ? (this.flankerCondition === "congruent" ? cueIndex : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null) : null,
       distractorCondition: this.roomNumber === 2 ? "fixed_incongruent" : this.flankerCondition,
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId, scenarioText: this.consistencyTrial.scenarioText, choiceOptions: [...this.consistencyTrial.options], responseScored: false, preferenceOnly: true } : {}),
