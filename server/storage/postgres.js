@@ -99,6 +99,19 @@ export class PostgresStorage {
     return result.rows.map(mapAccount);
   }
 
+  async createAccountWithAudit(account, auditEntry) {
+    return this.transaction(async client => {
+      const result = await client.query(
+        `INSERT INTO clinicians (id, username, role, active, created_at, created_by, password_salt, password_hash)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+        [account.id || randomUUID(), account.username, account.role, account.active !== false,
+          account.createdAt || new Date().toISOString(), account.createdBy || "bootstrap", account.salt, account.passwordHash]
+      );
+      await this.insertAuditWithClient(client, auditEntry);
+      return mapAccount(result.rows[0]);
+    });
+  }
+
   async createAccount(account) {
     const result = await this.pool.query(
       `INSERT INTO clinicians (id, username, role, active, created_at, created_by, password_salt, password_hash)
@@ -108,6 +121,24 @@ export class PostgresStorage {
         account.salt, account.passwordHash]
     );
     return mapAccount(result.rows[0]);
+  }
+
+  async createInitialAdminWithAudit(account, auditEntry) {
+    return this.transaction(async client => {
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('yol_initial_admin')::bigint)");
+      if (await this.countAccounts(client) !== 0) {
+        const error = new Error("Initial administrator has already been created");
+        error.status = 409;
+        throw error;
+      }
+      const result = await client.query(
+        `INSERT INTO clinicians (id, username, role, active, created_at, created_by, password_salt, password_hash)
+         VALUES ($1,$2,'admin',true,$3,'bootstrap',$4,$5) RETURNING *`,
+        [account.id || randomUUID(), account.username, account.createdAt || new Date().toISOString(), account.salt, account.passwordHash]
+      );
+      await this.insertAuditWithClient(client, auditEntry);
+      return mapAccount(result.rows[0]);
+    });
   }
 
   async createInitialAdmin(account) {
@@ -126,6 +157,32 @@ export class PostgresStorage {
           account.salt, account.passwordHash]
       );
       return mapAccount(result.rows[0]);
+    });
+  }
+
+  async deactivateAccountWithAudit(username, actorUsername, auditEntry) {
+    return this.transaction(async client => {
+      const accountResult = await client.query("SELECT * FROM clinicians WHERE username = $1 FOR UPDATE", [username]);
+      const account = mapAccount(accountResult.rows[0]);
+      if (!account) return null;
+      if (account.username === actorUsername) {
+        const error = new Error("Administrators cannot deactivate their own account");
+        error.status = 400;
+        throw error;
+      }
+      if (!account.active) return { username, active: false };
+      if (account.role === "admin") {
+        const admins = await client.query("SELECT username FROM clinicians WHERE active = true AND role = 'admin' FOR UPDATE");
+        if (admins.rowCount <= 1) {
+          const error = new Error("The last active administrator cannot be deactivated");
+          error.status = 409;
+          throw error;
+        }
+      }
+      await client.query("UPDATE clinicians SET active = false, deactivated_at = now(), deactivated_by = $2 WHERE username = $1", [username, actorUsername]);
+      await client.query("DELETE FROM auth_sessions WHERE username = $1", [username]);
+      await this.insertAuditWithClient(client, auditEntry);
+      return { username, active: false };
     });
   }
 
@@ -157,6 +214,16 @@ export class PostgresStorage {
     });
   }
 
+  async createAuthSessionWithAudit({ tokenHash, username, createdAt, expiresAt }, auditEntry) {
+    return this.transaction(async client => {
+      await client.query("DELETE FROM auth_sessions WHERE username = $1 OR expires_at <= now()", [username]);
+      await client.query("INSERT INTO auth_sessions (token_hash, username, created_at, expires_at) VALUES ($1,$2,$3,$4)",
+        [tokenHash, username, new Date(createdAt), new Date(expiresAt)]);
+      await this.insertAuditWithClient(client, auditEntry);
+      return true;
+    });
+  }
+
   async createAuthSession({ tokenHash, username, createdAt, expiresAt }) {
     return this.transaction(async client => {
       await client.query("DELETE FROM auth_sessions WHERE username = $1 OR expires_at <= now()", [username]);
@@ -185,9 +252,28 @@ export class PostgresStorage {
     } : null;
   }
 
+  async removeAuthSessionWithAudit(tokenHash, auditEntryFactory) {
+    return this.transaction(async client => {
+      const result = await client.query("DELETE FROM auth_sessions WHERE token_hash = $1 RETURNING username", [tokenHash]);
+      const username = result.rows[0]?.username || null;
+      if (username) await this.insertAuditWithClient(client, auditEntryFactory(username));
+      return username;
+    });
+  }
+
   async removeAuthSession(tokenHash) {
     const result = await this.pool.query("DELETE FROM auth_sessions WHERE token_hash = $1 RETURNING username", [tokenHash]);
     return result.rows[0]?.username || null;
+  }
+
+  async insertAuditWithClient(client, entry) {
+    await client.query(
+      `INSERT INTO audit_log (id, occurred_at, action, actor, target, ip_address, details)
+       VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb)`,
+      [entry.id || randomUUID(), entry.timestamp || new Date().toISOString(), entry.action,
+        entry.actor || "anonymous", entry.target || null, entry.ip || "unknown",
+        JSON.stringify(entry.details || {})]
+    );
   }
 
   async addAudit(entry) {
