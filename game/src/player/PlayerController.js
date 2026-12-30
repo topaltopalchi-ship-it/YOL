@@ -34,7 +34,7 @@ export class PlayerController {
       const clickedScene = event.target === canvas || canvas?.contains?.(event.target);
       if (clickedScene) {
         // Raycast the exact click first.
-        const handled = window.psychGame?.interactAt?.(event.clientX, event.clientY);
+        const handled = window.psychGame?.interactAt?.(event.clientX, event.clientY, "mouse");
         if (handled) return;
 
         // Fallback: when the player has a highlighted target under the
@@ -69,11 +69,11 @@ export class PlayerController {
     let lastX=0,lastY=0,startX=0,startY=0,lookActive=false,moved=false;
     look.addEventListener("pointerdown",e=>{lookActive=true;moved=false;startX=lastX=e.clientX;startY=lastY=e.clientY;look.setPointerCapture(e.pointerId);e.preventDefault();},{passive:false});
     look.addEventListener("pointermove",e=>{if(!lookActive)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.hypot(e.clientX-startX,e.clientY-startY)>10)moved=true;this.look(dx,dy);lastX=e.clientX;lastY=e.clientY;e.preventDefault();},{passive:false});
-    const lookEnd=e=>{if(!lookActive)return;lookActive=false;if(!moved&&window.psychGame?.interactAt)window.psychGame.interactAt(e.clientX,e.clientY);};
+    const lookEnd=e=>{if(!lookActive)return;lookActive=false;if(!moved&&window.psychGame?.interactAt)window.psychGame.interactAt(e.clientX,e.clientY,e.pointerType || "touch");};
     look.addEventListener("pointerup",lookEnd); look.addEventListener("pointercancel",()=>{lookActive=false;});
     const interact=document.createElement("button"); interact.id="pg-touch-interact"; interact.textContent="تعامل";
     Object.assign(interact.style,{position:"fixed",right:"22px",bottom:"22px",minWidth:"108px",height:"58px",padding:"0 14px",borderRadius:"18px",border:"2px solid rgba(255,255,255,.35)",background:"rgba(120,30,25,.96)",color:"#fff",fontSize:"16px",fontWeight:"700",zIndex:"10000",display:"none",boxShadow:"0 6px 22px rgba(0,0,0,.45)",touchAction:"manipulation",backdropFilter:"blur(6px)"});
-    interact.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();window.psychGame?.interact?.();},{passive:false}); interact.addEventListener("touchend",e=>{e.preventDefault();e.stopPropagation();},{passive:false}); document.body.appendChild(interact);
+    interact.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();window.psychGame?.interact?.({ source: "TOUCH_CONTROL", inputModality: "touch" });},{passive:false}); interact.addEventListener("touchend",e=>{e.preventDefault();e.stopPropagation();},{passive:false}); document.body.appendChild(interact);
     const syncTouchUI=()=>{const touch=window.matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;pad.style.display=touch?"block":"none";look.style.display=touch?"block":"none";interact.style.display=touch?"block":"none";};
     syncTouchUI(); window.addEventListener("resize",syncTouchUI);
   }
