@@ -152,7 +152,26 @@ export class InteractionSystem {
     }
 
     if (objectId.startsWith("ASSESSMENT_OPTION_")) {
-      this.room.choose?.(objectId);
+      const room = this.room;
+      const beforeTrial = room.trialIndex;
+      const beforeResponses = room.responses?.length ?? 0;
+      const beforeMemoryPosition = room.memoryResponseIndex;
+      const beforeSecondaryPhase = room.secondaryPhase;
+      room.choose?.(objectId);
+      const advanced = room.trialIndex !== beforeTrial
+        || (room.responses?.length ?? 0) > beforeResponses
+        || room.memoryResponseIndex !== beforeMemoryPosition
+        || room.secondaryPhase !== beforeSecondaryPhase;
+      if (advanced) {
+        window.dispatchEvent(new CustomEvent("psychgame-answer-recorded", {
+          detail: {
+            roomNumber: this.roomNumber,
+            completedTrials: Math.min(room.trialIndex, room.trialCount),
+            totalTrials: room.trialCount,
+            responseCount: room.responses?.length ?? 0
+          }
+        }));
+      }
       return;
     }
 

@@ -48,8 +48,11 @@ jobs:
       - name: Install project dependencies
         run: npm install
 
-      - name: Test session API
-        run: npm run test:api
+      - name: Test Android offline build contract
+        run: npm run test:android-offline-contract
+
+      - name: Test cognitive assessment logic
+        run: npm run test:assessment
 
       - name: Install Capacitor Android tools
         run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
@@ -58,6 +61,10 @@ jobs:
         run: npm run build
         env:
           CAPACITOR_BUILD: "true"
+          VITE_YOL_OFFLINE_ANDROID: "true"
+          VITE_DATA_UPLOAD_ENABLED: "false"
+          VITE_API_URL: ""
+          VITE_AUTHOR_TOKEN: ""
 
       - name: Generate Android project
         run: npx cap add android
