@@ -513,7 +513,7 @@ export class AssessmentRoom {
       ...(this.selfReportedContextItem ? { contextItemId: this.selfReportedContextItem.itemId, contextDomain: this.selfReportedContextItem.domain, questionText: this.selfReportedContextItem.question, responseScored: false, selfReported: true } : {}),
       stimulusDelayMs: this.stimulusDelayMs,
       ...(this.responseLatencyTrial ? { responseLatencyTrialType: this.responseLatencyTrial.trialType, foreperiodMs: this.responseLatencyTrial.foreperiodMs, timingClock: "performance.now" } : {}),
-      ...(this.responseInhibitionTrial ? { trialType: this.responseInhibitionTrial.trialType, responseInhibitionTrialType: this.responseInhibitionTrial.trialType, randomizedTrialIndex: this.trialIndex + 1, scheduleSeed: this.assessmentSeed, plannedGoOnsetMs: 0, goOnsetClock: "performance.now", ...(this.responseInhibitionTrial.trialType === "stop" ? { plannedStopCueOnsetMs: 250, stopSignalDelayMs: 250, stopWindowDurationMs: 1000, stopCuePresentation: "delayed_separate_cue" } : { plannedStopCueOnsetMs: null, stopSignalDelayMs: null, stopWindowDurationMs: null }) } : {}),
+      ...(this.responseInhibitionTrial ? { trialType: this.responseInhibitionTrial.trialType, responseInhibitionTrialType: this.responseInhibitionTrial.trialType, randomizedTrialIndex: this.trialIndex + 1, scheduleSeed: this.assessmentSeed, plannedGoOnsetMs: 0, goOnsetClock: "performance.now", ...(this.responseInhibitionTrial.trialType === "stop" ? { plannedStopCueOnsetMs: 250, plannedStopSignalDelayMs: 250, stopWindowDurationMs: 1000, stopCuePresentation: "delayed_separate_cue" } : { plannedStopCueOnsetMs: null, stopSignalDelayMs: null, stopWindowDurationMs: null }) } : {}),
       distractorIndex: this.roomNumber === 2 ? this.currentDistractorIndex : this.roomNumber === 11 ? (this.flankerCondition === "congruent" ? cueIndex : this.flankerCondition === "incongruent" ? (cueIndex + 1) % 3 : null) : null,
       distractorCondition: this.roomNumber === 2 ? "fixed_incongruent" : this.flankerCondition,
       ...(this.consistencyTrial ? { itemId: this.consistencyTrial.itemId, repetitionIndex: this.consistencyTrial.repetitionIndex, formId: this.consistencyTrial.formId, scenarioText: this.consistencyTrial.scenarioText, choiceOptions: [...this.consistencyTrial.options], responseScored: false, preferenceOnly: true } : {}),
@@ -802,6 +802,7 @@ export class AssessmentRoom {
   }
 
   finishTrials() {
+    if (this.stopSignalCue) this.stopSignalCue.visible = false;
     // End Room 01 on a neutral visible cue, not on its final no-go (dark) trial.
     if (this.roomNumber === 1 && this.cue) {
       this.cue.visible = true;
@@ -901,7 +902,7 @@ export class AssessmentRoom {
     }
     if (this.roomNumber === 15 && this.responseInhibitionTrial?.trialType === "stop" && !this.stopSignalResponseRecorded && this.stopSignalCueActualAt !== null && now >= this.stopSignalDeadline) {
       this.stopSignalResponseRecorded = true;
-      const response = { trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: null, correct: true, responseType: "successful_stop_withholding", responseLatencyMs: null, responseInhibitionTrialType: "stop", stopCuePresented: true, plannedStopCueOnsetMs: 250, actualStopCueOnsetMs: Math.round(this.stopSignalCueActualAt - this.trialStartedAt), stopSignalDelayMs: 250, stopWindowDurationMs: Math.round(this.stopSignalDeadline - this.stopSignalCueActualAt), responseScored: true };
+      const response = { trialIndex: this.trialIndex + 1, selectedOption: null, expectedOption: null, correct: true, responseType: "successful_stop_withholding", responseLatencyMs: null, responseInhibitionTrialType: "stop", stopCuePresented: true, plannedStopCueOnsetMs: 250, actualStopCueOnsetMs: Math.round(this.stopSignalCueActualAt - this.trialStartedAt), plannedStopSignalDelayMs: 250, actualStopSignalDelayMs: Math.round(this.stopSignalCueActualAt - this.trialStartedAt), stopSignalDelayMs: Math.round(this.stopSignalCueActualAt - this.trialStartedAt), stopWindowDurationMs: Math.round(this.stopSignalDeadline - this.stopSignalCueActualAt), responseScored: true };
       this.responses.push(response);
       this.tracker.log("ASSESSMENT_NO_RESPONSE", { roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion, ...response });
       this.trialIndex += 1;
@@ -912,7 +913,7 @@ export class AssessmentRoom {
       this.stopSignalCueActualAt = now;
       this.stopSignalDeadline = now + 1000;
       if (this.stopSignalCue) this.stopSignalCue.visible = true;
-      this.tracker.log("ASSESSMENT_STIMULUS_PRESENTED", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: this.getTaskType(), taskVersion: this.taskVersion, responseInhibitionTrialType: "stop", plannedStopCueOnsetMs: 250, actualStopCueOnsetMs: Math.round(now - this.trialStartedAt), stopSignalDelayMs: 250, stopCueOnsetLatenessMs: Math.max(0, Math.round(now - this.stopSignalCuePlannedAt)), stopCuePresentation: "delayed_separate_cue" });
+      this.tracker.log("ASSESSMENT_STIMULUS_PRESENTED", { roomId: this.roomId, trialIndex: this.trialIndex + 1, taskType: this.getTaskType(), taskVersion: this.taskVersion, responseInhibitionTrialType: "stop", plannedStopCueOnsetMs: 250, actualStopCueOnsetMs: Math.round(now - this.trialStartedAt), plannedStopSignalDelayMs: 250, actualStopSignalDelayMs: Math.round(now - this.trialStartedAt), stopSignalDelayMs: Math.round(now - this.trialStartedAt), stopCueOnsetLatenessMs: Math.max(0, Math.round(now - this.stopSignalCuePlannedAt)), stopCuePresentation: "delayed_separate_cue" });
     }
     if (this.noGo && !this.noGoRecorded && now >= this.noGoDeadline) {
       this.noGoRecorded = true;
