@@ -330,6 +330,11 @@ test("specialist signs in with an individual server account and reads a remote r
               crossRoomSummary: { roomsWithSufficientDataCount: 1, roomsNotObservedCount: 19, roomsIncompleteCount: 0, roomsWithUnknownTrialPlanCount: 0, roomsWithDuplicateOutcomeEventsCount: 1, duplicateOutcomeEventCount: 2 },
               assessmentRooms: {
                 ROOM_01: { investigationArea: "response_selection_inhibition", responseCount: 4, correctResponses: 3, meanResponseLatencyMs: 520, completionStatus: "completed" },
+                ROOM_15: {
+                  responseCount: 30, completionStatus: "completed",
+                  inputModalityCounts: { keyboard: 2, mouse: 1, touch: 3, pen: 0, browserSmoke: 4, unknown: 1, textExportMarker: "ROOM15_MODALITY_EXPORT_INCLUDED" },
+                  responseInhibitionSummary: { interruptedTrialCount: 3, invalidatedTrialCount: 2, textExportMarker: "ROOM15_INTERRUPTION_EXPORT_INCLUDED" }
+                },
                 ROOM_05: { responseCount: 12, repeatedCheckingSummary: { textExportMarker: "ROOM05_CHECKING_EXPORT_INCLUDED" }, completionStatus: "completed" },
                 ROOM_06: { responseCount: 12, ambiguityIntegrationSummary: { textExportMarker: "ROOM06_AMBIGUITY_EXPORT_INCLUDED" }, completionStatus: "completed" },
                 ROOM_18: { responseCount: 18, dividedAttentionSummary: { primaryAccuracyCost: 0.1, secondaryAccuracyCost: 0.2, interpretationStatus: "descriptive_prototype_only" }, completionStatus: "completed" },
@@ -374,6 +379,9 @@ test("specialist signs in with an individual server account and reads a remote r
   await expect(page.locator("#reportCard")).toContainText("بررسی یکپارچگی");
   await expect(page.locator("#reportCard")).toContainText("ROOM05_CHECKING_EXPORT_INCLUDED");
   await expect(page.locator("#reportCard")).toContainText("ROOM06_AMBIGUITY_EXPORT_INCLUDED");
+  await expect(page.locator("#reportCard")).toContainText("روش ورودی (K/M/T/P/B/?)");
+  await expect(page.locator("#reportCard")).toContainText("K 2 · M 1 · T 3 · P 0 · B 4 · ? 1");
+  await expect(page.locator("#reportCard")).toContainText("3 / 2");
   await expect(page.locator("#reportCard #exportJson")).toBeVisible();
   const printState = await page.evaluate(() => {
     const details = [...document.querySelectorAll("#reportCard details")];
@@ -415,6 +423,8 @@ test("specialist signs in with an individual server account and reads a remote r
   for await (const chunk of textStream) exportedText += chunk.toString("utf8");
   expect(exportedText).toContain("ROOM05_CHECKING_EXPORT_INCLUDED");
   expect(exportedText).toContain("ROOM06_AMBIGUITY_EXPORT_INCLUDED");
+  expect(exportedText).toContain("ROOM15_INTERRUPTION_EXPORT_INCLUDED");
+  expect(exportedText).toContain("ROOM15_MODALITY_EXPORT_INCLUDED");
 
   expect(seenAuthorization.length).toBeGreaterThanOrEqual(3);
   expect(seenAuthorization.every(value => value === "Bearer " + sessionToken)).toBe(true);
