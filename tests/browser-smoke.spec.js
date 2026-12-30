@@ -502,3 +502,76 @@ test("administrator can assign and revoke a patient from a clinician in the dash
     { username: "reviewer-one", assigned: false }
   ]);
 });
+
+
+test("administrator can delete a remote session with a required reason", async ({ page }) => {
+  let sessionExists = true;
+  let deletionPayload = null;
+  await page.route("https://api.yol.test/**", async route => {
+    const request = route.request();
+    const cors = {
+      "access-control-allow-origin": "http://127.0.0.1:4173",
+      "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
+      "access-control-allow-headers": "Content-Type, Authorization, X-Bootstrap-Token"
+    };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors, body: "" });
+      return;
+    }
+    const url = new URL(request.url());
+    if (url.pathname === "/api/auth/login") {
+      await route.fulfill({
+        status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ token: "admin-delete-session-test", expiresInSeconds: 28800,
+          user: { id: "admin-delete", username: "yol-admin", role: "admin" } })
+      });
+      return;
+    }
+    if (url.pathname === "/api/patients") {
+      await route.fulfill({
+        status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ patients: [{ code: "P-DELETE-01", name: "Deletion Test Patient", assignedClinicians: [] }] })
+      });
+      return;
+    }
+    if (url.pathname === "/api/sessions" && request.method() === "GET") {
+      const sessions = sessionExists ? [{
+        id: "REMOTE-DELETE-01", sessionId: "REMOTE-DELETE-01", playerCode: "P-DELETE-01",
+        receivedAt: "2026-12-30T08:00:00.000Z", completed: true, eventCount: 3
+      }] : [];
+      await route.fulfill({ status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ sessions }) });
+      return;
+    }
+    if (url.pathname === "/api/clinicians") {
+      await route.fulfill({ status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ clinicians: [{ username: "yol-admin", role: "admin", active: true }] }) });
+      return;
+    }
+    if (url.pathname === "/api/sessions/REMOTE-DELETE-01" && request.method() === "DELETE") {
+      deletionPayload = request.postDataJSON();
+      sessionExists = false;
+      await route.fulfill({ status: 200, headers: cors, contentType: "application/json",
+        body: JSON.stringify({ ok: true, id: "REMOTE-DELETE-01", deleted: true }) });
+      return;
+    }
+    await route.fulfill({ status: 404, headers: cors, contentType: "application/json",
+      body: JSON.stringify({ error: "Not found" }) });
+  });
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "confirm") await dialog.accept();
+    else if (dialog.type() === "prompt") await dialog.accept("Approved privacy request");
+    else await dialog.accept();
+  });
+  await page.goto("./clinician.html", { waitUntil: "networkidle" });
+  await page.locator("#apiUrl").fill("https://api.yol.test");
+  await page.locator("#username").fill("yol-admin");
+  await page.locator("#pin").fill("TestPassword-Only-For-Browser");
+  await page.locator("#login").click();
+  await expect(page.locator("#app")).toBeVisible();
+  await page.locator('[data-record-code="P-DELETE-01"]').click();
+  await expect(page.locator('[data-delete-remote-id="REMOTE-DELETE-01"]')).toBeVisible();
+  await page.locator('[data-delete-remote-id="REMOTE-DELETE-01"]').click();
+  await expect(page.locator("#patientCard")).toContainText("برای این پرونده هنوز جلسه‌ای روی سرور ثبت نشده است");
+  expect(deletionPayload).toEqual({ reason: "Approved privacy request" });
+});
