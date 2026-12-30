@@ -22,6 +22,9 @@ const rollbackSessionId = "rollback-session-" + suffix;
 const failTrigger = "ci_fail_delete_audit_" + suffix;
 const failFunction = failTrigger + "_fn";
 let failTriggerCreated = false;
+const atomicTrigger = "ci_fail_atomic_audit_" + suffix;
+const atomicFunction = atomicTrigger + "_fn";
+let atomicTriggerCreated = false;
 const tokenHash = createHash("sha256").update(randomUUID()).digest("hex");
 const auditActor = "postgres-test-" + suffix;
 
@@ -45,9 +48,6 @@ try {
   // Every auth/account mutation must roll back when its audit insert fails.
   const atomicClinician = "atomic-clinician-" + suffix;
   const atomicTokenHash = createHash("sha256").update("atomic-" + suffix).digest("hex");
-  const atomicTrigger = "ci_fail_atomic_audit_" + suffix;
-  const atomicFunction = atomicTrigger + "_fn";
-  let atomicTriggerCreated = false;
   await pool.query("CREATE FUNCTION " + atomicFunction + "() RETURNS trigger LANGUAGE plpgsql AS $yoltest$ BEGIN IF NEW.action = 'CI_FAIL_ATOMIC' THEN RAISE EXCEPTION 'intentional atomic audit failure'; END IF; RETURN NEW; END $yoltest$");
   await pool.query("CREATE TRIGGER " + atomicTrigger + " BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION " + atomicFunction + "()");
   atomicTriggerCreated = true;
@@ -176,7 +176,7 @@ try {
   console.log("PostgreSQL storage integration test passed");
 } finally {
   try {
-    if (typeof atomicTriggerCreated !== "undefined" && atomicTriggerCreated) {
+    if (atomicTriggerCreated) {
       await pool.query("DROP TRIGGER IF EXISTS " + atomicTrigger + " ON audit_log").catch(() => {});
       await pool.query("DROP FUNCTION IF EXISTS " + atomicFunction + "()").catch(() => {});
     }
