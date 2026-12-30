@@ -40,14 +40,14 @@ specialistPanel.report = {
   dataQuality: { observedRooms: ["ROOM_15"], missingRooms: [], note: "" },
   assessmentRoomSummary: {
     ROOM_15: {
-      inputModalityCounts: { keyboard: 1, mouse: 2, touch: 3, pen: 0, browserSmoke: 0, unknown: 4 },
+      inputModalityCounts: { keyboard: 1, mouse: 2, touch: 3, pen: 0, browserSmoke: 5, unknown: 4 },
       responseInhibitionSummary: { interruptedTrialCount: 2, invalidatedTrialCount: 1 }
     }
   }
 };
 const specialistDashboard = specialistPanel.renderDashboard();
 assert.match(specialistDashboard, /Input modality/);
-assert.match(specialistDashboard, /K 1 · M 2 · T 3 · P 0 · \? 4/);
+assert.match(specialistDashboard, /K 1 · M 2 · T 3 · P 0 · B 5 · \\? 4/);
 assert.match(specialistDashboard, /2 \/ 1/, "Room 15 interruption and invalidation counts must be visible to clinicians");
 
 const scene = { add() {}, remove() {} };
