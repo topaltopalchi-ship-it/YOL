@@ -49,6 +49,7 @@ The upload feature defaults to disabled. Do not enable it for real participants 
 
 - A participant's in-browser “delete this session” action removes only the current session's local browser record and its matching entry in the local session history. It does not erase a copy already accepted by the remote API.
 - Remote session deletion is currently an administrator-only operation: `DELETE /api/sessions/:id` requires an authenticated administrator and a deletion reason of 8–500 characters. The PostgreSQL path records the request and deletion audit events in the same transaction as the delete.
+- The Node JSON-file adapter writes session data and audit data to separate files and cannot provide the same cross-file transaction guarantee. Use the documented PostgreSQL production configuration; do not treat JSON-mode deletion tests as proof of production audit atomicity.
 - This is per-session deletion, not patient-wide erasure. There is no scheduled retention/expiry policy for assessment records in the current schema, and deleting the live row does not by itself prove removal from database backups, exports, logs, or other downstream copies.
 - Before real participant data is collected, the operator must define and publish a retention period, a verified request/identity process, backup-expiry handling, export/correction procedures, and an auditable end-to-end deletion runbook. Do not promise complete erasure until each storage location and backup lifecycle has been verified.
 
