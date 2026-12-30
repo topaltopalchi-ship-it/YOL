@@ -229,6 +229,30 @@ export class PostgresStorage {
     });
   }
 
+  async createPatientWithAudit(patient, auditEntry) {
+    return this.transaction(async client => {
+      const inserted = await client.query(
+        "INSERT INTO patients (code, name, created_at) VALUES ($1,$2,$3) RETURNING *",
+        [patient.code, patient.name, patient.createdAt || new Date().toISOString()]
+      );
+      const assigned = [...new Set(patient.assignedClinicians || [])];
+      for (const username of assigned) {
+        await client.query(
+          "INSERT INTO patient_assignments (patient_code, clinician_username, assigned_by) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING",
+          [patient.code, username, patient.createdBy || "system"]
+        );
+      }
+      await client.query(
+        `INSERT INTO audit_log (id, occurred_at, action, actor, target, ip_address, details)
+         VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb)`,
+        [auditEntry.id || randomUUID(), auditEntry.timestamp || new Date().toISOString(),
+          auditEntry.action, auditEntry.actor || "anonymous", auditEntry.target || null,
+          auditEntry.ip || "unknown", JSON.stringify(auditEntry.details || {})]
+      );
+      return mapPatient(inserted.rows[0], assigned);
+    });
+  }
+
   async getPatient(code) {
     const result = await this.pool.query(
       `SELECT p.*, COALESCE(array_agg(a.clinician_username) FILTER (WHERE a.clinician_username IS NOT NULL), ARRAY[]::text[]) AS assigned
@@ -275,6 +299,33 @@ export class PostgresStorage {
       const result = await client.query(
         "SELECT clinician_username FROM patient_assignments WHERE patient_code = $1 ORDER BY clinician_username",
         [code]
+      );
+      return { code, assignedClinicians: result.rows.map(row => row.clinician_username) };
+    });
+  }
+
+  async assignPatientWithAudit({ code, username, assigned, actorUsername, auditEntry }) {
+    return this.transaction(async client => {
+      const patient = await client.query("SELECT code FROM patients WHERE code = $1 FOR UPDATE", [code]);
+      if (!patient.rowCount) return null;
+      if (assigned) {
+        await client.query(
+          "INSERT INTO patient_assignments (patient_code, clinician_username, assigned_by) VALUES ($1,$2,$3) ON CONFLICT (patient_code, clinician_username) DO NOTHING",
+          [code, username, actorUsername]
+        );
+      } else {
+        await client.query("DELETE FROM patient_assignments WHERE patient_code = $1 AND clinician_username = $2", [code, username]);
+      }
+      const result = await client.query(
+        "SELECT clinician_username FROM patient_assignments WHERE patient_code = $1 ORDER BY clinician_username",
+        [code]
+      );
+      await client.query(
+        `INSERT INTO audit_log (id, occurred_at, action, actor, target, ip_address, details)
+         VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb)`,
+        [auditEntry.id || randomUUID(), auditEntry.timestamp || new Date().toISOString(),
+          auditEntry.action, auditEntry.actor || "anonymous", auditEntry.target || null,
+          auditEntry.ip || "unknown", JSON.stringify(auditEntry.details || {})]
       );
       return { code, assignedClinicians: result.rows.map(row => row.clinician_username) };
     });
