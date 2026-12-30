@@ -291,6 +291,14 @@ try {
   assert.equal((await patientGone.json()).patients.some(item => item.code === deletionPatientCode), false);
   const sessionGone = await request("/api/sessions/" + deletionSessionId, { headers: { Authorization: adminAuthorization } });
   assert.equal(sessionGone.status, 404);
+  const uploadAfterDeletion = await request("/api/sessions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + authorToken, "Content-Type": "application/json" },
+    body: JSON.stringify({ completed: true, report: {
+      sessionId: deletionSessionId + "-retry", playerCode: deletionPatientCode, events: []
+    } })
+  });
+  assert.equal(uploadAfterDeletion.status, 404, "Deleted patient codes must not accept new session uploads");
   const deactivation = await request("/api/clinicians/" + clinicianUsername, {
     method: "PATCH", headers: { Authorization: adminAuthorization }
   });
