@@ -54,7 +54,7 @@ export class SessionManager {
   }
 
   setConsent(value = true) {
-    this.playerConsent = Boolean(value) && PsychGameConfig.dataCollectionEnabled;
+    this.playerConsent = !this.localSessionDeleted && Boolean(value) && PsychGameConfig.dataCollectionEnabled;
     this.tracker.setEnabled(this.playerConsent);
     if (this.playerConsent) {
       this.captureInterruptions();
@@ -163,6 +163,11 @@ export class SessionManager {
   deleteLocalSessionData() {
     // This removes only this session's browser copies; it cannot erase a remote upload.
     this.remoteUploadController?.abort();
+    this.playerConsent = false;
+    this.tracker.setEnabled(false);
+    this.tracker.events.length = 0;
+    this.interruptions = [];
+    this.context = null;
     this.localSessionDeleted = true;
     const sessionId = this.getSessionId();
     let deletedCurrent = false;
