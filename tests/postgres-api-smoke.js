@@ -286,8 +286,9 @@ try {
     method: "DELETE", headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
     body: JSON.stringify({ reason: "Approved integration test deletion" })
   });
-  assert.equal(deletePatientResponse.status, 200, await deletePatientResponse.text());
-  assert.equal((await deletePatientResponse.json()).deletedSessions, 1);
+  const deletePatientBody = await deletePatientResponse.json();
+  assert.equal(deletePatientResponse.status, 200, JSON.stringify(deletePatientBody));
+  assert.equal(deletePatientBody.deletedSessions, 1);
   const patientGone = await request("/api/patients?search=" + deletionPatientCode, { headers: { Authorization: adminAuthorization } });
   assert.equal((await patientGone.json()).patients.some(item => item.code === deletionPatientCode), false);
   const sessionGone = await request("/api/sessions/" + deletionSessionId, { headers: { Authorization: adminAuthorization } });
