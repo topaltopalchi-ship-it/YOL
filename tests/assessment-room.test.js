@@ -7,6 +7,7 @@ import { SpecialistReport } from "../game/src/psychology/SpecialistReport.js";
 import { BehaviorAnalyzer } from "../game/src/psychology/BehaviorAnalyzer.js";
 import { InteractionSystem } from "../game/src/interaction/InteractionSystem.js";
 import { SessionManager } from "../game/src/session/SessionManager.js";
+import { SpecialistPanel } from "../game/src/ui/SpecialistPanel.js";
 
 const roomNumbers = Object.keys(ASSESSMENT_ROOM_SPECS).map(Number).sort((a, b) => a - b);
 assert.deepEqual(roomNumbers, Array.from({ length: 20 }, (_, index) => index + 1));
@@ -32,6 +33,22 @@ globalThis.localStorage = {
   setItem(key, value) { this.values.set(key, String(value)); },
   removeItem(key) { this.values.delete(key); }
 };
+
+const specialistPanel = new SpecialistPanel({});
+specialistPanel.report = {
+  specialistReportEn: { title: "YOL Specialist Assessment Report", roomObservations: [], scopeLimitations: [] },
+  dataQuality: { observedRooms: ["ROOM_15"], missingRooms: [], note: "" },
+  assessmentRoomSummary: {
+    ROOM_15: {
+      inputModalityCounts: { keyboard: 1, mouse: 2, touch: 3, pen: 0, browserSmoke: 0, unknown: 4 },
+      responseInhibitionSummary: { interruptedTrialCount: 2, invalidatedTrialCount: 1 }
+    }
+  }
+};
+const specialistDashboard = specialistPanel.renderDashboard();
+assert.match(specialistDashboard, /Input modality/);
+assert.match(specialistDashboard, /K 1 · M 2 · T 3 · P 0 · \? 4/);
+assert.match(specialistDashboard, /2 \/ 1/, "Room 15 interruption and invalidation counts must be visible to clinicians");
 
 const scene = { add() {}, remove() {} };
 const tracker = { log(type, payload) { logged.push({ type, ...payload }); } };
