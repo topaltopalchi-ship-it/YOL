@@ -732,7 +732,7 @@ const omittedGoEvent = logged.find(event => event.roomId === "ROOM_15" && event.
 const omittedEvents = logged.map(event => event === omittedGoEvent ? { ...event, type: "ASSESSMENT_NO_RESPONSE", selectedOption: null, correct: false, responseType: "omitted_go_response", responseLatencyMs: null } : event);
 const omittedReport = SpecialistReport.build({ playerCode: "PLAYER-OMITTED", sessionId: "omitted-smoke", events: omittedEvents.map((event, eventIndex) => ({ ...event, eventIndex, elapsedMs: eventIndex * 100 })) });
 const room15Summary = omittedReport.assessmentRoomSummary.ROOM_15;
-assert.equal(room15Summary.withheldResponses, logged.filter(event => event.roomId === "ROOM_15" && event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding").length);
+assert.equal(room15Summary.withheldResponses, logged.filter(event => event.roomId === "ROOM_15" && event.type === "ASSESSMENT_NO_RESPONSE" && ((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length);
 assert.equal(room15Summary.omittedResponses, 1);
 assert.equal(omittedReport.specialistReportEn.crossRoomSummary.withheldResponses, correctWithholdingCount);
 assert.equal(omittedReport.specialistReportEn.crossRoomSummary.omittedResponses, 1);
