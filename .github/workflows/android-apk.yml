@@ -51,6 +51,9 @@ jobs:
         run: npm run build
         env:
           CAPACITOR_BUILD: "true"
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://yol-api.tabrizlialtay.workers.dev' }}
+          # Keep remote behavioral-data upload disabled until the consent and token review is complete.
+          VITE_DATA_UPLOAD_ENABLED: "false"
 
       - name: Create Android project
         run: npx cap add android
