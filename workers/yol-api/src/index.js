@@ -1,4 +1,5 @@
 import { query, withTransaction } from "./db.js";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { WorkerAuthService } from "./auth.js";
 
 const JSON_HEADERS = {
@@ -346,6 +347,86 @@ export default {
         return json(200, { patient: result }, origin);
       } catch (error) {
         return authFailure(error, "Patient assignment storage is unavailable", origin);
+      }
+    }
+
+    if (url.pathname === "/api/session-upload-grants" && request.method === "POST") {
+      let body;
+      try { body = await readJson(request, 5000); }
+      catch (error) { return authFailure(error, "Invalid upload grant request", origin); }
+
+      try {
+        const actor = await auth.authenticate(request);
+        if (!actor) return json(401, { error: "Unauthorized" }, origin);
+        // Deliberately restrict issuance to assigned clinicians. Admin-wide issuance
+        // is not enabled until a separately audited workflow is approved.
+        if (actor.role !== "clinician") {
+          return json(403, { error: "Assigned clinician role required" }, origin);
+        }
+
+        const patientCode = String(body.patientCode || "").trim().toUpperCase();
+        const sessionId = String(body.sessionId || "").trim();
+        if (!/^[A-Z0-9_-]{4,64}$/.test(patientCode)) {
+          return json(400, { error: "Invalid patient code" }, origin);
+        }
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
+          return json(400, { error: "Invalid session ID" }, origin);
+        }
+        if (body.consentExpected !== true) {
+          return json(400, { error: "Explicit upload consent is required before grant issuance" }, origin);
+        }
+
+        const grant = randomBytes(32).toString("base64url");
+        const tokenHash = createHash("sha256").update(grant).digest("hex");
+        const grantId = randomUUID();
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+        await withTransaction(env, async client => {
+          const clinician = await client.query(
+            "SELECT username FROM clinicians WHERE username = $1 AND active = true AND role = 'clinician' FOR SHARE",
+            [actor.username]);
+          if (!clinician.rowCount) {
+            const error = new Error("Active clinician account required");
+            error.status = 403;
+            throw error;
+          }
+          const patient = await client.query(
+            "SELECT code FROM patients WHERE code = $1 FOR KEY SHARE", [patientCode]);
+          if (!patient.rowCount) {
+            const error = new Error("Patient not found");
+            error.status = 404;
+            throw error;
+          }
+          const assignment = await client.query(
+            "SELECT 1 FROM patient_assignments WHERE patient_code = $1 AND clinician_username = $2 FOR KEY SHARE",
+            [patientCode, actor.username]);
+          if (!assignment.rowCount) {
+            const error = new Error("Patient is not assigned to this clinician");
+            error.status = 403;
+            throw error;
+          }
+          await client.query(
+            `UPDATE session_upload_grants
+             SET revoked_at = now()
+             WHERE session_id = $1 AND consumed_at IS NULL
+               AND revoked_at IS NULL AND expires_at <= now()`,
+            [sessionId]);
+          await client.query(
+            `INSERT INTO session_upload_grants
+              (id, token_hash, patient_code, session_id, issued_to_username, created_at, expires_at, consent_expected)
+             VALUES ($1,$2,$3,$4,$5,now(),$6,true)`,
+            [grantId, tokenHash, patientCode, sessionId, actor.username, expiresAt]);
+          await auth.recordAuditWithClient(client, "SESSION_UPLOAD_GRANT_ISSUED",
+            actor.username, grantId, request, { patientCode, sessionId, expiresAt: expiresAt.toISOString() });
+        });
+        return json(201, {
+          ok: true, grant, grantId, patientCode, sessionId,
+          expiresAt: expiresAt.toISOString()
+        }, origin);
+      } catch (error) {
+        if (error?.code === "23505") {
+          return json(409, { error: "An active grant already exists for this session" }, origin);
+        }
+        return authFailure(error, "Upload grant issuance failed", origin);
       }
     }
 
