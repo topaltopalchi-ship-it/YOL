@@ -1,6 +1,6 @@
 # YOL Worker API parity and migration gate
 
-Status: all 14 HTTP route handlers are present in source, and CI source-contract checks plus Node compatibility tests pass. A Cloudflare integration bot reported **“Deployment successful”** for Worker `yol-api` at commit `08a2cb95edeb79f0c53a8a8b81449357b98b5623` on 2026-12-30, linking to a production build. This confirms a deployment-pipeline report only; it does **not** establish that the public endpoint is healthy, that Hyperdrive targets the intended YOL database, that secrets and CORS are correct, or that the routes work in the live Worker runtime. The Worker remains **not production-ready** pending those checks.
+Status: all 15 HTTP route handlers are present in source. CI source-contract, Node compatibility, PostgreSQL transaction, Worker API deletion/rollback, and browser smoke checks pass on the current PR head; live Cloudflare/Hyperdrive operation and production configuration remain unverified. A Cloudflare integration bot reported **“Deployment successful”** for Worker `yol-api` at commit `08a2cb95edeb79f0c53a8a8b81449357b98b5623` on 2026-12-30, linking to a production build. This confirms a deployment-pipeline report only; it does **not** establish that the public endpoint is healthy, that Hyperdrive targets the intended YOL database, that secrets and CORS are correct, or that the routes work in the live Worker runtime. The Worker remains **not production-ready** pending those checks.
 
 ## Verified architecture
 
@@ -13,7 +13,7 @@ Status: all 14 HTTP route handlers are present in source, and CI source-contract
 
 ## Route implementation status
 
-All 14 route handlers are present in `workers/yol-api/src/index.js`:
+All 15 route handlers are present in `workers/yol-api/src/index.js`:
 
 | Route | Source implementation |
 |---|---|
@@ -28,6 +28,7 @@ All 14 route handlers are present in `workers/yol-api/src/index.js`:
 | POST /api/sessions | Author-token protected report ingestion and retention cap |
 | GET /api/sessions | Authenticated list with clinician assignment filtering |
 | GET /api/sessions/:id | Authenticated detail with assignment-aware access |
+| DELETE /api/sessions/:id | Admin-only deletion with required reason and transactional request/completion audit events |
 | POST /api/patients | Authenticated patient creation |
 | GET /api/patients | Authenticated, assignment-aware patient list |
 | PATCH /api/patients/:code/assignment | Admin-only assignment management |
@@ -45,22 +46,20 @@ Source presence does not establish runtime parity. The route-contract test check
 - Request body size limits and generic server errors.
 - Cloudflare Rate Limiting bindings fail closed when unavailable. These limits are approximate per Cloudflare location, not strict global counters.
 
-## Source-audit findings (2026-12-30)
+## Source-audit findings and current disposition (2026-12-30)
 
-The following issues were confirmed by reading the current Worker source. They are not covered by the passing route-contract and deletion-rollback tests and must be addressed before real patient data:
+- **Audit atomicity:** the earlier Worker and Node PostgreSQL audit-atomicity gaps have been fixed in source for account bootstrap/creation, login/logout, clinician deactivation, patient creation/assignment, and session deletion. PostgreSQL/Worker failure-injection tests verify rollback when audit insertion fails; the current PR validation workflow passed. This is CI evidence against the test database, not proof of live production behavior. The Node JSON-file adapter still does not provide cross-file transactional guarantees and is not the documented production storage mode.
+- **RLS migration:** migration `server/migrations/002_enable_rls.sql` enables RLS on all six tables and conditionally revokes table privileges from Supabase `anon` and `authenticated` roles. CI validates those migration effects. The actual production connection role, table ownership, `BYPASSRLS`/superuser status, and effective grants remain deployment-specific and must be independently verified.
+- **Runtime evidence:** passing Node-based Worker smoke tests and Wrangler config checks do not prove live Hyperdrive connectivity, Cloudflare runtime CPU headroom, correct secret binding, or the behavior of the deployed Worker endpoint.
 
-- **Audit atomicity gap:** patient creation and patient-assignment changes commit their data transaction before writing the corresponding audit event. Account creation/deactivation and login/logout also write audit records separately from the primary operation. If the audit insert fails, the API can return an error after the primary change has already committed, leaving an incomplete audit trail. Move each security-relevant mutation and its audit insert into one database transaction and add rollback/failure-injection tests.
-- **RLS evidence gap:** the checked-in migration `server/migrations/001_initial_postgres.sql` creates the six tables but does not enable RLS or define grants/policies. Documentation says RLS is enabled in the live Supabase project; that live configuration has not been verified from repository evidence. Export and review the actual project policies/grants and confirm the API database role's effective privileges before production use.
-- **Runtime evidence gap:** passing Node-based Worker smoke tests and Wrangler config checks do not prove live Hyperdrive connectivity, Cloudflare runtime CPU headroom, correct secret binding, or per-clinician isolation in the deployed Worker.
-
-These are explicit release blockers, not claims that an exploit has been demonstrated.
+These remaining deployment and runtime gaps are explicit release blockers, not claims that an exploit has been demonstrated.
 
 ## Remaining release blockers
 
 1. Verify that the existing Hyperdrive ID in `wrangler.jsonc` belongs to the intended YOL Supabase project; replace it only if it does not. Verify connectivity and database role privileges.
 2. Configure `ADMIN_TOKEN`, `AUTHOR_TOKEN`, and exact `CORS_ORIGIN` as Cloudflare secrets/variables. Use independent random tokens; never paste credentials into chat or commit them.
 3. Review the Hyperdrive database role's grants and RLS behavior; do not assume RLS alone constrains a privileged database role.
-4. Run Worker runtime integration tests against synthetic data for all 14 routes, login/logout, roles, patient assignment isolation, token handling, request limits, concurrency, and database failures.
+4. Run Worker runtime integration tests against synthetic data for all 15 routes, login/logout, roles, patient assignment isolation, token handling, request limits, concurrency, and database failures.
 5. Measure scrypt CPU cost on the actual Cloudflare plan. Passing Node compatibility tests does not prove Worker CPU headroom.
 6. Verify Hyperdrive connection pooling and PostgreSQL driver behavior in the Cloudflare runtime.
 7. Complete consent, privacy, retention/deletion, backup/restore, access logging, and incident-response review.
