@@ -43,6 +43,10 @@ jobs:
         run: npm run build
         env:
           CAPACITOR_BUILD: "true"
+          VITE_YOL_OFFLINE_ANDROID: "true"
+          VITE_DATA_UPLOAD_ENABLED: "false"
+          VITE_API_URL: ""
+          VITE_AUTHOR_TOKEN: ""
 
       - name: Create Android project
         run: npx cap add android
