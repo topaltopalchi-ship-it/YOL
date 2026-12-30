@@ -399,6 +399,9 @@ const interruptedReport = SpecialistReport.build({
   sessionId: "room15-interrupted",
   events: [
     { type: "ROOM_ENTER", roomId: "ROOM_15" },
+    { type: "OBJECT_INTERACTION", roomId: "ROOM_15", objectId: "ASSESSMENT_OPTION_A", inputModality: "keyboard" },
+    { type: "OBJECT_INTERACTION", roomId: "ROOM_15", objectId: "ASSESSMENT_OPTION_B", inputModality: "mouse" },
+    { type: "OBJECT_INTERACTION", roomId: "ROOM_15", objectId: "ASSESSMENT_OPTION_C", inputModality: "touch" },
     { type: "ASSESSMENT_TRIAL_STARTED", roomId: "ROOM_15", trialIndex: 1, responseInhibitionTrialType: "stop" },
     { type: "ASSESSMENT_TRIAL_INTERRUPTED", roomId: "ROOM_15", trialIndex: 1, interruptionReason: "document_hidden" },
     { type: "ASSESSMENT_TRIAL_INVALIDATED", roomId: "ROOM_15", trialIndex: 1, invalidationReason: "visibility_interruption" }
@@ -406,6 +409,7 @@ const interruptedReport = SpecialistReport.build({
 });
 assert.equal(interruptedReport.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.interruptedTrialCount, 1);
 assert.equal(interruptedReport.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.invalidatedTrialCount, 1);
+assert.deepEqual(interruptedReport.assessmentRoomSummary.ROOM_15.inputModalityCounts, { keyboard: 1, mouse: 1, touch: 1, pen: 0, browserSmoke: 0, unknown: 0 });
 
 const room18SeedA = new AssessmentRoom(scene, tracker, 18, { seed: "DIVIDED-ATTENTION-SEED" });
 const room18SeedB = new AssessmentRoom(scene, tracker, 18, { seed: "DIVIDED-ATTENTION-SEED" });
