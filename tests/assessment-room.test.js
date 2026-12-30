@@ -1218,6 +1218,34 @@ assert.equal(
 );
 
 
+// Room 15 event metadata must survive local browser-session persistence.
+const localPersistenceSession = new SessionManager();
+localPersistenceSession.playerConsent = true;
+localPersistenceSession.tracker.setEnabled(true);
+localPersistenceSession.tracker.log("OBJECT_INTERACTION", {
+  roomId: "ROOM_15", taskVersion: "1.31.0", inputModality: "touch"
+});
+localPersistenceSession.tracker.log("ASSESSMENT_TRIAL_INTERRUPTED", {
+  roomId: "ROOM_15", interruptionReason: "document_hidden", elapsedTrialMs: 420
+});
+localPersistenceSession.tracker.log("ASSESSMENT_TRIAL_INVALIDATED", {
+  roomId: "ROOM_15", invalidationReason: "visibility_interruption", interruptionDurationMs: 830
+});
+const localStoredSession = JSON.parse(localStorage.getItem(localPersistenceSession.storageKey));
+assert.deepEqual(
+  localStoredSession.events.map(({ type, roomId, taskVersion, inputModality, interruptionReason, invalidationReason, interruptionDurationMs }) =>
+    ({ type, roomId, taskVersion, inputModality, interruptionReason, invalidationReason, interruptionDurationMs })),
+  [
+    { type: "OBJECT_INTERACTION", roomId: "ROOM_15", taskVersion: "1.31.0", inputModality: "touch", interruptionReason: undefined, invalidationReason: undefined, interruptionDurationMs: undefined },
+    { type: "ASSESSMENT_TRIAL_INTERRUPTED", roomId: "ROOM_15", taskVersion: undefined, inputModality: undefined, interruptionReason: "document_hidden", invalidationReason: undefined, interruptionDurationMs: undefined },
+    { type: "ASSESSMENT_TRIAL_INVALIDATED", roomId: "ROOM_15", taskVersion: undefined, inputModality: undefined, interruptionReason: undefined, invalidationReason: "visibility_interruption", interruptionDurationMs: 830 }
+  ],
+  "Room 15 modality and interruption fields must survive localStorage serialization"
+);
+const localHistory = JSON.parse(localStorage.getItem("yol_local_sessions_v1"));
+assert.ok(localHistory.some(entry => entry.sessionId === localPersistenceSession.getSessionId() && entry.events.length === 3),
+  "Room 15 event metadata must also survive local session history persistence");
+
 // Consent revocation must abort an active remote session transfer immediately.
 const consentSession = new SessionManager();
 consentSession.playerConsent = true;
