@@ -397,6 +397,9 @@ const server = http.createServer(async (req, res) => {
           console.error(error.message);
           return send(res, 500, { error: "Stored session data is unavailable; no data was overwritten" });
         }
+        if (storage && error?.status === 404) {
+          return send(res, 404, { error: "Patient not found" });
+        }
         if (storage) {
           console.error("PostgreSQL session write failed:", error);
           return send(res, 500, { error: "Session storage is unavailable" });
