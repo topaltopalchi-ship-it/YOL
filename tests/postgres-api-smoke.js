@@ -10,8 +10,10 @@ const clinicianUsername = "pgapi-clinician-" + suffix.toLowerCase();
 const secondClinicianUsername = "pgapi-clinician-b-" + suffix.toLowerCase();
 const patientCode = "PG-" + suffix;
 const secondPatientCode = "PG-B-" + suffix;
+const deletionPatientCode = "PG-D-" + suffix;
 const sessionId = "pg-api-session-" + suffix;
 const secondSessionId = "pg-api-session-b-" + suffix;
+const deletionSessionId = "pg-api-session-d-" + suffix;
 const bootstrapToken = "pg-api-bootstrap-" + randomUUID();
 const authorToken = "pg-api-author-" + randomUUID();
 const pgHost = process.env.PGHOST || "127.0.0.1";
@@ -251,6 +253,44 @@ try {
   const deniedReport = await request("/api/sessions/" + sessionId, { headers: { Authorization: clinicianAuthorization } });
   assert.equal(deniedReport.status, 404);
 
+  const deletePatientCreate = await request("/api/patients", {
+    method: "POST",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ code: deletionPatientCode, name: "Patient-wide deletion integration test" })
+  });
+  assert.equal(deletePatientCreate.status, 201);
+  const deletePatientSession = await request("/api/sessions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + authorToken, "Content-Type": "application/json" },
+    body: JSON.stringify({ completed: true, report: { sessionId: deletionSessionId, playerCode: deletionPatientCode, events: [] } })
+  });
+  assert.equal(deletePatientSession.status, 201);
+  const deletePatientAssign = await request("/api/patients/" + deletionPatientCode + "/assignment", {
+    method: "PATCH",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ username: clinicianUsername, assigned: true })
+  });
+  assert.equal(deletePatientAssign.status, 200);
+  const clinicianDeleteDenied = await request("/api/patients/" + deletionPatientCode, {
+    method: "DELETE", headers: { Authorization: clinicianAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ reason: "Clinician denied" })
+  });
+  assert.equal(clinicianDeleteDenied.status, 403);
+  const shortReasonDenied = await request("/api/patients/" + deletionPatientCode, {
+    method: "DELETE", headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ reason: "short" })
+  });
+  assert.equal(shortReasonDenied.status, 400);
+  const deletePatientResponse = await request("/api/patients/" + deletionPatientCode, {
+    method: "DELETE", headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ reason: "Approved integration test deletion" })
+  });
+  assert.equal(deletePatientResponse.status, 200, await deletePatientResponse.text());
+  assert.equal((await deletePatientResponse.json()).deletedSessions, 1);
+  const patientGone = await request("/api/patients?search=" + deletionPatientCode, { headers: { Authorization: adminAuthorization } });
+  assert.equal((await patientGone.json()).patients.some(item => item.code === deletionPatientCode), false);
+  const sessionGone = await request("/api/sessions/" + deletionSessionId, { headers: { Authorization: adminAuthorization } });
+  assert.equal(sessionGone.status, 404);
   const deactivation = await request("/api/clinicians/" + clinicianUsername, {
     method: "PATCH", headers: { Authorization: adminAuthorization }
   });
@@ -277,8 +317,8 @@ try {
   const pool = new Pool({ host: pgHost, port: pgPort, user: pgUser, password: pgPassword, database: pgDatabase });
   try {
     await pool.query("DELETE FROM audit_log WHERE actor = ANY($1::text[]) OR target = ANY($1::text[])", [[adminUsername, clinicianUsername, secondClinicianUsername, "bootstrap"]]);
-    await pool.query("DELETE FROM assessment_sessions WHERE id = ANY($1::text[])", [[sessionId, secondSessionId]]);
-    await pool.query("DELETE FROM patients WHERE code = ANY($1::text[])", [[patientCode, secondPatientCode]]);
+    await pool.query("DELETE FROM assessment_sessions WHERE id = ANY($1::text[])", [[sessionId, secondSessionId, deletionSessionId]]);
+    await pool.query("DELETE FROM patients WHERE code = ANY($1::text[])", [[patientCode, secondPatientCode, deletionPatientCode]]);
     await pool.query("DELETE FROM auth_sessions WHERE username = ANY($1::text[])", [[adminUsername, clinicianUsername, secondClinicianUsername]]);
     await pool.query("DELETE FROM clinicians WHERE username = ANY($1::text[])", [[adminUsername, clinicianUsername, secondClinicianUsername]]);
   } finally {
