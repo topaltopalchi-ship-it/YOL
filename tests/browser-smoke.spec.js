@@ -405,6 +405,24 @@ test("specialist signs in with an individual server account and reads a remote r
   expect(printAfter.open).toEqual(printState.initial);
   expect(printAfter.printClass).toBe(false);
   await expect(page.locator("#reportCard")).toContainText("نمونه اولیه؛ صرفاً توصیفی");
+  await page.evaluate(() => {
+    window.__yolSharedPayload = null;
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async payload => { window.__yolSharedPayload = payload.text; }
+    });
+  });
+  page.once("dialog", async dialog => {
+    expect(dialog.message()).toContain("اطلاعات حساس");
+    await dialog.accept();
+  });
+  await page.locator("#reportCard #shareReport").click();
+  const sharedPayload = await page.evaluate(() => window.__yolSharedPayload);
+  expect(sharedPayload).toContain("شناسه پرونده، شناسه جلسه، زمان دقیق و مشخصات دستگاه حذف شده‌اند");
+  expect(sharedPayload).not.toContain("P-90001");
+  expect(sharedPayload).not.toContain("REMOTE-SESSION-01");
+  expect(sharedPayload).not.toContain("2026-12-22T10:00:00.000Z");
+
   const jsonDownloadPromise = page.waitForEvent("download");
   page.once("dialog", async dialog => {
     expect(dialog.message()).toContain("اطلاعات حساس");
