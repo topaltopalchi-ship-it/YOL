@@ -718,8 +718,8 @@ assert.equal(partialReport.assessmentRoomSummary.ROOM_05.dataSufficiency.missing
 assert.equal(partialReport.assessmentRoomSummary.ROOM_05.completionStatus, "incomplete");
 assert.ok(partialReport.specialistReportFa.specialistReviewGuide.rooms.find(entry => entry.roomId === "ROOM_05").observations.some(text => /کفایت داده ناقص/.test(text)));
 assert.equal(partialReport.specialistReportEn.crossRoomSummary.roomsWithSufficientDataCount, 0);
-const correctWithholdingCount = logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding").length;
-const omissionCount = logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType !== "correct_withholding").length;
+const correctWithholdingCount = logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && ((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length;
+const omissionCount = logged.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && !((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length;
 assert.equal(correctWithholdingCount, 27);
 assert.equal(omissionCount, 0);
 assert.equal(report.specialistReportEn.crossRoomSummary.withheldResponses, correctWithholdingCount);
@@ -822,6 +822,7 @@ assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goTr
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopTrialCount, 10);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.goHitCount, 20);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.successfulStopCount, 10);
+assert.equal(report.assessmentRoomSummary.ROOM_15.withheldResponses, 10);
 assert.equal(report.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.actualStopSignalDelayCount, 10, "actual SSD must be counted once per stop trial");
 const preCueReport = SpecialistReport.build({ events: preCueEvents });
 assert.equal(preCueReport.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.stopResponseBeforeCueCount, 1);
