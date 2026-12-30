@@ -10,6 +10,21 @@ import { SessionManager } from "../game/src/session/SessionManager.js";
 
 const roomNumbers = Object.keys(ASSESSMENT_ROOM_SPECS).map(Number).sort((a, b) => a - b);
 assert.deepEqual(roomNumbers, Array.from({ length: 20 }, (_, index) => index + 1));
+
+const room1InstrumentationEvents = [];
+const room1InstrumentationTracker = { log(type, payload) { room1InstrumentationEvents.push({ type, ...payload }); } };
+const room1Instrumentation = new AssessmentRoom(scene, room1InstrumentationTracker, 1, { seed: "room-01-event-contract" });
+room1Instrumentation.start();
+for (let trialIndex = 1; trialIndex < room1Instrumentation.trialCount; trialIndex += 1) {
+  room1Instrumentation.trialIndex = trialIndex;
+  room1Instrumentation.beginTrial();
+}
+const room1StartedEvents = room1InstrumentationEvents.filter(event => event.type === "ASSESSMENT_TRIAL_STARTED");
+assert.equal(room1StartedEvents.length, 20, "Room 01 must emit one started event for every planned trial");
+assert.ok(room1StartedEvents.every(event =>
+  event.responseSelectionTrialType === (event.rule === "NO_GO" ? "target_absent" : "target_present") &&
+  event.targetPresent === (event.rule !== "NO_GO")
+), "Room 01 trial events must explicitly identify target-present and target-absent trials");
 assert.deepEqual(Object.keys(ROOM_ENVIRONMENT_THEMES).map(Number).sort((a, b) => a - b), roomNumbers, "each assessment room must have its own visual environment theme");
 
 const logged = [];
@@ -155,7 +170,7 @@ for (let roomNumber = 1; roomNumber <= 20; roomNumber += 1) {
     const optionUnknown = room.objects.ASSESSMENT_OPTION_UNKNOWN.position;
     assert.ok(Math.abs(optionA.x) <= 0.6 && Math.abs(optionB.x) <= 0.6 && Math.abs(optionC.x) <= 0.6 && Math.abs(optionUnknown.x) <= 0.6, "Room 01 mobile options must fit within the portrait screen width");
     assert.notEqual(optionA.y, optionC.y, "Room 01 mobile options must use two visible rows");
-    assert.equal(room.taskVersion, "1.27.0");
+    assert.equal(room.taskVersion, "1.31.0");
     assert.equal(room.responseSelectionSchedule.length, 20);
     assert.equal(room.responseSelectionSchedule.filter(trial => trial.noGo).length, 5);
     assert.equal(room.responseSelectionSchedule.filter(trial => !trial.noGo).length, 15);
