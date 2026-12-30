@@ -53,3 +53,30 @@ No room should be described as a professional psychological test or diagnostic m
 - Do not merge this branch into the default branch without explicit approval.
 - Do not modify the existing Android packaging, patient/session persistence, or backend in this audit.
 - Do not add therapy, coaching, treatment, or training flows.
+
+
+## Room 01 / Room 15 separation — implementation acceptance criteria
+
+The current source confirms that both rooms present an immediate target-present/target-absent (go/no-go) decision. Room 15's different trial ratio and a shorter withholding deadline do not create a distinct stopping paradigm.
+
+### Room 01 — retain as immediate go/no-go prototype
+- The target is either present from the start of the trial or absent for the full trial.
+- Participants respond to target-present trials and withhold on target-absent trials.
+- Log target presence, response, omission/commission classification, stimulus onset and response-window end.
+- Do not describe this room as a stop-signal task.
+
+### Room 15 — proposed delayed stop-cue prototype
+- Every trial begins with a visible go stimulus and the same go response mapping.
+- On a prespecified subset of go trials, a separate stop cue appears only after a measured stop-signal delay (SSD) from go-stimulus onset.
+- A response before or after stop-cue onset on a stop trial is recorded as a failed stop; withholding through the defined response window is recorded as successful stopping.
+- Go trials remain necessary to estimate baseline go-response performance and omissions.
+- Log planned and actual go-stimulus onset, planned and actual stop-cue onset, SSD, response time, whether the response preceded or followed the stop cue, missed responses, interruptions, device/input modality, and task version.
+- Keep the stop cue visually and semantically distinct from the go stimulus; do not encode stop trials as a dark cue present from trial onset.
+- If an adaptive SSD staircase is used, log every SSD update and its rule. Do not calculate or display SSRT until the trial count, response distribution, trigger failures, go omissions, and integration-method assumptions meet a prespecified analysis protocol.
+- A short pilot with the current 30-trial design is not enough to claim a reliable SSRT. Until an adequately powered protocol and independent psychometric validation exist, report only transparent descriptive trial counts and response timing; do not infer a disorder or individual inhibitory-control deficit.
+
+### Release and regression gates
+- Add tests proving the stop cue occurs after the go stimulus, that early and late stop-trial responses are both failed stops, that withholding is counted only after the complete stop window, and that go-trial omissions remain distinct.
+- Add browser-level checks for cue visibility and timing under supported desktop/mobile conditions; record timing limitations caused by display refresh, browser scheduling, and input device.
+- Increment Room 15's task version when the event contract changes. Preserve historical reports by version; do not silently reinterpret old Room 15 go/no-go sessions as stop-signal observations.
+- Keep Room 01 and Room 15 names and report labels explicit about their different paradigms.
