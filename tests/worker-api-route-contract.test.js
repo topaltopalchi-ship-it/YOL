@@ -42,6 +42,8 @@ assert.ok(source.includes('url.pathname.startsWith("/api/patients/") && request.
   "Missing DELETE /api/patients/:code");
 assert.ok(source.includes("PATIENT_DATA_DELETE_REQUESTED") && source.includes("PATIENT_DATA_DELETED"),
   "Patient-wide deletion must be audited before and after deletion");
+assert.ok(source.includes("hashtextextended($1, 0)") && source.includes("FOR KEY SHARE"),
+  "Worker session ingestion and patient deletion must share a per-patient transaction lock");
 assert.ok(storageSource.includes("deletePatientDataWithAudit"),
   "Node PostgreSQL storage must expose transactional patient-wide deletion");
 assert.ok(source.includes("env.AUTHOR_TOKEN"), "Session ingestion must require AUTHOR_TOKEN");
