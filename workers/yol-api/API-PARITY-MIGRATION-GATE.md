@@ -80,12 +80,13 @@ Do not deploy the Worker for app traffic until the Hyperdrive ID, secrets, runti
 
 A Wrangler dry run is not a substitute for a live Hyperdrive integration test.
 
-## Node PostgreSQL adapter parity finding (2026-12-30)
+## Node PostgreSQL adapter parity finding — resolved in source and CI (2026-12-30)
 
-A follow-up source review of the Node PostgreSQL path found that the audit-atomicity blocker also remains in the Node implementation; the Worker fixes do not close this separate path:
+The Node PostgreSQL auth/audit atomicity gap identified earlier has been addressed on this branch:
 
-- `server/postgres-auth.js` calls account creation / bootstrap, auth-session creation or removal, and clinician deactivation through storage methods, then calls `recordAudit()` separately. The underlying `server/storage/postgres.js` methods each commit their own transaction (or issue a standalone query). An audit insert failure can therefore leave the primary account/session change committed without its corresponding audit event.
-- Patient creation and assignment in the Node PostgreSQL route already use `createPatientWithAudit()` and `assignPatientWithAudit()`, which insert the audit event in the same transaction. This closes those two Node PostgreSQL mutation paths, but does not close account, login, logout, or deactivation paths.
-- The current `tests/server-smoke.js` exercises the default JSON storage path. Its two-clinician isolation checks do not prove the PostgreSQL transaction behavior. A PostgreSQL-backed failure-injection test is still required for the remaining auth/account operations.
+- `server/storage/postgres.js` now provides transaction-scoped methods for initial-admin bootstrap, account creation, clinician deactivation, login-session creation, and logout-session removal, each inserting its audit event in the same transaction.
+- `server/postgres-auth.js` uses those transaction-scoped methods rather than issuing a separate audit write after the mutation.
+- `tests/postgres-storage.test.js` injects audit-trigger failures and verifies rollback for initial-admin bootstrap, account creation, login, logout, and clinician deactivation.
+- The full PR validation workflow completed successfully on commit `3fac414081e80fc52e48a4f19a90d3180bfe2bec` (workflow run `52692577245`), including PostgreSQL storage tests. Browser Smoke Tests also completed successfully (run `52692577077`).
 
-Do not mark Node API audit atomicity complete until the PostgreSQL auth storage methods and failure-injection tests cover bootstrap/account creation, successful login, logout, and clinician deactivation. The existing JSON storage path has different persistence semantics and must not be used as evidence for PostgreSQL transaction guarantees.
+This closes the source-level and CI-tested Node PostgreSQL audit-atomicity gap for those listed operations. It does not establish production database configuration, live-host behavior, JSON-file storage atomicity, backup lifecycle, or independent security review. The JSON adapter remains a prototype/local mode and must not be treated as evidence of PostgreSQL transaction guarantees.
