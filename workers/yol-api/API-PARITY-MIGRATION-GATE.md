@@ -25,7 +25,7 @@ All 16 route handlers are present in `workers/yol-api/src/index.js`:
 | GET /api/clinicians | Admin-only list |
 | PATCH /api/clinicians/:username | Admin-only deactivation |
 | GET /api/audit | Admin-only audit list |
-| POST /api/sessions | Author-token protected report ingestion and retention cap | Session uploads require an existing patient and share a per-patient advisory transaction lock with patient deletion to prevent post-deletion resurrection.
+| POST /api/sessions | Author-token protected report ingestion; requires an existing patient and shares a per-patient transaction lock with deletion to prevent post-deletion resurrection |
 | GET /api/sessions | Authenticated list with clinician assignment filtering |
 | GET /api/sessions/:id | Authenticated detail with assignment-aware access |
 | DELETE /api/sessions/:id | Admin-only deletion with required reason and transactional request/completion audit events |
