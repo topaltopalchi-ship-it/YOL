@@ -42,7 +42,7 @@ export class PlayerController {
         // avoids dead clicks caused by tiny props / imperfect raycasts.
         const target = document.getElementById("pg-target");
         if (target && target.style.display !== "none" && window.psychGame?.interact) {
-          window.psychGame.interact();
+          window.psychGame.interact({ source: "MOUSE_CENTER_FALLBACK", inputModality: "mouse" });
           return;
         }
       }
