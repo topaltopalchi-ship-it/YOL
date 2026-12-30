@@ -82,6 +82,7 @@ try {
   await pool.query("CREATE FUNCTION " + patientDeleteFunction + "() RETURNS trigger LANGUAGE plpgsql AS $yoltest$ BEGIN RAISE EXCEPTION 'intentional patient deletion audit failure'; END $yoltest$");
   await pool.query("CREATE TRIGGER " + patientDeleteTrigger + " BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION " + patientDeleteFunction + "()");
   patientDeleteTriggerCreated = true;
+  assert.equal((await storage.getPatient(patientCode))?.code, patientCode, "Patient fixture must exist before deletion");
   const failedPatientDeletion = await storage.deletePatientDataWithAudit(patientCode, {
     actor: admin, requestIp: "127.0.0.1", reason: "Patient deletion rollback test"
   }).then(() => null, error => error);
