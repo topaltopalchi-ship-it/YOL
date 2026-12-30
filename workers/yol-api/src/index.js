@@ -405,6 +405,12 @@ export default {
             throw error;
           }
           await client.query(
+            `UPDATE session_upload_grants
+             SET revoked_at = now()
+             WHERE session_id = $1 AND consumed_at IS NULL
+               AND revoked_at IS NULL AND expires_at <= now()`,
+            [sessionId]);
+          await client.query(
             `INSERT INTO session_upload_grants
               (id, token_hash, patient_code, session_id, issued_to_username, created_at, expires_at, consent_expected)
              VALUES ($1,$2,$3,$4,$5,now(),$6,true)`,
