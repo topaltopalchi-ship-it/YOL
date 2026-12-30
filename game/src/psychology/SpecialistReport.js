@@ -675,8 +675,8 @@ export class SpecialistReport {
         taskVersion: entry?.taskVersion ?? null,
         trialOutcomes: outcomes.length,
         responseCount: responses.length,
-        withheldResponses: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.correct === true).length,
-        omittedResponses: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && (event.responseType !== "correct_withholding" || event.correct !== true)).length,
+        withheldResponses: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && ((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length,
+        omittedResponses: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && !((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length,
         noResponseEventCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length,
         omittedGoResponseCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_go_response").length,
         unscoredTimeoutCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_response_timeout" && event.correct == null).length,
@@ -714,8 +714,8 @@ export class SpecialistReport {
       correctResponses: scoredAssessmentOutcomes.filter(event => event.correct).length,
       incorrectResponses: scoredAssessmentOutcomes.filter(event => event.correct === false).length,
       unscoredOutcomes: allAssessmentOutcomes.filter(event => event.correct === null || event.correct === undefined).length,
-      withheldResponses: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.correct === true).length,
-      omittedResponses: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && (event.responseType !== "correct_withholding" || event.correct !== true)).length,
+      withheldResponses: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && ((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length,
+      omittedResponses: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && !((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length,
       noResponseEventCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE").length,
       omittedGoResponseCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_go_response").length,
       unscoredTimeoutCount: events.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "omitted_response_timeout" && event.correct == null).length,
@@ -810,7 +810,7 @@ export class SpecialistReport {
             ? `در ${room.trialOutcomes} نوبت: ${room.correctResponses} پاسخ درست، ${room.incorrectResponses} پاسخ نادرست، ${room.unscoredResponses} بدون نمره.`
             : `Across ${room.trialOutcomes} trials: ${room.correctResponses} correct, ${room.incorrectResponses} incorrect, ${room.unscoredResponses} unscored.`);
         }
-        if (room.withheldResponses) observations.push(fa ? `خودداری از پاسخ در نوبت‌های بدون هدف: ${room.withheldResponses}` : `Withheld responses on no-target trials: ${room.withheldResponses}`);
+        if (room.withheldResponses) observations.push(roomId === "ROOM_15" ? (fa ? `خودداری موفق پس از علامت توقف: ${room.withheldResponses}` : `Successful stop-signal withholding: ${room.withheldResponses}`) : (fa ? `خودداری از پاسخ در نوبت‌های بدون هدف: ${room.withheldResponses}` : `Withheld responses on no-target trials: ${room.withheldResponses}`));
         if (room.omittedResponses) observations.push(fa ? `پاسخ ثبت‌نشده (حذف یا پایان زمان): ${room.omittedResponses}` : `No response recorded (omission or timeout): ${room.omittedResponses}`);
         if (room.recheckCount) observations.push(fa ? `تعداد بازبینی اطلاعات: ${room.recheckCount}` : `Information rechecks: ${room.recheckCount}`);
         if (room.prematureResponseCount) observations.push(fa ? `پاسخ‌های زودهنگام: ${room.prematureResponseCount}` : `Premature responses: ${room.prematureResponseCount}`);
