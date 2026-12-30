@@ -14,6 +14,7 @@ assert.deepEqual(Object.keys(ROOM_ENVIRONMENT_THEMES).map(Number).sort((a, b) =>
 
 const logged = [];
 const dispatched = [];
+const windowListeners = {};
 globalThis.document = {
   getElementById() {
     return { textContent: "", style: {} };
@@ -22,7 +23,7 @@ globalThis.document = {
 globalThis.window = {
   innerWidth: 360,
   innerHeight: 800,
-  addEventListener() {},
+  addEventListener(type, handler) { (windowListeners[type] ||= []).push(handler); },
   dispatchEvent(event) { dispatched.push(event); }
 };
 globalThis.localStorage = {
@@ -410,6 +411,22 @@ const interruptedReport = SpecialistReport.build({
 assert.equal(interruptedReport.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.interruptedTrialCount, 1);
 assert.equal(interruptedReport.assessmentRoomSummary.ROOM_15.responseInhibitionSummary.invalidatedTrialCount, 1);
 assert.deepEqual(interruptedReport.assessmentRoomSummary.ROOM_15.inputModalityCounts, { keyboard: 1, mouse: 1, touch: 1, pen: 0, browserSmoke: 0, unknown: 0 });
+
+const modalityEvents = [];
+const modalityRoom = { choose() {} };
+const modalityInteraction = new InteractionSystem({}, { log(type, payload) { modalityEvents.push({ type, ...payload }); } });
+modalityInteraction.room = modalityRoom;
+modalityInteraction.roomNumber = 15;
+modalityInteraction.currentTarget = { userData: { objectId: "ASSESSMENT_OPTION_A" } };
+for (const handler of windowListeners.keydown || []) handler({ code: "KeyE" });
+assert.equal(modalityEvents.at(-1).inputModality, "keyboard", "KeyE interactions must be tagged as keyboard input");
+const pointerTarget = { userData: { objectId: "ASSESSMENT_OPTION_B" } };
+modalityInteraction.interactables = [pointerTarget];
+modalityInteraction.raycaster = { setFromCamera() {}, intersectObjects() { return [{ object: pointerTarget }]; } };
+assert.equal(modalityInteraction.interactAt(100, 100, "touch"), true);
+assert.equal(modalityEvents.at(-1).inputModality, "touch", "touch pointer interactions must preserve their modality");
+assert.equal(modalityInteraction.interactAt(100, 100, "mouse"), true);
+assert.equal(modalityEvents.at(-1).inputModality, "mouse", "mouse pointer interactions must preserve their modality");
 
 const room18SeedA = new AssessmentRoom(scene, tracker, 18, { seed: "DIVIDED-ATTENTION-SEED" });
 const room18SeedB = new AssessmentRoom(scene, tracker, 18, { seed: "DIVIDED-ATTENTION-SEED" });
