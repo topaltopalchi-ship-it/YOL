@@ -210,8 +210,8 @@ try {
     await pool.query(`DROP TRIGGER IF EXISTS ${trigger} ON audit_log`).catch(() => {});
     await pool.query(`DROP FUNCTION IF EXISTS ${fn}()`).catch(() => {});
   }
-  await pool.query("DELETE FROM audit_log WHERE actor = ANY($1::text[]) OR target = $2", [[admin, clinician, clinician2, rollbackClinician], session]).catch(() => {});
-  await pool.query("DELETE FROM assessment_sessions WHERE id=$1", [session]).catch(() => {});
+  await pool.query("DELETE FROM audit_log WHERE actor = ANY($1::text[]) OR target = ANY($2::text[])", [[admin, clinician, clinician2, rollbackClinician], [session, patientDeleteTarget]]).catch(() => {});
+  await pool.query("DELETE FROM assessment_sessions WHERE id = ANY($1::text[])", [[session, patientDeleteSession]]).catch(() => {});
   await pool.query("DELETE FROM patients WHERE code = ANY($1::text[])", [[patient, rollbackPatient, patientDeleteTarget]]).catch(() => {});
   await pool.query("DELETE FROM auth_sessions WHERE username = ANY($1::text[])", [[admin, clinician, clinician2]]).catch(() => {});
   await pool.query("DELETE FROM clinicians WHERE username = ANY($1::text[])", [[admin, clinician, clinician2]]).catch(() => {});
