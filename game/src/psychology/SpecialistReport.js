@@ -477,6 +477,7 @@ export class SpecialistReport {
         const stopResponses = responses.filter(event => event.responseInhibitionTrialType === "stop");
         const goLatencies = goResponses.filter(event => isValidLatency(event.responseLatencyMs)).map(event => event.responseLatencyMs);
         const stopCueLateness = roomEvents.filter(event => event.type === "ASSESSMENT_STIMULUS_PRESENTED" && event.responseInhibitionTrialType === "stop" && isValidLatency(event.stopCueOnsetLatenessMs)).map(event => event.stopCueOnsetLatenessMs);
+        const actualStopSignalDelays = roomEvents.filter(event => event.responseInhibitionTrialType === "stop" && isValidLatency(event.actualStopSignalDelayMs)).map(event => event.actualStopSignalDelayMs);
         const mean = goLatencies.length ? goLatencies.reduce((sum, value) => sum + value, 0) / goLatencies.length : null;
         return {
           goTrialCount: goTrials.length,
@@ -496,7 +497,9 @@ export class SpecialistReport {
           goResponseLatencyMeanMs: mean === null ? null : Math.round(mean),
           goResponseLatencyStandardDeviationMs: mean === null ? null : Math.round(Math.sqrt(goLatencies.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / goLatencies.length)),
           meanStopCueOnsetLatenessMs: stopCueLateness.length ? Math.round(stopCueLateness.reduce((sum, value) => sum + value, 0) / stopCueLateness.length) : null,
-          stopSignalDelayMs: stopTrials.length ? 250 : null,
+          plannedStopSignalDelayMs: stopTrials.length ? 250 : null,
+          meanActualStopSignalDelayMs: actualStopSignalDelays.length ? Math.round(actualStopSignalDelays.reduce((sum, value) => sum + value, 0) / actualStopSignalDelays.length) : null,
+          actualStopSignalDelayCount: actualStopSignalDelays.length,
           ssrt: null,
           clinicalThreshold: null,
           scheduleIntegrity: goTrials.length === 20 && stopTrials.length === 10 ? "expected_2_to_1_go_stop_mix" : legacyNoGoTrials.length ? "legacy_go_no_go_version" : "incomplete_or_unexpected_mix",
