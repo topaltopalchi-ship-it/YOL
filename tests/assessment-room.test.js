@@ -543,18 +543,18 @@ const contextReport = SpecialistReport.build({
   ],
   events: logged
 });
-assert.equal(contextReport.specialistReportEn.contextAndConfounders.collected.length, 6);
-assert.equal(contextReport.specialistReportFa.contextAndConfounders.collected.length, 6);
+assert.equal(contextReport.specialistReportEn.contextAndConfounders.collected.length, 7);
+assert.equal(contextReport.specialistReportFa.contextAndConfounders.collected.length, 7);
 assert.match(contextReport.specialistReportEn.interpretationBoundary, /screening/i);
 assert.match(contextReport.specialistReportFa.interpretationBoundary, /غربالگری/);
 
 assert.equal(report.specialistReportEn.contextAndConfounders.collectionStatus, "not_systematically_collected");
-assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 6);
+assert.equal(report.specialistReportEn.contextAndConfounders.collected.length, 7);
 assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("device")));
 assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("session date")));
 assert.ok(report.specialistReportEn.contextAndConfounders.collected.some(text => text.includes("interruptions")));
 assert.equal(report.specialistReportEn.contextAndConfounders.notCollected.length > 0, true);
-assert.equal(report.specialistReportFa.contextAndConfounders.collected.length, 6);
+assert.equal(report.specialistReportFa.contextAndConfounders.collected.length, 7);
 assert.equal(report.specialistReportFa.contextAndConfounders.notCollected.length > 0, true);
 assert.match(report.specialistReportFa.contextAndConfounders.interpretationNote, /اندازه‌گیری نشده‌اند/);
 assert.match(report.specialistReportEn.observedBehavior, /not clinically validated instruments|not clinically validated/i);
