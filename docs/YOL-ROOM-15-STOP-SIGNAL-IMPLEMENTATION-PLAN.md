@@ -40,11 +40,11 @@ The existing generic `NO_GO` and `correct_withholding` labels must not be reused
 
 ## Runtime and reporting dependencies
 
-Before implementation, inspect and update all consumers of Room 15 events, including:
+Repository audit completed on 2026-12-30: the current report consumer is `game/src/psychology/SpecialistReport.js` (Room 15 summary at the `responseInhibitionSummary` block), the generic analyzer is `game/src/psychology/BehaviorAnalyzer.js`, and regression coverage is in `tests/assessment-room.test.js`. The existing report currently derives `goTrialCount`, `noGoTrialCount`, `goHitCount`, `goCommissionErrorCount`, `goOmissionCount`, `noGoCommissionErrorCount`, `correctWithholdingCount`, go latency mean/SD, and a fixed 20:10 schedule-integrity label. The generic analyzer also aggregates all `correct_withholding` events as withheld outcomes. These consumers must be migrated without changing the interpretation of historical version `1.10.0` data.\n\nBefore implementation, update all consumers of Room 15 events, including:
 
 - `AssessmentRoom.js` scheduling, visual cue lifecycle, response handling, timer/update loop, and cleanup;
 - `SpecialistReport.js` room summaries and Persian/English interpretation text;
-- `BehaviorAnalyzer.js` derived counts and data-quality checks;
+- `BehaviorAnalyzer.js` derived counts and data-quality checks (its current global withheld/omitted totals must not misclassify the new Room 15 outcome vocabulary);
 - local session persistence and any event schemas/exports;
 - tests that currently assert 20 go / 10 no-go trials and go/no-go event semantics.
 
