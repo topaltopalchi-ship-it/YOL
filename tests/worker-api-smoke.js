@@ -7,6 +7,7 @@ import { getDatabase } from "../workers/yol-api/src/db.js";
 const suffix = randomUUID().replaceAll("-", "").slice(0, 10).toLowerCase();
 const admin = "worker-admin-" + suffix;
 const clinician = "worker-clinician-" + suffix;
+const clinician2 = "worker-clinician2-" + suffix;
 const rollbackClinician = clinician + "-rollback";
 const patient = "WK-" + suffix.toUpperCase();
 const session = "worker-delete-" + suffix;
@@ -37,6 +38,7 @@ async function call(path, { method = "GET", token, bootstrapToken, body } = {}) 
 }
 let adminToken = "";
 let clinicianToken = "";
+let clinician2Token = "";
 let triggerCreated = false;
 try {
   let response = await call("/api/clinicians", { method: "POST", bootstrapToken,
@@ -55,6 +57,14 @@ try {
   assert.equal(response.status, 200);
   clinicianToken = (await response.json()).token;
 
+  response = await call("/api/clinicians", { method: "POST", token: adminToken,
+    body: { username: clinician2, password: "YOL-worker-clinician2-password!", role: "clinician" } });
+  assert.equal(response.status, 201, await response.text());
+  response = await call("/api/auth/login", { method: "POST",
+    body: { username: clinician2, password: "YOL-worker-clinician2-password!" } });
+  assert.equal(response.status, 200);
+  clinician2Token = (await response.json()).token;
+
   response = await call("/api/patients", { method: "POST", token: adminToken,
     body: { code: patient, name: "Worker deletion integration test" } });
   assert.equal(response.status, 201, await response.text());
@@ -62,6 +72,18 @@ try {
     body: { completed: true, report: { sessionId: session, playerCode: patient,
       events: [{ eventIndex: 0, type: "ROOM_COMPLETED" }], completedRooms: ["ROOM_01"], eventCount: 1 } } });
   assert.equal(response.status, 201, await response.text());
+
+  // Neither clinician may read an unassigned patient's record or session by guessing identifiers.
+  response = await call("/api/patients", { token: clinicianToken });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).patients.some(item => item.code === patient), false);
+  response = await call("/api/sessions/" + session, { token: clinicianToken });
+  assert.equal(response.status, 404);
+  response = await call("/api/patients", { token: clinician2Token });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).patients.some(item => item.code === patient), false);
+  response = await call("/api/sessions/" + session, { token: clinician2Token });
+  assert.equal(response.status, 404);
 
   response = await call("/api/sessions/" + session, { method: "OPTIONS" });
   assert.equal(response.status, 204);
@@ -124,6 +146,17 @@ try {
   await pool.query(`DROP FUNCTION ${fn}()`);
   triggerCreated = false;
 
+  // Grant the first clinician access; the second clinician must remain isolated.
+  response = await call("/api/patients/" + patient + "/assignment", { method: "PATCH", token: adminToken,
+    body: { username: clinician, assigned: true } });
+  assert.equal(response.status, 200);
+  response = await call("/api/patients", { token: clinicianToken });
+  assert.equal((await response.json()).patients.some(item => item.code === patient), true);
+  response = await call("/api/sessions/" + session, { token: clinicianToken });
+  assert.equal(response.status, 200);
+  response = await call("/api/sessions/" + session, { token: clinician2Token });
+  assert.equal(response.status, 404);
+
   response = await call("/api/sessions/" + session, { method: "DELETE", token: adminToken,
     body: { reason: "Approved CI cleanup request" } });
   assert.equal(response.status, 200, await response.text());
@@ -141,11 +174,11 @@ try {
     await pool.query(`DROP TRIGGER IF EXISTS ${trigger} ON audit_log`).catch(() => {});
     await pool.query(`DROP FUNCTION IF EXISTS ${fn}()`).catch(() => {});
   }
-  await pool.query("DELETE FROM audit_log WHERE actor = ANY($1::text[]) OR target = $2", [[admin, clinician, rollbackClinician], session]).catch(() => {});
+  await pool.query("DELETE FROM audit_log WHERE actor = ANY($1::text[]) OR target = $2", [[admin, clinician, clinician2, rollbackClinician], session]).catch(() => {});
   await pool.query("DELETE FROM assessment_sessions WHERE id=$1", [session]).catch(() => {});
   await pool.query("DELETE FROM patients WHERE code = ANY($1::text[])", [[patient, rollbackPatient]]).catch(() => {});
-  await pool.query("DELETE FROM auth_sessions WHERE username = ANY($1::text[])", [[admin, clinician]]).catch(() => {});
-  await pool.query("DELETE FROM clinicians WHERE username = ANY($1::text[])", [[admin, clinician]]).catch(() => {});
+  await pool.query("DELETE FROM auth_sessions WHERE username = ANY($1::text[])", [[admin, clinician, clinician2]]).catch(() => {});
+  await pool.query("DELETE FROM clinicians WHERE username = ANY($1::text[])", [[admin, clinician, clinician2]]).catch(() => {});
   await pool.end();
   await getDatabase(env).end();
 }
