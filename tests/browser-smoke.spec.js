@@ -228,6 +228,7 @@ test("all twenty assessment rooms run in order and produce the final completion 
   await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
   const uploadAfterDeletion = await page.evaluate(() => window.psychGame.uploadCompletedSession());
   expect(uploadAfterDeletion).toEqual({ skipped: true, reason: "local-session-deleted" });
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
   expect(await page.evaluate(key => localStorage.getItem(key), localKeys.key)).toBeNull();
 });
 
