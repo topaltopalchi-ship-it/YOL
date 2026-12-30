@@ -481,6 +481,7 @@ export class SpecialistReport {
         return {
           goTrialCount: goTrials.length,
           stopTrialCount: stopTrials.length,
+          noGoTrialCount: legacyNoGoTrials.length,
           legacyNoGoTrialCount: legacyNoGoTrials.length,
           goHitCount: goResponses.filter(event => event.correct === true).length,
           goCommissionErrorCount: goResponses.filter(event => event.correct === false).length,
@@ -489,7 +490,9 @@ export class SpecialistReport {
           stopResponseAfterCueCount: stopResponses.filter(event => event.responseType === "stop_trial_response_after_cue").length,
           successfulStopCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true).length,
           legacyNoGoCommissionErrorCount: roomEvents.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.responseInhibitionTrialType === "no_go" && event.correct === false).length,
+          noGoCommissionErrorCount: roomEvents.filter(event => event.type === "ASSESSMENT_RESPONSE" && event.responseInhibitionTrialType === "no_go" && event.correct === false).length,
           legacyCorrectWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.responseInhibitionTrialType === "no_go" && event.correct === true).length,
+          correctWithholdingCount: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && event.responseType === "correct_withholding" && event.responseInhibitionTrialType === "no_go" && event.correct === true).length,
           goResponseLatencyMeanMs: mean === null ? null : Math.round(mean),
           goResponseLatencyStandardDeviationMs: mean === null ? null : Math.round(Math.sqrt(goLatencies.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / goLatencies.length)),
           meanStopCueOnsetLatenessMs: stopCueLateness.length ? Math.round(stopCueLateness.reduce((sum, value) => sum + value, 0) / stopCueLateness.length) : null,
