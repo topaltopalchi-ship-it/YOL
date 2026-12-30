@@ -42,6 +42,61 @@ try {
   assert.equal((await storage.countAccounts()) >= 2, true);
   assert.equal((await storage.listAccounts()).some(item => item.username === clinician), true);
 
+  // Every auth/account mutation must roll back when its audit insert fails.
+  const atomicClinician = "atomic-clinician-" + suffix;
+  const atomicTokenHash = createHash("sha256").update("atomic-" + suffix).digest("hex");
+  const atomicTrigger = "ci_fail_atomic_audit_" + suffix;
+  const atomicFunction = atomicTrigger + "_fn";
+  let atomicTriggerCreated = false;
+  await pool.query("CREATE FUNCTION " + atomicFunction + "() RETURNS trigger LANGUAGE plpgsql AS $yoltest$ BEGIN IF NEW.action = 'CI_FAIL_ATOMIC' THEN RAISE EXCEPTION 'intentional atomic audit failure'; END IF; RETURN NEW; END $yoltest$");
+  await pool.query("CREATE TRIGGER " + atomicTrigger + " BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION " + atomicFunction + "()");
+  atomicTriggerCreated = true;
+  try {
+    const failedAccount = await storage.createAccountWithAudit({
+      username: atomicClinician, role: "clinician", active: true, createdBy: admin,
+      salt: "test-salt", passwordHash: "test-hash"
+    }, { action: "CI_FAIL_ATOMIC", actor: admin, target: atomicClinician });
+    assert.fail("Expected account audit failure, got " + JSON.stringify(failedAccount));
+  } catch (error) {
+    assert.match(error.message, /intentional atomic audit failure/);
+  }
+  assert.equal(await storage.getAccount(atomicClinician), null, "Account creation must roll back with failed audit");
+
+  await storage.createAuthSession({ tokenHash: atomicTokenHash, username: clinician, createdAt: Date.now(), expiresAt: Date.now() + 60000 });
+  try {
+    await storage.createAuthSessionWithAudit({
+      tokenHash: createHash("sha256").update("failed-login-" + suffix).digest("hex"),
+      username: clinician, createdAt: Date.now(), expiresAt: Date.now() + 60000
+    }, { action: "CI_FAIL_ATOMIC", actor: clinician, target: clinician });
+    assert.fail("Expected login audit failure");
+  } catch (error) {
+    assert.match(error.message, /intentional atomic audit failure/);
+  }
+  assert.equal(await storage.findAuthSession(atomicTokenHash) !== null, true, "Failed login must preserve the prior session");
+  try {
+    await storage.removeAuthSessionWithAudit(atomicTokenHash, username => ({
+      action: "CI_FAIL_ATOMIC", actor: username, target: username
+    }));
+    assert.fail("Expected logout audit failure");
+  } catch (error) {
+    assert.match(error.message, /intentional atomic audit failure/);
+  }
+  assert.equal(await storage.findAuthSession(atomicTokenHash) !== null, true, "Failed logout must preserve the session");
+
+  try {
+    await storage.deactivateAccountWithAudit(clinician, admin, {
+      action: "CI_FAIL_ATOMIC", actor: admin, target: clinician
+    });
+    assert.fail("Expected deactivation audit failure");
+  } catch (error) {
+    assert.match(error.message, /intentional atomic audit failure/);
+  }
+  assert.equal((await storage.getAccount(clinician)).active, true, "Failed deactivation must preserve account status");
+  assert.equal(await storage.findAuthSession(atomicTokenHash) !== null, true, "Failed deactivation must preserve sessions");
+  await pool.query("DROP TRIGGER " + atomicTrigger + " ON audit_log");
+  await pool.query("DROP FUNCTION " + atomicFunction + "()");
+  atomicTriggerCreated = false;
+
   await storage.createPatient({
     code: patientCode, name: "PostgreSQL integration test",
     assignedClinicians: [clinician], createdBy: admin
@@ -121,6 +176,10 @@ try {
   console.log("PostgreSQL storage integration test passed");
 } finally {
   try {
+    if (typeof atomicTriggerCreated !== "undefined" && atomicTriggerCreated) {
+      await pool.query("DROP TRIGGER IF EXISTS " + atomicTrigger + " ON audit_log").catch(() => {});
+      await pool.query("DROP FUNCTION IF EXISTS " + atomicFunction + "()").catch(() => {});
+    }
     await pool.query("DELETE FROM audit_log WHERE actor = $1", [auditActor]);
     if (failTriggerCreated) {
       await pool.query("DROP TRIGGER IF EXISTS " + failTrigger + " ON audit_log").catch(() => {});
