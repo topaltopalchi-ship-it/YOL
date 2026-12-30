@@ -200,6 +200,7 @@ export class SessionManager {
   }
 
   async uploadCompletedSession() {
+    if (this.localSessionDeleted) return { skipped: true, reason: "local-session-deleted" };
     if (!PsychGameConfig.dataCollectionEnabled || !this.playerConsent) {
       return { skipped: true, reason: "consent-not-granted" };
     }
