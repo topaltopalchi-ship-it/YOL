@@ -1,6 +1,6 @@
 # YOL Worker API parity and migration gate
 
-Status: all 14 HTTP route handlers are present in source. CI source-contract checks and local compatibility tests exist. The Worker is **not production-ready**: runtime integration, Hyperdrive, deployment secrets, and real Cloudflare validation remain outstanding.
+Status: all 14 HTTP route handlers are present in source, and CI source-contract checks plus Node compatibility tests pass. A Cloudflare integration bot reported **“Deployment successful”** for Worker `yol-api` at commit `08a2cb95edeb79f0c53a8a8b81449357b98b5623` on 2026-12-30, linking to a production build. This confirms a deployment-pipeline report only; it does **not** establish that the public endpoint is healthy, that Hyperdrive targets the intended YOL database, that secrets and CORS are correct, or that the routes work in the live Worker runtime. The Worker remains **not production-ready** pending those checks.
 
 ## Verified architecture
 
@@ -9,7 +9,7 @@ Status: all 14 HTTP route handlers are present in source. CI source-contract che
 - Supabase PostgreSQL project contains six application tables: `clinicians`, `auth_sessions`, `patients`, `patient_assignments`, `assessment_sessions`, and `audit_log`.
 - RLS is enabled on all six tables and public `anon` / `authenticated` roles have no table grants. The private API database role still requires least-privilege review.
 - Worker entry point: `workers/yol-api/src/index.js`; database binding: Hyperdrive `HYPERDRIVE`.
-- Wrangler still contains a placeholder Hyperdrive ID. No production Worker deployment has been verified.
+- `wrangler.jsonc` contains a Hyperdrive ID, but its ownership, target database, connectivity, and least-privilege role have not been independently verified. The Cloudflare bot's production-build report is not a substitute for live runtime and data-isolation verification.
 
 ## Route implementation status
 
@@ -47,7 +47,7 @@ Source presence does not establish runtime parity. The route-contract test check
 
 ## Remaining release blockers
 
-1. Create a YOL-specific Hyperdrive configuration and put its actual ID in `wrangler.jsonc`.
+1. Verify that the existing Hyperdrive ID in `wrangler.jsonc` belongs to the intended YOL Supabase project; replace it only if it does not. Verify connectivity and database role privileges.
 2. Configure `ADMIN_TOKEN`, `AUTHOR_TOKEN`, and exact `CORS_ORIGIN` as Cloudflare secrets/variables. Use independent random tokens; never paste credentials into chat or commit them.
 3. Review the Hyperdrive database role's grants and RLS behavior; do not assume RLS alone constrains a privileged database role.
 4. Run Worker runtime integration tests against synthetic data for all 14 routes, login/logout, roles, patient assignment isolation, token handling, request limits, concurrency, and database failures.
