@@ -255,6 +255,7 @@ window.psychGame = {
       interaction.interact({ source: "BROWSER_SMOKE" });
       return true;
     },
+    uploadCompletedSession: () => session.uploadCompletedSession(),
     getAssessmentState: () => activeRoom instanceof AssessmentRoom ? {
       roomNumber: activeRoom.roomNumber,
       trialIndex: activeRoom.trialIndex,
