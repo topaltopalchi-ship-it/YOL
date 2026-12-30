@@ -47,7 +47,7 @@ specialistPanel.report = {
 };
 const specialistDashboard = specialistPanel.renderDashboard();
 assert.match(specialistDashboard, /Input modality/);
-assert.match(specialistDashboard, /K 1 · M 2 · T 3 · P 0 · B 5 · \\? 4/);
+assert.match(specialistDashboard, /K 1 · M 2 · T 3 · P 0 · B 5 · \? 4/);
 assert.match(specialistDashboard, /2 \/ 1/, "Room 15 interruption and invalidation counts must be visible to clinicians");
 
 const scene = { add() {}, remove() {} };
