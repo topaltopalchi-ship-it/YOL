@@ -675,6 +675,14 @@ export class SpecialistReport {
         investigationArea: entry?.investigationArea ?? null,
         taskTypes: [...new Set(outcomes.map(event => event.taskType).filter(Boolean))],
         taskVersion: entry?.taskVersion ?? null,
+        inputModalityCounts: {
+          keyboard: roomEvents.filter(event => event.type === "OBJECT_INTERACTION" && event.inputModality === "keyboard").length,
+          mouse: roomEvents.filter(event => event.type === "OBJECT_INTERACTION" && event.inputModality === "mouse").length,
+          touch: roomEvents.filter(event => event.type === "OBJECT_INTERACTION" && event.inputModality === "touch").length,
+          pen: roomEvents.filter(event => event.type === "OBJECT_INTERACTION" && event.inputModality === "pen").length,
+          browserSmoke: roomEvents.filter(event => event.type === "OBJECT_INTERACTION" && event.inputModality === "browser_smoke").length,
+          unknown: roomEvents.filter(event => event.type === "OBJECT_INTERACTION" && (!event.inputModality || event.inputModality === "unknown")).length
+        },
         trialOutcomes: outcomes.length,
         responseCount: responses.length,
         withheldResponses: roomEvents.filter(event => event.type === "ASSESSMENT_NO_RESPONSE" && ((event.responseType === "correct_withholding" && event.correct === true) || (event.responseType === "successful_stop_withholding" && event.responseInhibitionTrialType === "stop" && event.correct === true))).length,
@@ -814,6 +822,12 @@ export class SpecialistReport {
         }
         if (room.withheldResponses) observations.push(roomId === "ROOM_15" ? (fa ? `خودداری موفق پس از علامت توقف: ${room.withheldResponses}` : `Successful stop-signal withholding: ${room.withheldResponses}`) : (fa ? `خودداری از پاسخ در نوبت‌های بدون هدف: ${room.withheldResponses}` : `Withheld responses on no-target trials: ${room.withheldResponses}`));
         if (room.omittedResponses) observations.push(fa ? `پاسخ ثبت‌نشده (حذف یا پایان زمان): ${room.omittedResponses}` : `No response recorded (omission or timeout): ${room.omittedResponses}`);
+        if (room.inputModalityCounts && Object.values(room.inputModalityCounts).some(count => count > 0)) {
+          const modality = room.inputModalityCounts;
+          observations.push(fa
+            ? `روش ثبت‌شدهٔ تعامل: صفحه‌کلید ${modality.keyboard}، ماوس ${modality.mouse}، لمس ${modality.touch}، قلم ${modality.pen}، نامشخص ${modality.unknown}.`
+            : `Recorded interaction modality: keyboard ${modality.keyboard}, mouse ${modality.mouse}, touch ${modality.touch}, pen ${modality.pen}, unknown ${modality.unknown}.`);
+        }
         if (roomId === "ROOM_15" && room.responseInhibitionSummary?.invalidatedTrialCount > 0) observations.push(fa ? `نوبت‌های نامعتبر به‌دلیل وقفه در نمایش صفحه: ${room.responseInhibitionSummary.invalidatedTrialCount}` : `Trials invalidated after page-visibility interruption: ${room.responseInhibitionSummary.invalidatedTrialCount}`);
         if (room.recheckCount) observations.push(fa ? `تعداد بازبینی اطلاعات: ${room.recheckCount}` : `Information rechecks: ${room.recheckCount}`);
         if (room.prematureResponseCount) observations.push(fa ? `پاسخ‌های زودهنگام: ${room.prematureResponseCount}` : `Premature responses: ${room.prematureResponseCount}`);
@@ -905,10 +919,11 @@ export class SpecialistReport {
           "browser language",
           "display size in pixels",
           "input methods available",
+          "interaction modality for each recorded object interaction (keyboard, mouse, touch, pen, browser smoke, or unknown)",
           "page-hidden interruptions and their durations"
         ],
         notCollected: [
-          "input-method reaction times",
+          "input-method-specific reaction times or calibrated device latency",
           "interruptions before tracking started",
           "objective environmental noise levels",
           "objective sleep or fatigue measures"
