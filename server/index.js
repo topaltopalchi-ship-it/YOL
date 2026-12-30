@@ -439,13 +439,16 @@ const server = http.createServer(async (req, res) => {
         };
         if (storage) {
           if (await storage.getPatient(code)) return send(res, 409, { error: "Patient code already exists" });
-          await storage.createPatient(patient);
+          await storage.createPatientWithAudit(patient, {
+            action: "PATIENT_CREATED", actor: actor.username, target: code,
+            ip: String(req.socket?.remoteAddress || "unknown").slice(0, 80)
+          });
         } else {
           const patients = readPatients();
           if (patients.some(p => p.code === code)) return send(res, 409, { error: "Patient code already exists" });
           patients.push(patient); writePatients(patients.slice(-10000));
         }
-        await authService.recordAudit("PATIENT_CREATED", actor.username, code, req);
+        if (!storage) await authService.recordAudit("PATIENT_CREATED", actor.username, code, req);
         await sendWebhook("patient.created", {
           code: patient.code,
           createdAt: patient.createdAt,
@@ -523,8 +526,15 @@ const server = http.createServer(async (req, res) => {
         if (storage) {
           const patient = await storage.getPatient(code);
           if (!patient) return send(res, 404, { error: "Patient not found" });
-          const result = await storage.assignPatient({ code, username, assigned, actorUsername: actor.username });
-          await authService.recordAudit(assigned ? "PATIENT_ASSIGNED" : "PATIENT_UNASSIGNED", actor.username, code, req, { clinician: username });
+          const result = await storage.assignPatientWithAudit({
+            code, username, assigned, actorUsername: actor.username,
+            auditEntry: {
+              action: assigned ? "PATIENT_ASSIGNED" : "PATIENT_UNASSIGNED",
+              actor: actor.username, target: code,
+              ip: String(req.socket?.remoteAddress || "unknown").slice(0, 80),
+              details: { clinician: username }
+            }
+          });
           return send(res, 200, { patient: result });
         }
         const patients = readPatients();
