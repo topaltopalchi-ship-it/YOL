@@ -290,6 +290,17 @@ try {
   });
   assert.equal(patientCreated.status, 201);
   assert.deepEqual((await patientCreated.json()).patient.assignedClinicians, []);
+  const jsonPatientDeleteBlocked = await request("/api/patients/PLAYER-SMOKE", {
+    method: "DELETE",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ reason: "JSON adapter safety check" })
+  });
+  assert.equal(jsonPatientDeleteBlocked.status, 503,
+    "Patient-wide deletion must fail closed without transactional PostgreSQL storage");
+  const patientAfterBlockedDelete = await request("/api/patients", {
+    headers: { Authorization: adminAuthorization }
+  });
+  assert.equal((await patientAfterBlockedDelete.json()).patients.some(item => item.code === "PLAYER-SMOKE"), true);
 
   const clinicianPatientsBeforeAssignment = await request("/api/patients", {
     headers: { Authorization: clinicianAuthorization }
