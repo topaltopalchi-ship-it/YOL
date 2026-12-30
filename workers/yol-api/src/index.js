@@ -272,6 +272,43 @@ export default {
       }
     }
 
+    if (url.pathname.startsWith("/api/patients/") && request.method === "DELETE") {
+      let code;
+      try { code = decodeURIComponent(url.pathname.slice("/api/patients/".length)); }
+      catch { return json(400, { error: "Invalid patient code" }, origin); }
+      if (!/^[A-Z0-9_-]{4,64}$/.test(code)) return json(400, { error: "Invalid patient code" }, origin);
+      try {
+        const actor = await auth.authenticate(request);
+        if (!actor) return json(401, { error: "Unauthorized" }, origin);
+        if (actor.role !== "admin") return json(403, { error: "Administrator access required" }, origin);
+        const body = await readJson(request, 5000);
+        const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+        if (reason.length < 8 || reason.length > 500) {
+          return json(400, { error: "A deletion reason of 8 to 500 characters is required" }, origin);
+        }
+        const deleted = await withTransaction(env, async client => {
+          const patient = await client.query("SELECT code FROM patients WHERE code = $1 FOR UPDATE", [code]);
+          if (!patient.rowCount) return null;
+          const sessions = await client.query(
+            "SELECT id FROM assessment_sessions WHERE player_code = $1 FOR UPDATE", [code]);
+          const deletedSessions = sessions.rowCount;
+          const details = { reason, deletedSessions };
+          await auth.recordAuditWithClient(client, "PATIENT_DATA_DELETE_REQUESTED",
+            actor.username, code, request, details);
+          await client.query("DELETE FROM assessment_sessions WHERE player_code = $1", [code]);
+          const removed = await client.query("DELETE FROM patients WHERE code = $1 RETURNING code", [code]);
+          if (!removed.rowCount) return null;
+          await auth.recordAuditWithClient(client, "PATIENT_DATA_DELETED",
+            actor.username, code, request, details);
+          return { code, deletedSessions };
+        });
+        if (!deleted) return json(404, { error: "Patient not found" }, origin);
+        return json(200, { ok: true, ...deleted, deleted: true }, origin);
+      } catch (error) {
+        return authFailure(error, "Patient data deletion failed", origin);
+      }
+    }
+
     if (url.pathname.startsWith("/api/patients/") && url.pathname.endsWith("/assignment") && request.method === "PATCH") {
       let code;
       try { code = decodeURIComponent(url.pathname.slice("/api/patients/".length, -"/assignment".length)); }
