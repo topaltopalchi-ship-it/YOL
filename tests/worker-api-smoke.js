@@ -72,7 +72,11 @@ try {
   assert.equal(response.status, 201, await response.text());
   response = await call("/api/sessions", { method: "POST", token: authorToken,
     body: { completed: true, report: { sessionId: session, playerCode: patient,
-      events: [{ eventIndex: 0, type: "ROOM_COMPLETED" }], completedRooms: ["ROOM_01"], eventCount: 1 } } });
+      events: [
+        { eventIndex: 0, type: "OBJECT_INTERACTION", roomId: "ROOM_15", taskVersion: "1.31.0", inputModality: "touch" },
+        { eventIndex: 1, type: "ASSESSMENT_TRIAL_INTERRUPTED", roomId: "ROOM_15", interruptionReason: "document_hidden", elapsedTrialMs: 420 },
+        { eventIndex: 2, type: "ASSESSMENT_TRIAL_INVALIDATED", roomId: "ROOM_15", invalidationReason: "visibility_interruption", interruptionDurationMs: 830 }
+      ], completedRooms: ["ROOM_01", "ROOM_15"], eventCount: 3 } } });
   assert.equal(response.status, 201, await response.text());
 
   // Neither clinician may read an unassigned patient's record or session by guessing identifiers.
@@ -193,6 +197,12 @@ try {
   assert.equal((await response.json()).patients.some(item => item.code === patient), true);
   response = await call("/api/sessions/" + session, { token: clinicianToken });
   assert.equal(response.status, 200);
+  const persistedSession = await response.json();
+  assert.deepEqual(persistedSession.report.events, [
+    { eventIndex: 0, type: "OBJECT_INTERACTION", roomId: "ROOM_15", taskVersion: "1.31.0", inputModality: "touch" },
+    { eventIndex: 1, type: "ASSESSMENT_TRIAL_INTERRUPTED", roomId: "ROOM_15", interruptionReason: "document_hidden", elapsedTrialMs: 420 },
+    { eventIndex: 2, type: "ASSESSMENT_TRIAL_INVALIDATED", roomId: "ROOM_15", invalidationReason: "visibility_interruption", interruptionDurationMs: 830 }
+  ], "Worker API must preserve Room 15 modality and interruption metadata on report retrieval");
   response = await call("/api/sessions/" + session, { token: clinician2Token });
   assert.equal(response.status, 404);
 
