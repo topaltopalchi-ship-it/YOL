@@ -133,6 +133,23 @@ try {
   assert.equal(secondClinicianLogin.status, 200);
   secondClinicianAuthorization = "Bearer " + (await secondClinicianLogin.json()).token;
 
+  const patient = await request("/api/patients", {
+    method: "POST",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ code: patientCode, name: "PostgreSQL API patient" })
+  });
+  assert.equal(patient.status, 201);
+  assert.deepEqual((await patient.json()).patient.assignedClinicians, []);
+
+  const secondPatient = await request("/api/patients", {
+    method: "POST",
+    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ code: secondPatientCode, name: "PostgreSQL API patient B" })
+  });
+  assert.equal(secondPatient.status, 201);
+  assert.deepEqual((await secondPatient.json()).patient.assignedClinicians, []);
+
+
   const report = {
     sessionId, playerCode: patientCode, events: [{ eventIndex: 0, type: "ROOM_COMPLETED", roomId: "ROOM_01" }],
     completedRooms: ["ROOM_01"], eventCount: 1
@@ -169,22 +186,6 @@ try {
     body: "{"
   });
   assert.equal(malformedPatient.status, 400);
-
-  const patient = await request("/api/patients", {
-    method: "POST",
-    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
-    body: JSON.stringify({ code: patientCode, name: "PostgreSQL API patient" })
-  });
-  assert.equal(patient.status, 201);
-  assert.deepEqual((await patient.json()).patient.assignedClinicians, []);
-
-  const secondPatient = await request("/api/patients", {
-    method: "POST",
-    headers: { Authorization: adminAuthorization, "Content-Type": "application/json" },
-    body: JSON.stringify({ code: secondPatientCode, name: "PostgreSQL API patient B" })
-  });
-  assert.equal(secondPatient.status, 201);
-  assert.deepEqual((await secondPatient.json()).patient.assignedClinicians, []);
 
   const hiddenPatient = await request("/api/patients", { headers: { Authorization: clinicianAuthorization } });
   assert.equal((await hiddenPatient.json()).patients.some(item => item.code === patientCode), false);
