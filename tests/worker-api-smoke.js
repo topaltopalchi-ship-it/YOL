@@ -7,6 +7,7 @@ import { getDatabase } from "../workers/yol-api/src/db.js";
 const suffix = randomUUID().replaceAll("-", "").slice(0, 10).toLowerCase();
 const admin = "worker-admin-" + suffix;
 const clinician = "worker-clinician-" + suffix;
+const rollbackClinician = clinician + "-rollback";
 const patient = "WK-" + suffix.toUpperCase();
 const session = "worker-delete-" + suffix;
 const rollbackPatient = "WKR-" + suffix.toUpperCase();
@@ -89,7 +90,6 @@ try {
   assert.equal((await pool.query("SELECT id FROM assessment_sessions WHERE id=$1", [session])).rowCount, 1);
   assert.equal((await pool.query("SELECT id FROM audit_log WHERE target=$1 AND action IN ('SESSION_DELETE_REQUESTED','SESSION_DELETED')", [session])).rowCount, 0);
 
-  const rollbackClinician = clinician + "-rollback";
   response = await call("/api/clinicians", { method: "POST", token: adminToken,
     body: { username: rollbackClinician, password: "YOL-worker-rollback-password!", role: "clinician" } });
   assert.equal(response.status, 500);
