@@ -302,6 +302,8 @@ try {
   assert.equal(audit.status, 200);
   const auditEntries = (await audit.json()).entries;
   assert.equal(auditEntries.some(item => item.action === "SESSION_REPORT_VIEWED"), true);
+  assert.equal(auditEntries.some(item => item.action === "PATIENT_DATA_DELETE_REQUESTED" && item.target === deletionPatientCode && item.details?.reason === "Approved integration test deletion"), true);
+  assert.equal(auditEntries.some(item => item.action === "PATIENT_DATA_DELETED" && item.target === deletionPatientCode), true);
   assert.equal(auditEntries.some(item =>
     item.action === "SESSION_REPORT_ACCESS_DENIED" &&
     item.actor === clinicianUsername &&
