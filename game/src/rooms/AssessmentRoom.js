@@ -135,6 +135,9 @@ export class AssessmentRoom {
     this.stopSignalDeadline = 0;
     this.stopSignalResponseRecorded = false;
     this.stopSignalCue = null;
+    this.room15TrialInterrupted = false;
+    this.room15InterruptedAt = null;
+    this.visibilityChangeHandler = null;
     this.consistencyTrial = null;
     this.uncertaintyPhase = "decision";
     this.uncertaintyTrial = null;
@@ -386,7 +389,45 @@ export class AssessmentRoom {
       taskVersion: this.taskVersion,
       previousRoom: context.previousRoom || (this.roomNumber === 1 ? null : `ROOM_${String(this.roomNumber - 1).padStart(2, "0")}`)
     });
+    if (this.roomNumber === 15 && typeof document !== "undefined" && document.addEventListener) {
+      this.visibilityChangeHandler = () => this.handleVisibilityChange(document.visibilityState);
+      document.addEventListener("visibilitychange", this.visibilityChangeHandler);
+    }
     this.beginTrial();
+  }
+
+  handleVisibilityChange(visibilityState) {
+    if (this.roomNumber !== 15 || this.completed || this.trialIndex >= this.trialCount) return;
+    if (visibilityState === "hidden") {
+      if (this.room15TrialInterrupted) return;
+      this.room15TrialInterrupted = true;
+      this.room15InterruptedAt = performance.now();
+      this.tracker.log("ASSESSMENT_TRIAL_INTERRUPTED", {
+        roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion,
+        trialIndex: this.trialIndex + 1, interruptionReason: "document_hidden",
+        responseInhibitionTrialType: this.responseInhibitionTrial?.trialType ?? null,
+        stopCuePresented: this.stopSignalCueActualAt !== null,
+        elapsedTrialMs: Math.max(0, Math.round(this.room15InterruptedAt - this.trialStartedAt))
+      });
+      if (this.stopSignalCue) this.stopSignalCue.visible = false;
+      return;
+    }
+    if (visibilityState === "visible" && this.room15TrialInterrupted) {
+      const resumedAt = performance.now();
+      this.tracker.log("ASSESSMENT_TRIAL_INVALIDATED", {
+        roomId: this.roomId, taskType: this.getTaskType(), taskVersion: this.taskVersion,
+        trialIndex: this.trialIndex + 1, invalidationReason: "visibility_interruption",
+        interruptionDurationMs: Math.max(0, Math.round(resumedAt - this.room15InterruptedAt)),
+        responseInhibitionTrialType: this.responseInhibitionTrial?.trialType ?? null,
+        stopCuePresented: this.stopSignalCueActualAt !== null
+      });
+      this.room15TrialInterrupted = false;
+      this.room15InterruptedAt = null;
+      this.stopSignalResponseRecorded = true;
+      this.trialIndex += 1;
+      if (this.trialIndex < this.trialCount) this.beginTrial();
+      else this.finishTrials();
+    }
   }
 
   beginTrial() {
@@ -402,6 +443,8 @@ export class AssessmentRoom {
     this.neutralRoutePreferenceTrial = this.roomNumber === 16 ? this.neutralRoutePreferenceSchedule[this.trialIndex] : null;
     this.delayChoiceTrial = this.roomNumber === 17 ? this.delayChoiceSchedule[this.trialIndex] : null;
     this.responseInhibitionTrial = this.roomNumber === 15 ? this.responseInhibitionSchedule[this.trialIndex] : null;
+    this.room15TrialInterrupted = false;
+    this.room15InterruptedAt = null;
     this.sustainedAttentionTrial = this.roomNumber === 9 ? this.sustainedAttentionSchedule[this.trialIndex] : null;
     this.stimulusDelayMs = this.responseLatencyTrial?.foreperiodMs ?? 0;
     this.stimulusVisible = this.stimulusDelayMs === 0;
@@ -606,6 +649,7 @@ export class AssessmentRoom {
   }
 
   choose(objectId) {
+    if (this.roomNumber === 15 && this.room15TrialInterrupted) return;
     if (this.roomNumber === 12 && this.uncertaintyPhase === "confidence") {
       if (this.completed || !OPTION_IDS.slice(0, 3).includes(objectId)) return;
       const confidenceRating = OPTION_IDS.indexOf(objectId) + 1;
@@ -804,6 +848,8 @@ export class AssessmentRoom {
   }
 
   finishTrials() {
+    if (this.visibilityChangeHandler && typeof document !== "undefined" && document.removeEventListener) document.removeEventListener("visibilitychange", this.visibilityChangeHandler);
+    this.visibilityChangeHandler = null;
     if (this.stopSignalCue) this.stopSignalCue.visible = false;
     // End Room 01 on a neutral visible cue, not on its final no-go (dark) trial.
     if (this.roomNumber === 1 && this.cue) {
@@ -844,7 +890,7 @@ export class AssessmentRoom {
 
   getInteractableObjects() { return Object.values(this.objects); }
   update() {
-    if (this.completed || this.trialIndex >= this.trialCount) return;
+    if (this.completed || this.trialIndex >= this.trialCount || (this.roomNumber === 15 && this.room15TrialInterrupted)) return;
     const now = performance.now();
     if (this.roomNumber === 3 && this.memoryPhase === "presenting" && now >= this.memoryNextAt) {
       if (!this.memoryFlashOn) {
@@ -955,5 +1001,5 @@ export class AssessmentRoom {
       else this.finishTrials();
     }
   }
-  destroy() { this.objects = {}; if (this.distractorCue) this.scene.remove(this.distractorCue); if (this.stopSignalCue) this.scene.remove(this.stopSignalCue); }
+  destroy() { if (this.visibilityChangeHandler && typeof document !== "undefined" && document.removeEventListener) document.removeEventListener("visibilitychange", this.visibilityChangeHandler); this.visibilityChangeHandler = null; this.objects = {}; if (this.distractorCue) this.scene.remove(this.distractorCue); if (this.stopSignalCue) this.scene.remove(this.stopSignalCue); }
 }
