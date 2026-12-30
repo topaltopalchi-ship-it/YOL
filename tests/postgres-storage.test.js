@@ -79,7 +79,7 @@ try {
   }
   assert.equal(await storage.getAccount(atomicClinician), null, "Account creation must roll back with failed audit");
 
-  await pool.query("CREATE FUNCTION " + patientDeleteFunction + "() RETURNS trigger LANGUAGE plpgsql AS $yoltest$ BEGIN RAISE EXCEPTION 'intentional patient deletion audit failure'; END $yoltest$");
+  await pool.query("CREATE FUNCTION " + patientDeleteFunction + "() RETURNS trigger LANGUAGE plpgsql AS $yoltest$ BEGIN IF NEW.action = 'PATIENT_DATA_DELETED' THEN RAISE EXCEPTION 'intentional patient deletion audit failure'; END IF; RETURN NEW; END $yoltest$");
   await pool.query("CREATE TRIGGER " + patientDeleteTrigger + " BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION " + patientDeleteFunction + "()");
   patientDeleteTriggerCreated = true;
   assert.equal((await storage.getPatient(patientCode))?.code, patientCode, "Patient fixture must exist before deletion");
