@@ -494,6 +494,40 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { patients: patients.slice(-100) });
   }
 
+  if (pathname.startsWith("/api/patients/") && req.method === "DELETE") {
+    const actor = await authService.authenticate(req);
+    if (!actor) return send(res, 401, { error: "Unauthorized" });
+    if (actor.role !== "admin") return send(res, 403, { error: "Administrator access required" });
+    let code;
+    try { code = decodeURIComponent(pathname.slice("/api/patients/".length)); }
+    catch { return send(res, 400, { error: "Invalid patient code" }); }
+    if (!/^[A-Z0-9_-]{4,64}$/.test(code)) return send(res, 400, { error: "Invalid patient code" });
+    let deletionBody;
+    try { deletionBody = await readJsonBody(req, 5000); }
+    catch (error) {
+      return send(res, error.status || 400, {
+        error: error.status === 413 ? "Payload too large" : "Invalid deletion request"
+      });
+    }
+    const reason = typeof deletionBody.reason === "string" ? deletionBody.reason.trim() : "";
+    if (reason.length < 8 || reason.length > 500) {
+      return send(res, 400, { error: "A deletion reason of 8 to 500 characters is required" });
+    }
+    if (!storage || typeof storage.deletePatientDataWithAudit !== "function") {
+      return send(res, 503, {
+        error: "Patient-wide deletion requires transactional PostgreSQL storage",
+        code: "POSTGRES_STORAGE_REQUIRED"
+      });
+    }
+    const deleted = await storage.deletePatientDataWithAudit(code, {
+      actor: actor.username,
+      requestIp: req.socket?.remoteAddress || "unknown",
+      reason
+    });
+    if (!deleted) return send(res, 404, { error: "Patient not found" });
+    return send(res, 200, { ok: true, ...deleted, deleted: true });
+  }
+
   if (pathname.startsWith("/api/patients/") && pathname.endsWith("/assignment") && req.method === "PATCH") {
     const actor = await authService.authenticate(req);
     if (!actor || actor.role !== "admin") return send(res, 403, { error: "Administrator role required" });
